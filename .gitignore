@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Env / secrets
+.env
+
+# P0 probe: raw call logs stay local; the report is committed
+probe/results/*
+!probe/results/report.md
+!probe/results/report.json
