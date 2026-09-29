@@ -6,8 +6,11 @@ marked "overrule before freeze". This memo lays out each proposed choice so the 
 can accept or overrule it in one sitting. **It changes nothing** — `thresholds.yaml`
 is untouched.
 
-Values taken from the vault and *not* under review here: `target_sigma: 0.10`,
-`kill_sigma: 0.25`, `runs.condition_a: 10`, `runs.condition_b_per_paraphrase: 4`.
+*Not* under review here: `target_sigma: 0.10` and `kill_sigma: 0.25`, both from the vault
+(results-ledger row L1). The run counts are not in `thresholds.yaml` at all; they live in
+`config.yaml`. There, `runs.condition_a: 10` and the 3 paraphrases come from the vault
+("σ of one trace × 10 runs … across 3 prompt paraphrases"), while
+`runs.condition_b_per_paraphrase: 4` came from the owner's P0 prompt, not the vault.
 
 ---
 
