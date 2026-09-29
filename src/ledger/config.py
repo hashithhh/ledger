@@ -15,6 +15,15 @@ class Settings:
     health_timeout_s: float = 3.0
     # Bounded ingest (docs/adr/009): request bodies above this are rejected with 413.
     max_body_bytes: int = 5_000_000
+    # Saturation (docs/adr/010): at this many queued+running jobs, new traces get 429.
+    max_pending_jobs: int = 10_000
+    # Queue (docs/adr/011): lease length, retry cap, exponential backoff base.
+    visibility_timeout_s: float = 300.0
+    max_attempts: int = 5
+    retry_backoff_s: float = 5.0
+    poll_interval_s: float = 1.0
+    # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
+    scorers: tuple[str, ...] = ("task_completion",)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
@@ -24,7 +33,11 @@ class Settings:
             raise RuntimeError("LEDGER_DATABASE_URL is not set")
         kwargs: dict[str, object] = {"database_url": url}
         for f in fields(cls):
-            key = f"LEDGER_{f.name.upper()}"
-            if f.name != "database_url" and env.get(key, "") != "":
-                kwargs[f.name] = type(f.default)(env[key])
+            raw = env.get(f"LEDGER_{f.name.upper()}", "")
+            if f.name == "database_url" or raw == "":
+                continue
+            if isinstance(f.default, tuple):
+                kwargs[f.name] = tuple(s.strip() for s in raw.split(",") if s.strip())
+            else:
+                kwargs[f.name] = type(f.default)(raw)
         return cls(**kwargs)  # type: ignore[arg-type]
