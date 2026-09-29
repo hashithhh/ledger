@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
 
-from ledger.api import ingest, stats
+from ledger.api import ingest, stats, turns
 from ledger.config import Settings
 from ledger.db import make_pool
 
@@ -55,4 +55,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.include_router(ingest.router)
     app.include_router(stats.router)
+    app.include_router(turns.router)
     return app
