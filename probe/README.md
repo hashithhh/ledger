@@ -55,6 +55,30 @@ as `http_error` and redone on the next run. Every row records the judge's declar
   than 80% of `model_size_mib`. If the model was already loaded, the rise understates
   its footprint, so unload it first.
 
+## Getting candidate turns from Nexus (read-only)
+
+```sh
+set NEXUS_EXPORT_DSN=postgresql://user:pass@host:5432/research_platform
+python probe/export_nexus_turns.py        # -> probe/candidates/nexus_turns.jsonl (gitignored)
+```
+
+It uses `SELECT` only, over a read-only connection, and never writes `probe/data/`.
+Each candidate is already in the `turns.jsonl` shape, plus a `_meta` block with
+`model_used` (evidence for `agent_model`) and `tool_calls_recorded`. Choosing which
+~20 go into `data/turns.jsonl` is yours.
+
+## Local judge model
+
+`ledger-judge-qwen3-4b-8k` is `qwen3:4b-instruct-2507-q4_K_M` with an 8,192-token
+context (Ollama's default here was 4,096). Rebuild it with:
+
+```sh
+ollama create ledger-judge-qwen3-4b-8k -f probe/ollama/Modelfile.qwen3-4b-8k
+```
+
+The report flags any call where `prompt_tokens + max_tokens` exceeds a judge's
+`context_window`, because the server may cut a prompt that doesn't fit without saying so.
+
 ## Blind-label workflow (the order is enforced)
 
 1. Export about 20 of Nexus's existing live turns to `probe/data/turns.jsonl`, one JSON object per line:
