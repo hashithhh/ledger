@@ -136,6 +136,15 @@ def _app(db_url: str, **settings):
     return create_app(Settings(database_url=db_url, **settings))
 
 
+@contextmanager
+def make_client(db_url: str, **settings):
+    """TestClient for an app built with custom Settings overrides."""
+    from fastapi.testclient import TestClient
+
+    with TestClient(_app(db_url, **settings)) as client:
+        yield client
+
+
 @pytest.fixture
 def api(db_url):
     """(TestClient, api key, project name, db_url) for a content-storing synthetic project."""

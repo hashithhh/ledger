@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 import psycopg
 import pytest
-from conftest import make_project
+from conftest import make_client, make_project
 
 from ledger.identity import turn_id
 
@@ -166,6 +166,49 @@ def test_projects_are_isolated(api):
     assert (ra.status_code, rb.status_code) == (201, 201)
     assert set(ra.json()["turn_ids"]).isdisjoint(rb.json()["turn_ids"])
     assert counts(db_url) == (2, 4)
+
+
+def jobs_count(db_url):
+    with psycopg.connect(db_url) as conn:
+        return conn.execute("SELECT count(*) FROM jobs").fetchone()[0]
+
+
+def test_ingest_enqueues_one_job_per_turn_per_scorer(db_url):
+    _, key = make_project(db_url, "demo", store_content=True)
+    with make_client(db_url, scorers=("task_completion", "path_efficiency")) as client:
+        assert client.post("/v1/traces", json=trace(n_turns=3), headers=auth(key)).status_code == 201
+        assert jobs_count(db_url) == 6
+        client.post("/v1/traces", json=trace(n_turns=3), headers=auth(key))  # replay
+        assert jobs_count(db_url) == 6
+
+
+def test_saturated_is_429_counts_the_reject_and_writes_nothing(db_url):
+    """Bounded ingest (docs/adr/010): at max_pending_jobs queued+running, new traces are refused."""
+    _, key = make_project(db_url, "demo", store_content=True)
+    with make_client(db_url, scorers=("task_completion",), max_pending_jobs=2) as client:
+        assert client.post("/v1/traces", json=trace("t1", n_turns=2), headers=auth(key)).status_code == 201
+        before = counts(db_url)
+        r = client.post("/v1/traces", json=trace("t2", n_turns=1), headers=auth(key))
+        assert r.status_code == 429 and "Retry-After" in r.headers
+        assert counts(db_url) == before and jobs_count(db_url) == 2
+        client.post("/v1/traces", json=trace("t3", n_turns=1), headers=auth(key))
+        stats = client.get("/v1/stats", headers=auth(key)).json()
+        assert stats["ingest_rejected_saturated"] == 2
+        assert stats["jobs"]["queued"] == 2
+
+
+def test_replay_is_still_answered_when_saturated(db_url):
+    _, key = make_project(db_url, "demo", store_content=True)
+    with make_client(db_url, scorers=("task_completion",), max_pending_jobs=2) as client:
+        first = client.post("/v1/traces", json=trace("t1", n_turns=2), headers=auth(key))
+        again = client.post("/v1/traces", json=trace("t1", n_turns=2), headers=auth(key))
+        assert again.status_code == 201 and again.content == first.content
+        assert again.headers.get("Idempotent-Replay") == "true"
+
+
+def test_stats_requires_a_key(api):
+    client, _, _, _ = api
+    assert client.get("/v1/stats").status_code == 401
 
 
 def test_metadata_only_project_stores_no_content(api):

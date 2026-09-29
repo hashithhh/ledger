@@ -1,12 +1,13 @@
 """POST /v1/traces: idempotent, bounded ingest.
 
 OWNER-REWRITE: owner rewrites this against tests/test_ingest.py (vault item 1.4, 🧑).
-This is a draft; the tests are the source of truth. Semantics: docs/adr/009.
+This is a draft; the tests are the source of truth. Semantics: docs/adr/009 and docs/adr/010.
 
 Idempotency key = (project from the API key, trace_id). The fingerprint is the SHA-256 of the
 payload's canonical JSON. INSERT ... ON CONFLICT DO NOTHING makes concurrent duplicates race
 safely: exactly one transaction inserts; the others wait on the unique index, then read the
 committed row and either replay (same fingerprint) or 409 (different fingerprint).
+Jobs are enqueued in the same transaction as the turns (ADR-007: no dual write).
 """
 
 from __future__ import annotations
@@ -16,13 +17,16 @@ from psycopg.types.json import Jsonb
 
 from ledger.api.deps import require_identity
 from ledger.auth import Identity
+from ledger.config import Settings
 from ledger.identity import turn_id
-from ledger.schema import TracePayload
+from ledger.queue import backlog, enqueue
+from ledger.schema import TracePayload, Turn
 
 router = APIRouter()
+RETRY_AFTER_S = 5
 
 
-def _turn_row(ident: Identity, payload: TracePayload, t) -> tuple:
+def _turn_row(ident: Identity, payload: TracePayload, t: Turn) -> tuple:
     content = ident.store_content
     return (
         turn_id(ident.project_name, payload.trace_id, t.turn_index),
@@ -47,6 +51,64 @@ def _turn_row(ident: Identity, payload: TracePayload, t) -> tuple:
     )
 
 
+def _fingerprint_of(conn, ident: Identity, trace_id: str) -> bytes | None:
+    row = conn.execute(
+        "SELECT payload_sha256 FROM traces WHERE project_id = %s AND trace_id = %s",
+        (ident.project_id, trace_id),
+    ).fetchone()
+    return bytes(row[0]) if row else None
+
+
+def _reject_saturated(conn) -> None:
+    conn.execute(
+        "INSERT INTO counters (name, value) VALUES ('ingest_rejected_saturated', 1) "
+        "ON CONFLICT (name) DO UPDATE SET value = counters.value + 1"
+    )
+    raise HTTPException(
+        429,
+        detail={"error": "saturated", "message": "scoring backlog is full; retry later"},
+        headers={"Retry-After": str(RETRY_AFTER_S)},
+    )
+
+
+def _insert_or_replay(
+    conn,
+    ident: Identity,
+    payload: TracePayload,
+    turns: list[Turn],
+    body: dict,
+    response: Response,
+    s: Settings,
+) -> dict:
+    fingerprint = payload.canonical_sha256()
+    created = conn.execute(
+        "INSERT INTO traces (project_id, trace_id, payload_sha256, agent, metadata, turn_count) "
+        "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (project_id, trace_id) DO NOTHING RETURNING 1",
+        (ident.project_id, payload.trace_id, fingerprint, payload.agent, Jsonb(payload.metadata), len(turns)),
+    ).fetchone()
+    if created is None:
+        if _fingerprint_of(conn, ident, payload.trace_id) != fingerprint:
+            raise HTTPException(
+                409,
+                detail={
+                    "error": "trace_conflict",
+                    "message": "trace_id already exists with a different payload; traces are immutable",
+                },
+            )
+        response.headers["Idempotent-Replay"] = "true"
+        return body
+    with conn.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO turns (turn_id, project_id, trace_id, turn_index, content_stored, "
+            "input, output, retrieved_context, tool_calls, tool_calls_meta, tools_declared, "
+            "agent_model, expected_min_steps, metadata) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            [_turn_row(ident, payload, t) for t in turns],
+        )
+    enqueue(conn, body["turn_ids"], s.scorers, s.max_attempts)
+    return body
+
+
 @router.post("/v1/traces", status_code=201)
 def post_trace(
     payload: TracePayload,
@@ -54,47 +116,20 @@ def post_trace(
     response: Response,
     ident: Identity = Depends(require_identity),  # noqa: B008 - FastAPI dependency idiom
 ) -> dict:
-    fingerprint = payload.canonical_sha256()
+    settings: Settings = request.app.state.settings
     turns = sorted(payload.turns, key=lambda t: t.turn_index)
     body = {
         "trace_id": payload.trace_id,
         "turn_ids": [turn_id(ident.project_name, payload.trace_id, t.turn_index) for t in turns],
         "turn_count": len(turns),
     }
-    with request.app.state.pool.connection() as conn, conn.transaction():
-        created = conn.execute(
-            "INSERT INTO traces (project_id, trace_id, payload_sha256, agent, metadata, turn_count) "
-            "VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (project_id, trace_id) DO NOTHING RETURNING 1",
-            (
-                ident.project_id,
-                payload.trace_id,
-                fingerprint,
-                payload.agent,
-                Jsonb(payload.metadata),
-                len(turns),
-            ),
-        ).fetchone()
-        if created is None:
-            stored = conn.execute(
-                "SELECT payload_sha256 FROM traces WHERE project_id = %s AND trace_id = %s",
-                (ident.project_id, payload.trace_id),
-            ).fetchone()
-            if bytes(stored[0]) != fingerprint:
-                raise HTTPException(
-                    409,
-                    detail={
-                        "error": "trace_conflict",
-                        "message": "trace_id already exists with a different payload; traces are immutable",
-                    },
-                )
-            response.headers["Idempotent-Replay"] = "true"
-            return body
-        with conn.cursor() as cur:
-            cur.executemany(
-                "INSERT INTO turns (turn_id, project_id, trace_id, turn_index, content_stored, "
-                "input, output, retrieved_context, tool_calls, tool_calls_meta, tools_declared, agent_model, "
-                "expected_min_steps, metadata) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                [_turn_row(ident, payload, t) for t in turns],
-            )
-    return body
+    with request.app.state.pool.connection() as conn:
+        # Saturated (docs/adr/010): refuse NEW traces and count the rejection. A replay or conflict of
+        # an existing trace writes nothing, so it still gets its normal answer.
+        if (
+            backlog(conn) >= settings.max_pending_jobs
+            and _fingerprint_of(conn, ident, payload.trace_id) is None
+        ):
+            _reject_saturated(conn)
+        with conn.transaction():
+            return _insert_or_replay(conn, ident, payload, turns, body, response, settings)
