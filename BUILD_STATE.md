@@ -22,7 +22,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | D.2 | docs/results-ledger.md with vault targets/kill thresholds, before any number | DONE | frozen table + append-only Measurements |
 | S1.2 | Alembic SQL-first, empty baseline 0001, real-Postgres test harness | DONE | 1e3e328; test DB = container ledger-test-pg on 127.0.0.1:55432 |
 | S1.3 | Trace schema + identity `turn_id` (tests first, OWNER-REWRITE) + schema migration | DONE | migration 0002; golden turn_id frozen; metadata-only CHECK |
-| S1.4 | POST /v1/traces idempotent + bounded (tests first, OWNER-REWRITE) | TODO | |
+| S1.4 | POST /v1/traces idempotent + bounded (tests first, OWNER-REWRITE) | DONE | ADR-009; 429 saturation lands with jobs in S1.5; auth core (1.5) built here |
 | S1.5 | jobs + worker claims one job, SKIP LOCKED (tests first, OWNER-REWRITE) | TODO | |
 | S1.6 | Scorer interface (tests first, OWNER-REWRITE) + task-completion scorer (canonical prompt, strict parse) | TODO | |
 | S1.7 | GET /v1/turns/{id} + S1 end-to-end test (real Postgres, fake judge) | TODO | |

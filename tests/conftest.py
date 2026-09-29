@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -80,6 +81,86 @@ def migrated_db_url():
     command.upgrade(alembic_cfg(url), "head")
     yield url
     drop_database(name)
+
+
+def make_project(
+    db_url: str, name: str, store_content: bool = True, label: str = "test-key"
+) -> tuple[int, str]:
+    """A synthetic project with one API key. Returns (project_id, plaintext key)."""
+    from ledger.auth import create_api_key
+
+    with psycopg.connect(db_url) as conn:
+        pid = conn.execute(
+            "INSERT INTO projects (name, store_content) VALUES (%s, %s) RETURNING id", (name, store_content)
+        ).fetchone()[0]
+        key = create_api_key(conn, pid, label)
+    return pid, key
+
+
+def free_port() -> int:
+    import socket
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@contextmanager
+def live_server(app):
+    """Run the app on a real localhost socket (uvicorn in a thread) for concurrency tests."""
+    import threading
+    import time
+
+    import uvicorn
+
+    port = free_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 15
+    while not server.started:
+        if time.monotonic() > deadline:
+            raise RuntimeError("live server did not start")
+        time.sleep(0.05)
+    try:
+        yield f"http://127.0.0.1:{port}"
+    finally:
+        server.should_exit = True
+        thread.join(15)
+
+
+def _app(db_url: str, **settings):
+    from ledger.api.app import create_app
+    from ledger.config import Settings
+
+    return create_app(Settings(database_url=db_url, **settings))
+
+
+@pytest.fixture
+def api(db_url):
+    """(TestClient, api key, project name, db_url) for a content-storing synthetic project."""
+    from fastapi.testclient import TestClient
+
+    _, key = make_project(db_url, "demo", store_content=True)
+    with TestClient(_app(db_url)) as client:
+        yield client, key, "demo", db_url
+
+
+@pytest.fixture
+def api_small_body(db_url):
+    from fastapi.testclient import TestClient
+
+    _, key = make_project(db_url, "demo", store_content=True)
+    with TestClient(_app(db_url, max_body_bytes=2000)) as client:
+        yield client, key, "demo", db_url
+
+
+@pytest.fixture
+def live_api(db_url):
+    """(base_url, api key, project name, db_url) served over a real socket."""
+    _, key = make_project(db_url, "demo", store_content=True)
+    with live_server(_app(db_url, pool_max=20)) as base_url:
+        yield base_url, key, "demo", db_url
 
 
 @pytest.fixture

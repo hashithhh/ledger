@@ -13,6 +13,8 @@ class Settings:
     pool_min: int = 1
     pool_max: int = 10
     health_timeout_s: float = 3.0
+    # Bounded ingest (docs/adr/009): request bodies above this are rejected with 413.
+    max_body_bytes: int = 5_000_000
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:

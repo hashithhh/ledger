@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from psycopg_pool import PoolTimeout
 
+from ledger.api import ingest
 from ledger.config import Settings
 from ledger.db import make_pool
 
@@ -30,6 +31,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="Ledger", version="0.1.0", lifespan=lifespan)
 
+    @app.middleware("http")
+    async def bound_request_body(request: Request, call_next):
+        # Bounded ingest: reject oversized bodies before they are read or parsed.
+        if request.method in ("POST", "PUT", "PATCH"):
+            length = request.headers.get("content-length")
+            if length is None:
+                return JSONResponse({"detail": "Content-Length required"}, status_code=411)
+            if not length.isdigit() or int(length) > settings.max_body_bytes:
+                return JSONResponse(
+                    {"detail": f"request body exceeds {settings.max_body_bytes} bytes"}, status_code=413
+                )
+        return await call_next(request)
+
     @app.get("/healthz")
     def healthz(request: Request) -> JSONResponse:
         try:
@@ -39,4 +53,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"status": "unavailable", "db": "unreachable"}, status_code=503)
         return JSONResponse({"status": "ok", "db": "ok"})
 
+    app.include_router(ingest.router)
     return app
