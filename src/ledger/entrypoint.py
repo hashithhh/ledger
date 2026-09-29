@@ -1,4 +1,4 @@
-"""One image, several entrypoints: `ledger-entrypoint {api|worker|migrate|cli} [args...]`."""
+"""One image, several entrypoints: `ledger-entrypoint {api|worker|migrate|admin|cli} [args...]`."""
 
 from __future__ import annotations
 
@@ -37,11 +37,15 @@ def main(argv: list[str] | None = None) -> int:
 
         alembic_main(argv=["-c", _alembic_ini(), "upgrade", "head"])
         return 0
+    if cmd == "admin":
+        from ledger.admin import main as admin_main
+
+        return admin_main(args)
     if cmd == "cli":
         from ledger.cli import main as cli_main
 
         return cli_main(args)
-    print(f"unknown entrypoint {cmd!r}; expected api | worker | migrate | cli", file=sys.stderr)
+    print(f"unknown entrypoint {cmd!r}; expected api | worker | migrate | admin | cli", file=sys.stderr)
     return 2
 
 

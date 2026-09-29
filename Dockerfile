@@ -1,4 +1,4 @@
-# One image, entrypoints: api | worker | migrate | cli  (see src/ledger/entrypoint.py)
+# One image, entrypoints: api | worker | migrate | admin | cli  (see src/ledger/entrypoint.py)
 # Base tag verified by `docker pull` on 2026-09-30.
 FROM python:3.13-slim
 
