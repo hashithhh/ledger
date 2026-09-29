@@ -318,6 +318,24 @@ def test_dry_run_end_to_end_over_real_http(root):
     assert rep["judges"]["local"]["scorers"]["groundedness"]["agreement"]["accuracy"]["value"] == pytest.approx(1.0)
 
 
+@pytest.mark.parametrize("labeller,disclosed", [("owner", False), ("Owner", False), ("claude-opus-5.5", True)])
+def test_report_discloses_non_owner_labels(root, judge, labeller, disclosed):
+    write_config(root, fake_config(labeller=labeller))
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", transport=judge.transport()) == 0
+    assert cli(root, "report") == 0
+    md = (root / "results" / "report.md").read_text(encoding="utf-8")
+    assert ("not the owner" in md) == disclosed
+    assert f"One labeller ({labeller})" in md
+    assert json.loads((root / "results" / "report.json").read_text(encoding="utf-8"))["labeller"] == labeller
+
+
+@pytest.mark.parametrize("bad", [None, "", "  "])
+def test_labeller_required(bad):
+    with pytest.raises(probe.ProbeError, match="labeller must be set"):
+        probe.validate_config(fake_config(labeller=bad))
+
+
 def test_report_says_switch_when_every_judge_fires(root):
     judge = FakeJudge(noise=1.0)  # scores bounce across the whole range
     assert cli(root, "freeze") == 0

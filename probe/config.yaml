@@ -2,11 +2,17 @@
 # `freeze` and `run` refuse while any required value below is null.
 
 # Temperature the scorers will ship with. The probe will not choose it for you.
-shipping_temperature: null
+shipping_temperature: 0.3   # owner's choice, 2026-09-29; applies to both judges
 
 # Model that produced the turns in data/turns.jsonl (the Nexus agent's model).
 # A judge whose `model` equals this triggers a self-preference warning.
-agent_model: null
+# Owner-confirmed 2026-09-29. Evidence: chat_messages.model_used on 9 of the 16
+# exported turns (the other 7 did not record a model).
+agent_model: llama-3.3-70b-versatile
+
+# Who wrote data/labels.jsonl. Anything but "owner" puts a disclosure on the report.
+# Owner override 2026-09-29 (vault Progress Log): the P0 labels were written by Claude.
+labeller: claude-opus-5.5 (owner override 2026-09-29)
 
 runs:
   condition_a: 10                 # canonical prompt x N runs per turn per scorer
