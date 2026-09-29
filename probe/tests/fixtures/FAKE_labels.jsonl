@@ -1,0 +1,4 @@
+{"id": "FAKE-01", "task_completion": "pass", "groundedness": "pass", "note": "FAKE test fixture, not a real label"}
+{"id": "FAKE-02", "task_completion": "pass", "groundedness": "fail", "note": "FAKE test fixture, not a real label"}
+{"id": "FAKE-03", "task_completion": "pass", "groundedness": "pass", "note": "FAKE test fixture, not a real label"}
+{"id": "FAKE-04", "task_completion": "fail", "groundedness": "fail", "note": "FAKE test fixture, not a real label"}

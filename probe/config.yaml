@@ -1,0 +1,42 @@
+# Ledger P0 probe config. YOURS TO FILL. Hashed into FROZEN.json by `freeze`.
+# `freeze` and `run` refuse while any required value below is null.
+
+# Temperature the scorers will ship with. The probe will not choose it for you.
+shipping_temperature: null
+
+# Model that produced the turns in data/turns.jsonl (the Nexus agent's model).
+# A judge whose `model` equals this triggers a self-preference warning.
+agent_model: null
+
+runs:
+  condition_a: 10                 # canonical prompt x N runs per turn per scorer
+  condition_b_per_paraphrase: 4   # 3 paraphrases x N runs per turn per scorer
+
+# Proposed by Claude, not chosen by you. Too low truncates the JSON (logged as a
+# parse failure); reasoning models may need more. Review before freeze.
+max_tokens: 1024
+timeout_s: 120
+
+# One OpenAI-compatible client. POSTs {base_url}/chat/completions.
+# Nothing below has been checked against a live server: the base URLs, model
+# names, limits and prices are yours to fill in and confirm with `check`.
+judges:
+  - name: local
+    base_url: null          # your local server's OpenAI-compatible base URL (UNVERIFIED)
+    model: null             # exact model tag as the server knows it
+    api_key_env: null       # local servers usually need none
+    extra_body: {}          # provider-specific options; may not override model/messages/temperature/max_tokens
+    price_per_1m_input_usd: null    # leave null for local; report shows wall-clock + VRAM instead
+    price_per_1m_output_usd: null
+    min_interval_s: 0
+    vram_probe: true        # sample whole-GPU memory via nvidia-smi after each call
+
+  - name: api
+    base_url: null          # provider's OpenAI-compatible base URL (UNVERIFIED)
+    model: null
+    api_key_env: null       # NAME of the env var holding the key, never the key itself
+    extra_body: {}
+    price_per_1m_input_usd: null    # from the provider's pricing page; null => cost marked UNVERIFIED
+    price_per_1m_output_usd: null
+    min_interval_s: 0       # set from the provider's published rate limit, once you have checked it
+    vram_probe: false
