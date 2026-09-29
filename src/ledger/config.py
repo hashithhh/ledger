@@ -22,6 +22,7 @@ class Settings:
     max_attempts: int = 5
     retry_backoff_s: float = 5.0
     poll_interval_s: float = 1.0
+    db_retry_max_s: float = 30.0  # worker backoff cap while the database is unreachable (ADR-011)
     # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
     scorers: tuple[str, ...] = ("task_completion",)
     # Judge (OpenAI-compatible). Empty base_url/model = no judge: only programmatic scorers can run.

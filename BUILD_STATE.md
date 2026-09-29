@@ -26,7 +26,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | S1.5 | jobs + worker claims one job, SKIP LOCKED (tests first, OWNER-REWRITE) | DONE | migration 0003; ADR-010 saturation, ADR-011 lease/retry; 429 + counter + /v1/stats |
 | S1.6 | Scorer interface (tests first, OWNER-REWRITE) + task-completion scorer (canonical prompt, strict parse) | DONE | migration 0004 scores; prompts byte-identical to probe + render/parse parity tests; ADR-012, ADR-013 |
 | S1.7 | GET /v1/turns/{id} + S1 end-to-end test (real Postgres, fake judge) | DONE | project-scoped (other project = 404); scores with rationale + jobs; e2e ingest→claim→score→read |
-| S1.8 | `docker compose up` verified | TODO | |
+| S1.8 | `docker compose up` verified | DONE | scripts/compose_smoke.sh RUN locally: healthz 200 → 503 (db stopped) → 200; worker survives db restart (bug found + fixed: it exited 1); compose defaults to programmatic scorers; db healthcheck over TCP |
 | 1.3 | Full schema: cases, audit_log, eval runs | TODO | |
 | 1.5 | Per-project API keys (high-entropy, SHA-256 at rest, constant-time, label = actor) + admin bootstrap | TODO | |
 | 1.6 | `@trace` client + OTel GenAI adapter (semconv version pinned) | TODO | |
@@ -60,3 +60,4 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 ## Log
 - 2026-09-30: started; environment discovered.
 - 2026-09-30: S1.1–S1.7 done; 154 tests green on real Postgres.
+- 2026-09-30: S1.8 done; S1 slice complete. 159 tests; compose smoke PASS on Docker Desktop 29.8.1.

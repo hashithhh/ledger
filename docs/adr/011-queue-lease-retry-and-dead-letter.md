@@ -15,6 +15,10 @@ Builds on ADR-007 (Postgres-backed queue). The claim query is owner-owned (vault
   **exponential backoff** `LEDGER_RETRY_BACKOFF_S` × 2^(attempt−1) (base **5 s**: 5, 10, 20, 40 s).
 - **Dead-letter**: a job that fails on its final attempt, or whose lease expires on its final attempt
   (`reap`), becomes `dead` with `last_error` kept. Dead jobs are never retried automatically.
+- **Database outage** (connection lost, pool timeout): the worker does not exit; it waits with
+  backoff `LEDGER_POLL_INTERVAL_S` × 2^n capped at `LEDGER_DB_RETRY_MAX_S` = **30 s** (1 s poll:
+  2, 4, 8, 16, 30, 30 … s) and resumes. A job held when the connection dropped is re-claimed once
+  its lease expires. Other exceptions in the loop are bugs and still crash the process.
 - **Score writes are idempotent** on (turn_id, scorer, scorer_version) (ADR-012) and happen in the
   same transaction as `complete`, so a crash between scoring and completing cannot double-score.
 
@@ -24,6 +28,9 @@ Builds on ADR-007 (Postgres-backed queue). The claim query is owner-owned (vault
   local judge) so live workers are not pre-empted; it bounds how long a crashed worker's job waits.
 - Five attempts with doubling backoff rides out a judge restart or a short 5xx/429 burst without
   hammering a rate-limited API.
+- 30 s caps how long a worker idles after Postgres returns, while keeping a restarting database
+  from being hit every poll interval by every worker (found by the S1.8 compose smoke: a
+  `docker compose stop db` used to kill the worker with exit 1).
 
 ## Finalize after
 

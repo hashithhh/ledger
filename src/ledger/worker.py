@@ -12,7 +12,8 @@ import time
 from collections.abc import Callable
 from typing import Any
 
-from psycopg_pool import ConnectionPool
+import psycopg
+from psycopg_pool import ConnectionPool, PoolTimeout
 
 from ledger.config import Settings
 from ledger.db import make_pool
@@ -58,6 +59,37 @@ def run_once(pool: ConnectionPool, handler: Handler, worker_id: str, settings: S
         return True
 
 
+def serve(
+    pool: ConnectionPool,
+    handler: Handler,
+    worker_id: str,
+    settings: Settings,
+    should_stop: Callable[[], bool],
+    step: Callable[..., bool] = run_once,
+    sleep: Callable[[float], None] = time.sleep,
+) -> None:
+    """Run `step` until asked to stop. A database outage (connection lost, pool exhausted) is waited
+    out with capped exponential backoff instead of killing the worker; the job it was holding is
+    re-claimed after its lease expires (ADR-011). Any other exception is a bug and propagates."""
+    outage = 0
+    while not should_stop():
+        try:
+            worked = step(pool, handler, worker_id, settings)
+        except (psycopg.OperationalError, PoolTimeout) as exc:
+            outage += 1
+            delay = min(settings.poll_interval_s * 2**outage, settings.db_retry_max_s)
+            log.warning(
+                "database unavailable (%s: %s); retry %d in %.1fs", type(exc).__name__, exc, outage, delay
+            )
+            sleep(delay)
+            continue
+        if outage:
+            log.info("database reachable again after %d failed attempt(s)", outage)
+            outage = 0
+        if not worked:
+            sleep(settings.poll_interval_s)
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=os.environ.get("LEDGER_LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s"
@@ -79,9 +111,7 @@ def main(argv: list[str] | None = None) -> int:
     pool.open(wait=True, timeout=60)
     log.info("worker %s started; scorers=%s", worker_id, ",".join(settings.scorers))
     try:
-        while not stop:
-            if not run_once(pool, handler, worker_id, settings):
-                time.sleep(settings.poll_interval_s)
+        serve(pool, handler, worker_id, settings, should_stop=lambda: stop)
     finally:
         pool.close()
     log.info("worker %s stopped", worker_id)

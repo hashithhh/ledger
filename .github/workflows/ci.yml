@@ -50,8 +50,6 @@ jobs:
     needs: [lint-and-test]
     steps:
       - uses: actions/checkout@v4
-      - run: docker compose build
-      - run: docker compose up -d --wait
-      - run: curl --fail --silent http://127.0.0.1:8080/healthz
+      - run: bash scripts/compose_smoke.sh   # up, healthz 200/503/200, worker survives a db restart
       - if: always()
         run: docker compose down -v
