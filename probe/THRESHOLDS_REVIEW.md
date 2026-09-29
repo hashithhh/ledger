@@ -25,7 +25,7 @@ set that happens to span easy and hard turns would otherwise inflate σ for free
 **Alternatives:** pooled SD across all turns (simpler, but confounded by turn
 difficulty); median per-turn σ (robust to one pathological turn, but hides exactly the
 turn you would most want to see); max per-turn σ (very conservative, likely to fire on
-n=20 noise alone).
+n=15 noise alone).
 
 **Cost if wrong:** mean-of-SDs is the *lenient* end of the plausible range. If a
 minority of turns are wildly unstable and the rest are clean, the headline can sit under
@@ -52,8 +52,9 @@ sampling noise).
 
 **Cost if wrong:** pooling conflates two distinguishable defects. If σ_B fails you will
 know the judge is prompt-sensitive but not whether the fix is "pick a better wording" or
-"this judge is hopeless". Cheap insurance: the call log keeps `paraphrase` on every row,
-so the split can be computed post hoc without re-running — note that in ADR-006 rather
+"this judge is hopeless". The report already shows both halves of that split as
+report-only rows: σ between the paraphrase means (wording effect) and σ within each
+paraphrase (sampling noise). They are not part of the gate; cite them in ADR-006 rather
 than changing the pre-registration.
 
 ---
@@ -126,10 +127,13 @@ INVALID verdict.
 ## 6. `pass_threshold: 0.5` and `agreement.score_source: condition_A_mean`
 
 **Chosen:** a turn is predicted "pass" when the mean of its 10 condition-A scores is
-≥ 0.5; that boolean is compared with the blind human label.
+≥ 0.5; that boolean is compared with the turn's blind label. For P0 the labels were
+written by **Claude on the owner's instruction, not by a human** (disclosed in
+`LABELING.md` and on the report), so agreement here is AI-vs-AI. It is report-only and
+never enters the verdict.
 
-**Why:** 0.5 is where the prompts' own middle anchor sits, so human and judge are cut at
-the same place — see the drafted definitions in `LABELING.md`. Using the mean of 10 runs
+**Why:** 0.5 is where the prompts' own middle anchor sits, so labeller and judge are cut at
+the same place — see the definitions in `LABELING.md`, which draw the boolean at that anchor. Using the mean of 10 runs
 rather than a single run measures the judge as it would actually ship if you averaged,
 and keeps the agreement statistic from inheriting single-call noise.
 
