@@ -7,6 +7,9 @@ x-app: &app
   image: ledger:local
   environment: &app-env
     LEDGER_DATABASE_URL: postgresql://ledger:${LEDGER_DB_PASSWORD:-ledger-dev-only}@db:5432/ledger
+    # Programmatic scorers only by default: no judge is configured and projects are metadata-only
+    # (ADR-013). Add task_completion,groundedness once LEDGER_JUDGE_* is set.
+    LEDGER_SCORERS: ${LEDGER_SCORERS:-tool_call_correctness,path_efficiency}
     LEDGER_JUDGE_BASE_URL: ${LEDGER_JUDGE_BASE_URL:-}
     LEDGER_JUDGE_MODEL: ${LEDGER_JUDGE_MODEL:-}
     LEDGER_JUDGE_API_KEY_ENV: ${LEDGER_JUDGE_API_KEY_ENV:-}
@@ -24,7 +27,9 @@ services:
     ports: ["127.0.0.1:${LEDGER_DB_PORT:-5433}:5432"]   # never 5432 on the host
     volumes: [ledger-pgdata:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      # TCP, not the socket: the init-time temporary server listens on the socket only, so a socket
+      # check can pass before initdb finishes and the real server starts.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ledger -d ledger"]
       interval: 2s
       timeout: 3s
       retries: 30
