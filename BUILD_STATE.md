@@ -27,7 +27,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | S1.6 | Scorer interface (tests first, OWNER-REWRITE) + task-completion scorer (canonical prompt, strict parse) | DONE | migration 0004 scores; prompts byte-identical to probe + render/parse parity tests; ADR-012, ADR-013 |
 | S1.7 | GET /v1/turns/{id} + S1 end-to-end test (real Postgres, fake judge) | DONE | project-scoped (other project = 404); scores with rationale + jobs; e2e ingest→claim→score→read |
 | S1.8 | `docker compose up` verified | DONE | scripts/compose_smoke.sh RUN locally: healthz 200 → 503 (db stopped) → 200; worker survives db restart (bug found + fixed: it exited 1); compose defaults to programmatic scorers; db healthcheck over TCP |
-| 1.3 | Full schema: cases, audit_log, eval runs | TODO | |
+| 1.3 | Full schema: cases, audit_log (vault list: traces, turns, scores, cases, audit_log, jobs) | DONE | migration 0005; promote needs expected_behaviour, decisions record who/when/why, same-project composite FKs, audit_log append-only trigger; eval-run tables deferred to 4.1 (shape depends on 'run a case') |
 | 1.5 | Per-project API keys (high-entropy, SHA-256 at rest, constant-time, label = actor) + admin bootstrap | TODO | |
 | 1.6 | `@trace` client + OTel GenAI adapter (semconv version pinned) | TODO | |
 | 1.7 | Nexus adapter (synthetic fixture; never Nexus data) | TODO | |
