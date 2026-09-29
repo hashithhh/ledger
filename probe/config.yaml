@@ -63,9 +63,9 @@ judges:
     model: gemini-3.8-flash   # the model named in those docs; free-tier availability UNVERIFIED
     api_key_env: GEMINI_API_KEY   # NAME of the env var holding the key, never the key itself
     extra_body:
-      # Docs: thinking cannot be turned off on Gemini 3.x; "minimal" is the lowest level listed
-      # for Gemini 3 Flash. Its mapping for 3.8 Flash is UNVERIFIED; `check` shows finish_reason.
-      reasoning_effort: minimal
+      # Docs: thinking cannot be turned off on Gemini 3.x. `check` on 2026-09-29 got HTTP 400
+      # "Thinking level MINIMAL is not supported for this model", so this uses the next level up.
+      reasoning_effort: low
       response_format: {type: json_object}   # UNVERIFIED for Gemini; `check` probes whether it is honoured
     constrained_decoding: json_object
     price_per_1m_input_usd: null    # from the provider's pricing page; null => cost marked UNVERIFIED

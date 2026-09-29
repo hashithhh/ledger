@@ -816,7 +816,11 @@ def cmd_check(paths: Paths, transport=None) -> int:
                 except json.JSONDecodeError:
                     is_json = False
                 matches_schema = parse_judgement(probe_res["content"])[0] is not None
-                if matches_schema:
+                if probe_res["http_status"] != 200:
+                    verdict = f"COULD NOT TEST: the probe request failed (HTTP {probe_res['http_status']})"
+                    warnings_.append(f"constrained_decoding={mode} declared but {verdict}")
+                    failed += 1
+                elif matches_schema:
                     verdict = "honored: reply matched the judgement schema despite a non-JSON instruction"
                 elif is_json:
                     verdict = "honored (JSON only): reply was a JSON object but not the judgement schema"
