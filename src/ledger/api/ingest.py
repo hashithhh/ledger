@@ -21,6 +21,7 @@ from ledger.config import Settings
 from ledger.identity import turn_id
 from ledger.queue import backlog, enqueue
 from ledger.schema import TracePayload, Turn
+from ledger.scorers import NEEDS_CONTENT
 
 router = APIRouter()
 RETRY_AFTER_S = 5
@@ -105,7 +106,9 @@ def _insert_or_replay(
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             [_turn_row(ident, payload, t) for t in turns],
         )
-    enqueue(conn, body["turn_ids"], s.scorers, s.max_attempts)
+    # Metadata-only projects never get jobs for scorers that need content (vault security boundary).
+    scorers = [name for name in s.scorers if ident.store_content or not NEEDS_CONTENT.get(name, False)]
+    enqueue(conn, body["turn_ids"], scorers, s.max_attempts)
     return body
 
 

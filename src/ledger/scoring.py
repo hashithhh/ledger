@@ -1,0 +1,65 @@
+"""Wires scorers into the worker: load the turn, score it (outside any transaction), and return a
+persist step that writes the score idempotently inside the job-completing transaction."""
+
+from __future__ import annotations
+
+import logging
+
+import httpx
+from psycopg.types.json import Jsonb
+
+from ledger.config import Settings
+from ledger.queue import Job
+from ledger.scorers import build_scorers
+from ledger.scorers.base import NotScorable, Score, TurnView
+from ledger.scorers.judge import JudgeClient, JudgeConfig
+
+log = logging.getLogger("ledger.scoring")
+
+TURN_SQL = (
+    "SELECT turn_id, project_id, content_stored, input, output, retrieved_context, tool_calls, "
+    "tool_calls_meta, tools_declared, agent_model, expected_min_steps, metadata FROM turns WHERE turn_id = %s"
+)
+
+
+def load_turn(conn, turn_id: str) -> TurnView:
+    row = conn.execute(TURN_SQL, (turn_id,)).fetchone()
+    if row is None:
+        raise NotScorable(f"turn {turn_id} no longer exists")
+    return TurnView(*row)
+
+
+def write_score(conn, turn_id: str, scorer: str, version: str, s: Score) -> None:
+    conn.execute(
+        "INSERT INTO scores (turn_id, scorer, scorer_version, value, rationale, low_confidence, details) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (turn_id, scorer, scorer_version) DO NOTHING",
+        (turn_id, scorer, version, s.value, s.rationale, s.low_confidence, Jsonb(s.details)),
+    )
+
+
+def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | None = None):
+    config = JudgeConfig.from_settings(settings)
+    judge = JudgeClient(config, transport=judge_transport) if config else None
+    if (
+        config
+        and settings.agent_model
+        and config.model.strip().lower() == settings.agent_model.strip().lower()
+    ):
+        log.warning(
+            "SELF-PREFERENCE RISK: judge model %s equals the agent model; "
+            "judges tend to favour their own outputs",
+            config.model,
+        )
+    scorers = {s.name: s for s in build_scorers(settings.scorers, judge)}
+
+    def handler(conn, job: Job):
+        scorer = scorers.get(job.scorer)
+        if scorer is None:
+            raise NotScorable(f"scorer {job.scorer!r} is not enabled on this worker")
+        turn = load_turn(conn, job.turn_id)
+        if scorer.needs_content and not turn.content_stored:
+            raise NotScorable(f"{scorer.name} needs content; the project stores metadata only")
+        result = scorer.score(turn)  # slow (judge call): outside any transaction
+        return lambda c: write_score(c, job.turn_id, scorer.name, scorer.version, result)
+
+    return handler

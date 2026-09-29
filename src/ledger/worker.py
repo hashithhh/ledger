@@ -16,7 +16,8 @@ from psycopg_pool import ConnectionPool
 
 from ledger.config import Settings
 from ledger.db import make_pool
-from ledger.queue import Job, LeaseLost, claim, complete, fail, reap
+from ledger.queue import Job, LeaseLost, claim, complete, dead, fail, reap
+from ledger.scorers.base import NotScorable
 
 log = logging.getLogger("ledger.worker")
 
@@ -40,6 +41,13 @@ def run_once(pool: ConnectionPool, handler: Handler, worker_id: str, settings: S
                 complete(conn, job)
         except LeaseLost:
             log.warning("lease lost on job %s; result discarded", job.id)
+        except NotScorable as exc:
+            # Retrying cannot help (e.g. content not stored): dead-letter now, reason kept.
+            try:
+                with conn.transaction():
+                    dead(conn, job, f"NotScorable: {exc}")
+            except LeaseLost:
+                log.warning("lease lost on job %s while dead-lettering", job.id)
         except Exception as exc:  # noqa: BLE001 - any handler failure is a retryable job failure
             try:
                 with conn.transaction():

@@ -1,0 +1,112 @@
+"""Programmatic scorers: tool-call correctness and path efficiency. Deterministic (run-to-run
+sigma = 0 by construction), and they work on metadata-only projects with reduced confidence."""
+
+from __future__ import annotations
+
+import json
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+
+from ledger.scorers.base import Score, Scorer, TurnView
+
+
+def _calls(turn: TurnView) -> list[dict]:
+    if turn.content_stored and turn.tool_calls is not None:
+        return turn.tool_calls
+    return turn.tool_calls_meta
+
+
+class ToolCallCorrectnessScorer(Scorer):
+    """Fraction of tool calls that used a declared tool, returned no error and, when arguments are
+    stored, passed the declared JSON schema."""
+
+    name = "tool_call_correctness"
+    version = "prog-tool_call_correctness/v1"
+    needs_content = False
+
+    def score(self, turn: TurnView) -> Score:
+        calls = _calls(turn)
+        if not calls:
+            return Score(1.0, "No tool calls were made, so no call could be wrong.", True, {"n_calls": 0})
+        declared = {t["name"]: (t.get("parameters") or {}) for t in turn.tools_declared}
+        problems: list[str] = []
+        ok = 0
+        for i, call in enumerate(calls):
+            issues = []
+            if declared and call["name"] not in declared:
+                issues.append("tool was not declared")
+            if call.get("error"):
+                issues.append("tool returned an error")
+            schema = declared.get(call["name"])
+            if schema and turn.content_stored and "arguments" in call:
+                try:
+                    errors = sorted(Draft202012Validator(schema).iter_errors(call["arguments"]), key=str)
+                    if errors:
+                        issues.append(f"arguments invalid ({errors[0].message})")
+                except SchemaError:
+                    issues.append("declared schema is itself invalid")
+            if issues:
+                problems.append(f"call {i} '{call['name']}': {', '.join(issues)}")
+            else:
+                ok += 1
+        notes = []
+        if not declared:
+            notes.append("No tools were declared, so only tool errors were checked.")
+        if not turn.content_stored:
+            notes.append("Arguments are not stored (metadata-only project), so schemas were not checked.")
+        rationale = f"{ok}/{len(calls)} tool calls were correct."
+        if problems:
+            rationale += " " + "; ".join(problems[:5]) + ("; …" if len(problems) > 5 else "") + "."
+        if notes:
+            rationale += " " + " ".join(notes)
+        return Score(
+            ok / len(calls),
+            rationale,
+            bool(notes),
+            {"n_calls": len(calls), "n_correct": ok, "problems": problems},
+        )
+
+
+class PathEfficiencyScorer(Scorer):
+    """Steps taken vs a baseline. With expected_min_steps: min(1, expected / taken). Without one,
+    an estimate: calls that were neither repeats of an identical earlier call nor errors, over all
+    calls, marked low-confidence (the vault leaves the per-agent baseline question open)."""
+
+    name = "path_efficiency"
+    version = "prog-path_efficiency/v1"
+    needs_content = False
+
+    def score(self, turn: TurnView) -> Score:
+        calls = _calls(turn)
+        n = len(calls)
+        if turn.expected_min_steps:
+            if n == 0:
+                return Score(
+                    1.0,
+                    "No tool calls were made; efficiency cannot be worse than the baseline.",
+                    True,
+                    {"n_calls": 0},
+                )
+            value = min(1.0, turn.expected_min_steps / n)
+            return Score(
+                value,
+                f"{n} tool calls against an expected minimum of {turn.expected_min_steps}.",
+                False,
+                {"n_calls": n, "expected_min_steps": turn.expected_min_steps},
+            )
+        if n == 0:
+            return Score(1.0, "No tool calls were made: the shortest possible path.", True, {"n_calls": 0})
+        seen, wasted = set(), 0
+        for call in calls:
+            key = (call["name"], json.dumps(call.get("arguments"), sort_keys=True, default=str))
+            if key in seen or call.get("error"):
+                wasted += 1
+            seen.add(key)
+        return Score(
+            (n - wasted) / n,
+            f"{wasted} of {n} tool calls were repeats of an identical earlier call or errors. "
+            "No per-agent baseline (expected_min_steps) was given, so this is an estimate.",
+            True,
+            {"n_calls": n, "wasted": wasted},
+        )
