@@ -423,6 +423,17 @@ def test_check_probes_whether_constraint_is_honoured(root, capsys):
     assert row["judge"] == "local" and row["constraint_probe"]["verdict"].startswith("NOT HONORED")
 
 
+def test_check_says_could_not_test_when_probe_request_fails(root, capsys):
+    cfg = _judge_cfg(constrained_decoding="json_object", extra_body={"response_format": {"type": "json_object"}})
+    cfg["judges"] = cfg["judges"][:1]
+    write_config(root, cfg)
+    judge = FakeJudge()
+    judge.fail_after = 1  # the ping succeeds; the constraint probe gets HTTP 503
+    assert cli(root, "check", transport=judge.transport()) == probe.EXIT_REFUSED
+    out = capsys.readouterr().out
+    assert "COULD NOT TEST" in out and "NOT HONORED" not in out
+
+
 def test_check_skips_constraint_probe_when_none(root, judge, capsys):
     assert cli(root, "check", transport=judge.transport()) == 0
     assert "constraint probe" not in capsys.readouterr().out
