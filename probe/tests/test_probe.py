@@ -3,14 +3,13 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 from collections import Counter
 
 import pytest
 import yaml
 
 import ledger_judge_probe as probe
-from conftest import FAKE_KEY_ENV, PROBE, fake_config, n_planned, write_config
+from conftest import FAKE_KEY_ENV, fake_config, n_planned, write_config
 from fake_judge import FakeJudge, serve
 
 
@@ -75,7 +74,9 @@ def test_freeze_refuses_missing_labels_file(root, capsys):
 
 
 def test_freeze_refuses_unfilled_labeling_stub(root, capsys):
-    shutil.copy(PROBE / "LABELING.md", root / "LABELING.md")  # the real, unfilled stub
+    (root / "LABELING.md").write_text(
+        f"## task_completed\nDefinition: {probe.LABELING_PLACEHOLDER}\n\n"
+        f"## grounded\nDefinition: {probe.LABELING_PLACEHOLDER}\n", encoding="utf-8")
     assert cli(root, "freeze") == probe.EXIT_REFUSED
     assert probe.LABELING_PLACEHOLDER in capsys.readouterr().err
 
@@ -359,6 +360,128 @@ def test_verdict_flip_rate(root):
     assert rep["judges"]["api"]["scorers"]["task_completion"]["verdict_flip_rate_A"] > 0
 
 
+# ---------------------------------------------------------------- per-judge turn subsets
+
+
+def _split_sources(root):
+    """FAKE-01/02 become 'synthetic', FAKE-03/04 'owner-usage'."""
+    p = root / "data" / "turns.jsonl"
+    rows = [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines()]
+    for r in rows:
+        r["source"] = "synthetic" if r["id"] in ("FAKE-01", "FAKE-02") else "owner-usage"
+    p.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+
+
+def _subset_config():
+    cfg = fake_config()
+    cfg["judges"][1]["sources"] = ["synthetic"]  # the api judge sees only synthetic turns
+    return cfg
+
+
+def test_judge_sees_only_its_sources(root, judge):
+    _split_sources(root)
+    write_config(root, _subset_config())
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", transport=judge.transport()) == 0
+    rows = completed(root)
+    assert {r["turn_id"] for r in rows if r["judge"] == "local"} == {"FAKE-01", "FAKE-02", "FAKE-03", "FAKE-04"}
+    assert {r["turn_id"] for r in rows if r["judge"] == "api"} == {"FAKE-01", "FAKE-02"}
+    assert len(rows) == (4 + 2) * 2 * 22
+    # the api judge was never sent an owner-usage turn
+    api_prompts = [b["messages"][0]["content"] for b in judge.bodies if b["model"] == "fake-api-model"]
+    assert api_prompts and not any("FAKE-03" in t or "FAKE-04" in t for t in api_prompts)
+
+
+def test_report_states_turn_sets_and_common_subset(root, judge):
+    _split_sources(root)
+    write_config(root, _subset_config())
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", transport=judge.transport()) == 0
+    assert cli(root, "report") == 0
+    rep = json.loads((root / "results" / "report.json").read_text(encoding="utf-8"))
+    assert rep["judges"]["local"]["n_turns"] == 4 and rep["judges"]["api"]["n_turns"] == 2
+    assert rep["judges"]["api"]["sources"] == ["synthetic"] and rep["judges"]["local"]["sources"] is None
+    assert rep["judges_saw_same_turns"] is False
+    cs = rep["common_subset"]
+    assert cs["turn_ids"] == ["FAKE-01", "FAKE-02"] and set(cs["judges"]) == {"local", "api"}
+    for name in ("local", "api"):
+        assert set(cs["judges"][name]["scorer_verdicts"]) == set(probe.SCORERS)
+    md = (root / "results" / "report.md").read_text(encoding="utf-8")
+    for needle in ("## Turns each judge saw", "| api | synthetic | 2 |", "| local | all turns | 4 |",
+                   "The judges saw different turn sets", "## Common-subset comparison (2 turns seen by every judge)",
+                   "### Per-scorer verdicts", "judge (worst-of)"):
+        assert needle in md, needle
+
+
+def test_freeze_refuses_judge_with_no_matching_turns(root, capsys):
+    cfg = fake_config()
+    cfg["judges"][1]["sources"] = ["nonexistent-source"]
+    write_config(root, cfg)
+    assert cli(root, "freeze") == probe.EXIT_REFUSED
+    assert "no turns match" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bad", [[], "synthetic", [""], [1]])
+def test_sources_validated(bad):
+    cfg = fake_config()
+    cfg["judges"][0]["sources"] = bad
+    with pytest.raises(probe.ProbeError, match="sources must be"):
+        probe.validate_config(cfg)
+
+
+# ---------------------------------------------------------------- verdicts never use agreement
+
+
+def test_per_scorer_verdicts_and_judge_worst_of():
+    def per(tc_a, tc_b, gr_a, gr_b, pf=0):
+        return {"task_completion": {"sigma_A": {"mean": tc_a}, "sigma_B_pooled": {"mean": tc_b},
+                                    "parse_failure_rate": 0.0, "parse_failures": 0},
+                "groundedness": {"sigma_A": {"mean": gr_a}, "sigma_B_pooled": {"mean": gr_b},
+                                 "parse_failure_rate": pf / 50, "parse_failures": pf}}
+    l1 = {"target_sigma": 0.10, "kill_sigma": 0.25, "max_parse_failure_rate": 0.10}
+    v = probe.verdicts(per(0.05, 0.08, 0.12, 0.30), 100, l1)
+    assert v["scorer_verdicts"]["task_completion"]["verdict"] == "PASS"
+    assert v["scorer_verdicts"]["groundedness"]["verdict"] == "FIRE"
+    assert v["verdict"] == "FIRE"  # judge level = worst of both scorers
+    v = probe.verdicts(per(0.05, 0.08, 0.05, 0.06, pf=20), 100, l1)
+    assert v["scorer_verdicts"]["groundedness"]["verdict"] == "INVALID"  # 20/50 > 0.10
+    assert v["scorer_verdicts"]["task_completion"]["verdict"] == "PASS"
+
+
+def test_agreement_never_changes_a_verdict(tmp_path, monkeypatch):
+    """Same judge scores, opposite labels: agreement flips, every verdict stays identical."""
+    import shutil as _sh
+    from conftest import FIXTURES, PROBE, FAKE_LABELING
+    import yaml as _yaml
+    reports = []
+    for flip in (False, True):
+        r = tmp_path / f"probe_{flip}"
+        _sh.copytree(PROBE / "prompts", r / "prompts")
+        th = _yaml.safe_load((PROBE / "thresholds.yaml").read_text(encoding="utf-8"))
+        th["agreement"]["bootstrap_resamples"] = 50
+        (r / "thresholds.yaml").write_text(_yaml.safe_dump(th), encoding="utf-8")
+        (r / "data").mkdir()
+        _sh.copy(FIXTURES / "FAKE_turns.jsonl", r / "data" / "turns.jsonl")
+        rows = [json.loads(x) for x in (FIXTURES / "FAKE_labels.jsonl").read_text(encoding="utf-8").splitlines()]
+        if flip:
+            rows = [{**x, "task_completed": not x["task_completed"], "grounded": not x["grounded"]} for x in rows]
+        (r / "data" / "labels.jsonl").write_text("".join(json.dumps(x) + "\n" for x in rows), encoding="utf-8")
+        (r / "LABELING.md").write_text(FAKE_LABELING, encoding="utf-8")
+        write_config(r, fake_config())
+        monkeypatch.setenv(FAKE_KEY_ENV, "k")
+        monkeypatch.setattr(probe, "_sleep", lambda s: None)
+        judge = FakeJudge(noise=0.2)  # fresh judge each time: identical score sequence
+        assert cli(r, "freeze") == 0 and cli(r, "run", transport=judge.transport()) == 0
+        assert cli(r, "report") == 0
+        reports.append(json.loads((r / "results" / "report.json").read_text(encoding="utf-8")))
+    a, b = reports
+    for name in ("local", "api"):
+        ja, jb = a["judges"][name], b["judges"][name]
+        assert ja["verdict"] == jb["verdict"] and ja["scorer_verdicts"] == jb["scorer_verdicts"]
+        acc = [j["scorers"]["task_completion"]["agreement"]["accuracy"]["value"] for j in (ja, jb)]
+        assert acc[0] != acc[1]  # agreement did change
+
+
 def test_counts_match_design(root):
     cfg = yaml.safe_load((root / "config.yaml").read_text(encoding="utf-8"))
     turns = probe.read_jsonl(root / "data" / "turns.jsonl")
@@ -423,7 +546,7 @@ def test_constrained_decoding_recorded_on_every_row_and_in_report(root, judge):
     rep = json.loads((root / "results" / "report.json").read_text(encoding="utf-8"))
     assert rep["judges"]["local"]["constrained_decoding"] == ["json_object"]
     assert rep["judges"]["api"]["constrained_decoding"] == ["none"]
-    assert "| local | `fake-local-model` | json_object |" in (root / "results" / "report.md").read_text(encoding="utf-8")
+    assert "| local | `fake-local-model` | 4 | json_object |" in (root / "results" / "report.md").read_text(encoding="utf-8")
 
 
 def test_check_probes_whether_constraint_is_honoured(root, capsys):

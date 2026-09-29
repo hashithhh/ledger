@@ -50,6 +50,7 @@ judges:
     # Ollama loaded it at 4,096 by default. Recipe: probe/ollama/Modelfile.qwen3-4b-8k
     model: ledger-judge-qwen3-4b-8k
     context_window: 8192    # report flags any call where prompt_tokens + max_tokens exceeds this
+    sources: null           # null = all turns
     api_key_env: null       # local servers usually need none
     extra_body:             # provider-specific options; may not override model/messages/temperature/max_tokens
       reasoning_effort: "none"          # docs: "none" requests thinking=false on boolean-thinking models
@@ -80,3 +81,7 @@ judges:
     vram_probe: false
     model_size_mib: null
     context_window: null    # UNVERIFIED for this model; the truncation check is off while null
+    # Owner, 2026-09-29: treat the key as FREE tier (Google's pricing page: free-tier content
+    # is "Used to improve our products: Yes"), so Gemini judges only the synthetic turns.
+    # Switch to null (all turns) only if the owner confirms a paid tier.
+    sources: [synthetic]

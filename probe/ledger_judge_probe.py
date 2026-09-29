@@ -246,6 +246,10 @@ def validate_config(cfg: dict, *, for_check: bool = False) -> list[str]:
         cw = j.get("context_window")
         if cw is not None and (not isinstance(cw, int) or isinstance(cw, bool) or cw <= 0):
             errs.append(f"{where}.context_window must be a positive integer or null")
+        srcs = j.get("sources")
+        if srcs is not None and (not isinstance(srcs, list) or not srcs
+                                 or not all(isinstance(s, str) and s.strip() for s in srcs)):
+            errs.append(f"{where}.sources must be null (all turns) or a non-empty list of source names")
         for k in ("price_per_1m_input_usd", "price_per_1m_output_usd"):
             v = j.get(k)
             if v is not None and (not _is_number(v) or v < 0):
@@ -410,6 +414,9 @@ def load_all(paths: Paths) -> dict:
     cfg_warnings = validate_config(cfg)
     th = validate_thresholds(load_yaml(paths.thresholds))
     turns = validate_turns(read_jsonl(paths.turns))
+    empty = [f"{j['name']} (sources {j.get('sources')})" for j in cfg["judges"] if not judge_turns(turns, j)]
+    if empty:
+        raise ProbeError(f"no turns match these judges' sources: {empty}")
     validate_labeling(paths.labeling)
     labels = validate_labels(read_jsonl(paths.labels), [t["id"] for t in turns])
     prompts = load_prompts(paths)
@@ -608,11 +615,18 @@ def cmd_freeze(paths: Paths) -> int:
 # ---------------------------------------------------------------- run
 
 
+def judge_turns(turns: list[dict], judge: dict) -> list[dict]:
+    """The turns this judge scores: all of them, or only those whose source is listed."""
+    srcs = judge.get("sources")
+    return list(turns) if srcs is None else [t for t in turns if t["source"] in srcs]
+
+
 def plan_keys(turns: list[dict], cfg: dict, judge_names: list[str]):
     n_a = cfg["runs"]["condition_a"]
     n_b = cfg["runs"]["condition_b_per_paraphrase"]
+    judges = {j["name"]: j for j in cfg["judges"]}
     for judge in judge_names:
-        for t in turns:
+        for t in judge_turns(turns, judges[judge]):
             for s in SCORERS:
                 for r in range(n_a):
                     yield (judge, t["id"], s, "A", "canonical", r)
@@ -1060,6 +1074,36 @@ def _json_safe(x):
     return x
 
 
+def verdicts(per: dict, n_calls: int, l1: dict) -> dict:
+    """G1 verdicts from sigma and parse-failure counts only.
+
+    Agreement with labels is deliberately not an input: it is report-only and must
+    never move a verdict. Judge level = worst of {sigma_A, sigma_B} x both scorers
+    (the pre-registered gate); per-scorer verdicts are reported alongside it.
+    """
+    target, kill, ceiling = l1["target_sigma"], l1["kill_sigma"], l1["max_parse_failure_rate"]
+
+    def worst_of(values):
+        return math.nan if any(math.isnan(v) for v in values) else max(values)
+
+    scorer_verdicts = {}
+    for s in SCORERS:
+        c = {m: per[s][m]["mean"] for m in ("sigma_A", "sigma_B_pooled")}
+        w = worst_of(list(c.values()))
+        b = band(w, target, kill)
+        pf = per[s]["parse_failure_rate"]
+        scorer_verdicts[s] = {"checks": c, "worst_sigma": w, "sigma_band": b, "parse_failure_rate": pf,
+                              "verdict": "INVALID" if pf > ceiling else b}
+    checks = {f"{s}.{m}": per[s][m]["mean"] for s in SCORERS for m in ("sigma_A", "sigma_B_pooled")}
+    worst = worst_of(list(checks.values()))
+    pf_rate = sum(per[s]["parse_failures"] for s in SCORERS) / n_calls if n_calls else math.nan
+    sigma_band = band(worst, target, kill)
+    return {"gate_checks": checks, "worst_sigma": worst, "sigma_band": sigma_band,
+            "parse_failure_rate": pf_rate,
+            "verdict": "INVALID" if pf_rate > ceiling else sigma_band,
+            "scorer_verdicts": scorer_verdicts}
+
+
 def cmd_report(paths: Paths) -> int:
     frozen = verify_frozen(paths)
     loaded = load_all(paths)
@@ -1080,7 +1124,6 @@ def cmd_report(paths: Paths) -> int:
                          f"Finish `run` before `report`.")
 
     l1 = th["L1"]
-    target, kill = l1["target_sigma"], l1["kill_sigma"]
     out = {"generated_utc": utc_now(), "frozen_at_utc": frozen["frozen_at_utc"],
            "frozen_sha256": file_sha256(paths.frozen),
            "script_sha256_at_freeze": frozen["script_sha256"], "script_sha256_now": script_sha256(),
@@ -1095,30 +1138,41 @@ def cmd_report(paths: Paths) -> int:
            "http_error_records": sum(1 for r in recs if r.get("status") == "http_error"),
            "judges": {}}
 
+    records_by_judge = {}
     for j in cfg["judges"]:
+        jids = [t["id"] for t in judge_turns(turns, j)]
         jr = [completed[key_str(k)] for k in plan_keys(turns, cfg, [j["name"]])]
-        per = {s: scorer_metrics([r for r in jr if r["scorer"] == s], turn_ids, labels, s, th) for s in SCORERS}
-        checks = {f"{s}.{m}": per[s][m]["mean"] for s in SCORERS for m in ("sigma_A", "sigma_B_pooled")}
-        worst = math.nan if any(math.isnan(v) for v in checks.values()) else max(checks.values())
-        pf_rate = sum(per[s]["parse_failures"] for s in SCORERS) / len(jr)
-        sigma_band = band(worst, target, kill)
+        records_by_judge[j["name"]] = jr
+        per = {s: scorer_metrics([r for r in jr if r["scorer"] == s], jids, labels, s, th) for s in SCORERS}
         out["judges"][j["name"]] = {
             "model": j["model"], "base_url": j["base_url"],
+            "sources": j.get("sources"), "turn_ids": jids, "n_turns": len(jids),
             # From the call-log rows, i.e. what each call actually recorded.
             "constrained_decoding": sorted({str(r.get("constrained_decoding")) for r in jr}),
-            "gate_checks": checks,
-            "worst_sigma": worst, "sigma_band": sigma_band, "parse_failure_rate": pf_rate,
-            "verdict": "INVALID" if pf_rate > l1["max_parse_failure_rate"] else sigma_band,
+            **verdicts(per, len(jr), l1),
             "scorers": per, "cost": judge_cost(jr, j, cfg["max_tokens"]),
         }
     out["all_judges_fire"] = all(v["sigma_band"] == "FIRE" for v in out["judges"].values())
+    out["judges_saw_same_turns"] = len({tuple(v["turn_ids"]) for v in out["judges"].values()}) == 1
+
+    # Like-for-like comparison: every judge re-measured on only the turns all of them saw.
+    common = [tid for tid in turn_ids if all(tid in v["turn_ids"] for v in out["judges"].values())]
+    out["common_subset"] = {"turn_ids": common, "n_turns": len(common), "judges": {}}
+    if len(names) > 1 and common:
+        common_set = set(common)
+        for name, jr in records_by_judge.items():
+            jr_c = [r for r in jr if r["turn_id"] in common_set]
+            per_c = {s: scorer_metrics([r for r in jr_c if r["scorer"] == s], common, labels, s, th)
+                     for s in SCORERS}
+            out["common_subset"]["judges"][name] = {**verdicts(per_c, len(jr_c), l1), "scorers": per_c}
 
     paths.results.mkdir(parents=True, exist_ok=True)
     paths.report_json.write_text(json.dumps(_json_safe(out), indent=2) + "\n", encoding="utf-8")
     paths.report_md.write_text(render_report_md(out), encoding="utf-8")
     print(f"wrote {paths.rel(paths.report_md)} and {paths.rel(paths.report_json)}")
     for name, v in out["judges"].items():
-        print(f"  {name}: {v['verdict']} (worst sigma {_f(v['worst_sigma'])})")
+        per_s = ", ".join(f"{s} {sv['verdict']}" for s, sv in v["scorer_verdicts"].items())
+        print(f"  {name}: {v['verdict']} on {v['n_turns']} turns (worst sigma {_f(v['worst_sigma'])}; {per_s})")
     return EXIT_OK
 
 
@@ -1147,25 +1201,61 @@ def render_report_md(r: dict) -> str:
         L += [f"Log notes: {r['unreadable_log_lines']} unreadable line(s); {r['http_error_records']} "
               "interrupted-call record(s) (retried on resume, not counted as data).", ""]
 
+    L += ["## Turns each judge saw", "",
+          "| Judge | Source filter | Turns | Turn ids (last 12 chars) |", "|---|---|---|---|"]
+    for name, j in r["judges"].items():
+        filt = "all turns" if j["sources"] is None else ", ".join(j["sources"])
+        L.append(f"| {name} | {filt} | {j['n_turns']} | {', '.join(t[-12:] for t in j['turn_ids'])} |")
+    L.append("")
+    if not r["judges_saw_same_turns"]:
+        L += ["> [!warning] **The judges saw different turn sets.** Each judge's verdict below is on its "
+              "own set. Compare judges like for like only in the *Common-subset comparison* section.", ""]
+
     L += ["## G1 verdict (pre-registered)", "",
-          f"Headline: mean per-turn σ_A. Co-equal check: mean per-turn pooled σ_B. Verdict = worst of both "
-          f"checks across both scorers. PASS ≤ {l1['target_sigma']} · AMBER ≤ {l1['kill_sigma']} · "
-          f"FIRE > {l1['kill_sigma']}. INVALID if parse-failure rate > {l1['max_parse_failure_rate']}. "
-          f"σ uses ddof={l1['sigma_ddof']}.", "",
-          "| Judge | Model | Constrained decoding | TC σ_A | TC σ_B | GR σ_A | GR σ_B | Parse fail | Truncated | σ band | **Verdict** |",
-          "|---|---|---|---|---|---|---|---|---|---|---|"]
+          f"Headline: mean per-turn σ_A. Co-equal check: mean per-turn pooled σ_B. Judge verdict = worst of "
+          f"both checks across both scorers (the gate). PASS ≤ {l1['target_sigma']} · AMBER ≤ "
+          f"{l1['kill_sigma']} · FIRE > {l1['kill_sigma']}. INVALID if parse-failure rate > "
+          f"{l1['max_parse_failure_rate']}. σ uses ddof={l1['sigma_ddof']}. "
+          "Agreement with labels is report-only and never enters any verdict.", "",
+          "| Judge | Model | Turns | Constrained decoding | TC σ_A | TC σ_B | GR σ_A | GR σ_B | Parse fail | Truncated | σ band | **Verdict** |",
+          "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, j in r["judges"].items():
         c = j["gate_checks"]
-        L.append(f"| {name} | `{j['model']}` | {', '.join(j['constrained_decoding'])} | "
+        L.append(f"| {name} | `{j['model']}` | {j['n_turns']} | {', '.join(j['constrained_decoding'])} | "
                  f"{_f(c['task_completion.sigma_A'])} | "
                  f"{_f(c['task_completion.sigma_B_pooled'])} | {_f(c['groundedness.sigma_A'])} | "
                  f"{_f(c['groundedness.sigma_B_pooled'])} | {_f(j['parse_failure_rate'])} | "
                  f"{j['cost']['truncated_attempts']} | {j['sigma_band']} | **{j['verdict']}** |")
     L += ["", "Constrained decoding is as recorded on each call row (declared in config.yaml; "
-              "`check` probes whether the server honours it). The parse-failure ceiling applies either way."]
+              "`check` probes whether the server honours it). The parse-failure ceiling applies either way.", ""]
+
+    L += ["### Per-scorer verdicts (reported alongside the judge verdict)", "",
+          "| Judge | Scorer | σ_A | σ_B | Parse fail | σ band | Scorer verdict |", "|---|---|---|---|---|---|---|"]
+    for name, j in r["judges"].items():
+        for s, sv in j["scorer_verdicts"].items():
+            L.append(f"| {name} | {s} | {_f(sv['checks']['sigma_A'])} | {_f(sv['checks']['sigma_B_pooled'])} | "
+                     f"{_f(sv['parse_failure_rate'])} | {sv['sigma_band']} | **{sv['verdict']}** |")
     L.append("")
     if r["all_judges_fire"]:
         L += [f"> [!danger] Every judge FIRES: {ALL_JUDGES_FIRE_TEXT}", ""]
+
+    cs = r["common_subset"]
+    L += [f"## Common-subset comparison ({cs['n_turns']} turns seen by every judge)", ""]
+    if not cs["judges"]:
+        L += ["Not applicable: fewer than two judges, or no turn was seen by all of them.", ""]
+    else:
+        L += [f"Every judge re-measured on the same {cs['n_turns']} turns "
+              f"({', '.join(t[-12:] for t in cs['turn_ids'])}). This is the like-for-like comparison; "
+              "it does not replace each judge's pre-registered verdict above.", "",
+              "| Judge | Scorer | σ_A | σ_B | Parse fail | Scorer verdict |", "|---|---|---|---|---|---|"]
+        for name, cj in cs["judges"].items():
+            for s, sv in cj["scorer_verdicts"].items():
+                L.append(f"| {name} | {s} | {_f(sv['checks']['sigma_A'])} | "
+                         f"{_f(sv['checks']['sigma_B_pooled'])} | {_f(sv['parse_failure_rate'])} | "
+                         f"**{sv['verdict']}** |")
+            L.append(f"| {name} | **judge (worst-of)** | | | {_f(cj['parse_failure_rate'])} | "
+                     f"**{cj['verdict']}** |")
+        L.append("")
 
     for name, j in r["judges"].items():
         tc, gr = j["scorers"]["task_completion"], j["scorers"]["groundedness"]
