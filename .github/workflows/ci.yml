@@ -1,0 +1,57 @@
+# CI: lint, tests against real Postgres, web tests, image build, compose smoke test.
+# UNVERIFIED: the major versions of the third-party actions below were written from memory
+# (no network lookup was allowed in the unattended build). Confirm them before the first push.
+# This workflow has never run: the repo has no remote.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ledger
+          POSTGRES_PASSWORD: ledger-ci
+          POSTGRES_DB: ledger_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ledger -d ledger_test"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      LEDGER_TEST_DATABASE_URL: postgresql://ledger:ledger-ci@localhost:5432/ledger_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install uv
+      - run: uv sync --frozen --extra server --group dev
+      - run: uv run ruff check . && uv run ruff format --check src tests migrations
+      - run: uv run pytest -q -m "not slow"
+
+  web:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: web}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm ci
+      - run: npm run lint --if-present
+      - run: npm test --if-present
+      - run: npm run build
+
+  image-and-compose-smoke:
+    runs-on: ubuntu-latest
+    needs: [lint-and-test]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
+      - run: docker compose up -d --wait
+      - run: curl --fail --silent http://127.0.0.1:8080/healthz
+      - if: always()
+        run: docker compose down -v

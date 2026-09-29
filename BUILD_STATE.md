@@ -1,0 +1,61 @@
+# BUILD_STATE — Ledger service build (unattended run)
+
+Memory across restarts. Updated after every item. Statuses: TODO · DOING · DONE · BLOCKED · NOT-MEASURED · OWNER.
+
+**Owner override (recorded by the owner):** service build started before the P0 G1 verdict and
+ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run.
+
+## Environment (discovered 2026-09-30)
+- Windows 11, Git Bash + PowerShell · Python 3.13.5 · uv 0.12.13 · Node 22.16.0 / npm 11.4.2
+- Docker Desktop 29.8.1 usable (16 CPU, 7.4 GiB to Docker) · host AMD Ryzen 7 7735HS, 15.3 GB RAM
+- Nexus's Postgres container runs on 127.0.0.1:5432 → Ledger never binds 5432 (not touched)
+- P0 report: none → scorers built behind the interface
+
+**Last commit:** 33c3865 (pre-build) · **Blockers:** none
+
+## Checklist
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| S1.1 | Scaffold: pyproject/uv, ruff, pytest, Dockerfile, compose, .env.example, CI, stub README (LICENSE commit #1 already = d931a3b) | TODO | |
+| D.1 | Copy ADRs 001–008 verbatim to docs/adr (ADR-006 stays pending) | TODO | |
+| D.2 | docs/results-ledger.md with vault targets/kill thresholds, before any number | TODO | |
+| S1.2 | Alembic SQL-first, empty baseline 0001, real-Postgres test harness | TODO | |
+| S1.3 | Trace schema + identity `turn_id` (tests first, OWNER-REWRITE) + schema migration | TODO | |
+| S1.4 | POST /v1/traces idempotent + bounded (tests first, OWNER-REWRITE) | TODO | |
+| S1.5 | jobs + worker claims one job, SKIP LOCKED (tests first, OWNER-REWRITE) | TODO | |
+| S1.6 | Scorer interface (tests first, OWNER-REWRITE) + task-completion scorer (canonical prompt, strict parse) | TODO | |
+| S1.7 | GET /v1/turns/{id} + S1 end-to-end test (real Postgres, fake judge) | TODO | |
+| S1.8 | `docker compose up` verified | TODO | |
+| 1.3 | Full schema: cases, audit_log, eval runs | TODO | |
+| 1.5 | Per-project API keys (high-entropy, SHA-256 at rest, constant-time, label = actor) + admin bootstrap | TODO | |
+| 1.6 | `@trace` client + OTel GenAI adapter (semconv version pinned) | TODO | |
+| 1.7 | Nexus adapter (synthetic fixture; never Nexus data) | TODO | |
+| 1.9 | Scripted-workload runner (synthetic only) | TODO | |
+| 1.10 | Seeded-failure example agent + switchable injected regressions (synthetic) | TODO | |
+| 2.1 | Queue hardening: visibility timeout, capped retries, dead-letter, idempotent score writes | TODO | |
+| 2.2 | Four scorers + cold-start guard + config-driven judge + judge≠agent warning | TODO | |
+| 2.3 | L7 worker-crash harness (kill mid-batch ×100, real Postgres, fake judge) — RUN | TODO | |
+| 3.1 | Low-score threshold (config + provisional ADR) → candidate cases | TODO | |
+| 3.2 | Case snapshot, REQUIRED expected_behaviour (pre-filled from rationale) | TODO | |
+| 3.3 | Dedup: structural signature + labelled pair set + L4 real run; embedding challenger if a local model exists | TODO | |
+| 3.4 | Promotion API (list/promote/discard + reason) + audit_log | TODO | |
+| 3.5 | React review queue + component tests | TODO | |
+| 3.6 | CLI thin client: ledger run / diff / promote | TODO | |
+| 4.1 | Run a case (agent by URL or callable, same scorer, threshold) | TODO | |
+| 4.2 | Flake policy (provisional ADR) | TODO | |
+| 4.3 | Exit-code contract 0/1/2 | TODO | |
+| 4.4 | GitHub composite Action (built + linted; no remote) | TODO | |
+| 4.5 | L5 injected regressions ×5 kinds — RUN (deterministic/fake judge) | TODO | |
+| 4.6 | L5b false-block on unchanged agent ×20 — RUN (same caveat) | TODO | |
+| 4.7 | Load test on real Postgres (throughput, p50/p95, hardware) | TODO | |
+| 4.8 | README (corrected wedge, prior-art table, non-goals) | TODO | |
+| 4.9 | Writeup with measured numbers only | TODO | |
+| O.1 | L1 final G1 re-run on real judges | OWNER | real judges at scale not run unattended |
+| O.2 | L2 ≥200-turn run against live Nexus | OWNER | |
+| O.3 | L3 50 blind hand-labels | OWNER | |
+| O.4 | L6 real CI wall-clock | OWNER | no remote |
+| O.5 | Wire CI workflow into the Nexus repo | OWNER | Nexus not modified |
+
+## Log
+- 2026-09-30: started; environment discovered.
