@@ -481,6 +481,11 @@ def test_check_reports_vram_and_spill(root, judge, capsys, monkeypatch, before, 
     assert row["vram"]["delta_mib"] == after - before
 
 
+def test_assess_vram_distinguishes_failed_call_from_missing_nvidia_smi():
+    assert "call failed" in probe.assess_vram(700, None, 6141, 4000)["warnings"][0]
+    assert "nvidia-smi" in probe.assess_vram(None, None, None, 4000)["warnings"][0]
+
+
 def test_check_vram_unmeasured_without_nvidia_smi(root, judge, capsys, monkeypatch):
     monkeypatch.setattr(probe, "gpu_used_mib", lambda: None)
     monkeypatch.setattr(probe, "gpu_total_mib", lambda: None)

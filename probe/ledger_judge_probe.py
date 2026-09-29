@@ -737,8 +737,11 @@ def assess_vram(before, after, total, model_size_mib) -> dict:
     """Observed GPU memory around the first call, plus a spill heuristic."""
     out = {"before_mib": before, "after_mib": after, "total_mib": total,
            "delta_mib": None, "model_size_mib": model_size_mib, "warnings": []}
-    if before is None or after is None:
+    if before is None:
         out["warnings"].append("VRAM not measured: nvidia-smi unavailable or failed")
+        return out
+    if after is None:
+        out["warnings"].append("VRAM after load not measured: the call failed before the model loaded")
         return out
     out["delta_mib"] = delta = after - before
     if model_size_mib is None:

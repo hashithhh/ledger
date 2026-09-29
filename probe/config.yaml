@@ -18,7 +18,9 @@ runs:
 # thinking (via extra_body, in whatever form your server supports) or raise
 # max_tokens a lot. `check` flags finish_reason=length as TRUNCATED.
 max_tokens: 1024
-timeout_s: 120
+# Claude's value: the first `check` measured a 113 s cold load of the local model
+# (Ollama unloads after ~5 idle minutes), too close to the old 120 s.
+timeout_s: 300
 
 # One OpenAI-compatible client. POSTs {base_url}/chat/completions.
 # Nothing below has been checked against a live server: the base URLs, model
@@ -34,24 +36,35 @@ timeout_s: 120
 # i.e. whether the server actually enforces the constraint.
 judges:
   - name: local
-    base_url: null          # your local server's OpenAI-compatible base URL (UNVERIFIED)
-    model: null             # exact model tag as the server knows it
+    # Ollama 0.34.4 (winget, 2026-09-29). Base URL per docs.ollama.com/api/openai-compatibility.
+    base_url: http://localhost:11434/v1
+    # qwen3:8b was tried first: Ollama's server.log showed 27/37 layers on GPU, 1,501 MiB of
+    # weights in system RAM (spill), and a >120 s cold load. Fallback per the P0.1 shortlist:
+    model: qwen3:4b-instruct-2507-q4_K_M   # Q4_K_M, 4.0B, 262,144 ctx (`ollama show`)
     api_key_env: null       # local servers usually need none
-    extra_body: {}          # provider-specific options; may not override model/messages/temperature/max_tokens
-    constrained_decoding: none
+    extra_body:             # provider-specific options; may not override model/messages/temperature/max_tokens
+      reasoning_effort: "none"          # docs: "none" requests thinking=false on boolean-thinking models
+      response_format: {type: json_object}   # docs: /v1/chat/completions supports response_format (JSON mode)
+    constrained_decoding: json_object
     price_per_1m_input_usd: null    # leave null for local; report shows wall-clock + VRAM instead
     price_per_1m_output_usd: null
     min_interval_s: 0
     vram_probe: true        # sample whole-GPU memory via nvidia-smi around/after each call
-    model_size_mib: null    # size of the model weights file; `check` warns of spill to system RAM
+    model_size_mib: 2381    # weights blob sha256-85e4a5b7b8ef = 2,497,280,480 bytes; `check` warns of spill
                             # when GPU memory rises by less than 80% of this on load
 
   - name: api
-    base_url: null          # provider's OpenAI-compatible base URL (UNVERIFIED)
-    model: null
-    api_key_env: null       # NAME of the env var holding the key, never the key itself
-    extra_body: {}
-    constrained_decoding: none
+    # Gemini API, OpenAI-compatible endpoint (base URL per ai.google.dev/gemini-api/docs/openai).
+    # Free-tier limits are NOT published there; read yours in AI Studio before setting min_interval_s.
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    model: gemini-3.8-flash   # the model named in those docs; free-tier availability UNVERIFIED
+    api_key_env: GEMINI_API_KEY   # NAME of the env var holding the key, never the key itself
+    extra_body:
+      # Docs: thinking cannot be turned off on Gemini 3.x; "minimal" is the lowest level listed
+      # for Gemini 3 Flash. Its mapping for 3.8 Flash is UNVERIFIED; `check` shows finish_reason.
+      reasoning_effort: minimal
+      response_format: {type: json_object}   # UNVERIFIED for Gemini; `check` probes whether it is honoured
+    constrained_decoding: json_object
     price_per_1m_input_usd: null    # from the provider's pricing page; null => cost marked UNVERIFIED
     price_per_1m_output_usd: null
     min_interval_s: 0       # set from the provider's published rate limit, once you have checked it
