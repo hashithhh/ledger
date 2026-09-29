@@ -26,6 +26,7 @@ def fake_config(**overrides) -> dict:
     cfg = {
         "shipping_temperature": 0.7,
         "agent_model": "fake-agent-model",
+        "labeller": "owner",
         "runs": {"condition_a": 10, "condition_b_per_paraphrase": 4},
         "max_tokens": 256,
         "timeout_s": 5,

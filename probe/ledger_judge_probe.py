@@ -178,6 +178,12 @@ def validate_config(cfg: dict, *, for_check: bool = False) -> list[str]:
     elif not isinstance(agent_model, str) or not agent_model.strip():
         errs.append("agent_model must be set (the model that produced the turns)")
 
+    # Who wrote labels.jsonl. Anything other than "owner" puts a disclosure on the
+    # report: agreement against non-owner labels is not evidence of human agreement.
+    labeller = cfg.get("labeller")
+    if not isinstance(labeller, str) or not labeller.strip():
+        errs.append('labeller must be set: "owner", or who else wrote the labels')
+
     runs = cfg.get("runs") or {}
     for k in ("condition_a", "condition_b_per_paraphrase"):
         v = runs.get(k)
@@ -1083,7 +1089,8 @@ def cmd_report(paths: Paths) -> int:
            "n_turns": len(turns),
            "sources": {s: sum(1 for t in turns if t["source"] == s) for s in sorted({t["source"] for t in turns})},
            "thresholds": th, "shipping_temperature": cfg["shipping_temperature"],
-           "agent_model": cfg["agent_model"], "warnings": list(loaded["warnings"]),
+           "agent_model": cfg["agent_model"], "labeller": cfg["labeller"],
+           "warnings": list(loaded["warnings"]),
            "unreadable_log_lines": bad,
            "http_error_records": sum(1 for r in recs if r.get("status") == "http_error"),
            "judges": {}}
@@ -1130,6 +1137,12 @@ def render_report_md(r: dict) -> str:
               f"(`{r['script_sha256_at_freeze'][:12]}` → `{r['script_sha256_now'][:12]}`).", ""]
     for w in r["warnings"]:
         L += [f"> [!danger] {w}", ""]
+    labels_disclosure = None
+    if r["labeller"].strip().lower() != "owner":
+        labels_disclosure = (f"**Labels written by {r['labeller']}, not the owner.** The agreement numbers are "
+                             "AI-vs-AI and are not evidence that the judge agrees with a human. "
+                             "σ and the G1 verdict do not use labels and are unaffected.")
+        L += [f"> [!danger] {labels_disclosure}", ""]
     if r["unreadable_log_lines"] or r["http_error_records"]:
         L += [f"Log notes: {r['unreadable_log_lines']} unreadable line(s); {r['http_error_records']} "
               "interrupted-call record(s) (retried on resume, not counted as data).", ""]
@@ -1192,7 +1205,10 @@ def render_report_md(r: dict) -> str:
               f"mean of condition A ≥ {r['thresholds']['pass_threshold']}. Brackets: "
               f"{round(agr['ci'] * 100)}% percentile bootstrap CI "
               f"({agr['bootstrap_resamples']} resamples, seed {agr['bootstrap_seed']}). "
-              "At this n the intervals are wide; this is an early signal, not validation.", "",
+              "At this n the intervals are wide; this is an early signal, not validation.", ""]
+        if labels_disclosure:
+            L += [f"> [!danger] {labels_disclosure}", ""]
+        L += [
               "| | task_completion | groundedness |", "|---|---|---|",
               row("label field", lambda m: f"`{m['agreement']['label_field']}`"),
               row("labels = true", lambda m: f"{m['agreement']['labels_true']}/{m['agreement']['n']}"),
@@ -1227,7 +1243,8 @@ def render_report_md(r: dict) -> str:
     sources = ", ".join(f"{k}={v}" for k, v in r["sources"].items())
     L += ["## Limits", "",
           f"- Turn sources, as recorded in turns.jsonl: {sources}. None of this is production traffic.",
-          "- One labeller, so there is no inter-annotator agreement. Labels were frozen before any judge output existed.",
+          f"- One labeller ({r['labeller']}), so there is no inter-annotator agreement. "
+          "Labels were frozen before any judge output existed.",
           "- n is small; per-turn σ from 10 runs is itself a noisy estimate.",
           "- Choosing the judge (ADR-006) and deciding G1 are the owner's calls, not this script's.", ""]
     return "\n".join(L)
