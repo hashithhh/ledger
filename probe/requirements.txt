@@ -28,6 +28,10 @@ packaging==26.3
     # via pytest
 pluggy==1.6.0
     # via pytest
+psycopg==3.3.6
+    # via -r requirements.in
+psycopg-binary==3.3.6
+    # via psycopg
 pygments==2.21.0
     # via pytest
 pytest==9.1.1
@@ -38,3 +42,5 @@ scipy==1.18.1
     # via -r requirements.in
 typing-extensions==4.16.0
     # via anyio
+tzdata==2026.4
+    # via psycopg

@@ -15,3 +15,6 @@ __pycache__/
 probe/results/*
 !probe/results/report.md
 !probe/results/report.json
+
+# Nexus turn export candidates (owner picks turns from here into probe/data/)
+probe/candidates/
