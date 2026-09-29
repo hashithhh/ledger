@@ -25,6 +25,7 @@ import subprocess
 import sys
 import time
 import warnings
+from collections import Counter
 from pathlib import Path
 
 import httpx
@@ -33,6 +34,13 @@ import yaml
 from scipy import stats
 
 SCORERS = ("task_completion", "groundedness")
+# Each scorer is compared against its own blind label field in labels.jsonl.
+LABEL_FIELD = {"task_completion": "task_completed", "groundedness": "grounded"}
+LABELING_PLACEHOLDER = "TO BE WRITTEN BY THE OWNER"
+CONSTRAINED_MODES = ("none", "json_object", "json_schema")
+# `check` spill heuristic: GPU memory gained on load below this fraction of the
+# model's size suggests layers were offloaded to system RAM.
+SPILL_RATIO = 0.8
 PARAPHRASES = ("para1", "para2", "para3")
 VARIANTS = ("canonical",) + PARAPHRASES
 PLACEHOLDER_RE = re.compile(r"\{\{([A-Z_]+)\}\}")
@@ -47,6 +55,9 @@ ALL_JUDGES_FIRE_TEXT = (
     "switch scorers to decomposed yes/no claim checks and re-probe before Phase 1."
 )
 CHECK_PROMPT = 'Reply with exactly this JSON and nothing else: {"ok": true}'
+# Sent by `check` only when constrained decoding is declared: a JSON reply to a
+# non-JSON instruction is observed evidence that the server enforces the constraint.
+CONSTRAINT_PROBE_PROMPT = "Reply with the single word hello and nothing else."
 
 EXIT_OK, EXIT_REFUSED, EXIT_INTERRUPTED = 0, 2, 3
 
@@ -87,12 +98,13 @@ class Paths:
         self.report_md = self.results / "report.md"
         self.report_json = self.results / "report.json"
         self.frozen = root / "FROZEN.json"
+        self.labeling = root / "LABELING.md"
 
     def prompt(self, scorer: str, variant: str) -> Path:
         return self.prompts / f"{scorer}.{variant}.txt"
 
     def frozen_inputs(self) -> list[Path]:
-        files = [self.config, self.thresholds, self.turns, self.labels]
+        files = [self.config, self.thresholds, self.turns, self.labels, self.labeling]
         files += [self.prompt(s, v) for s in SCORERS for v in VARIANTS]
         return files
 
@@ -199,12 +211,32 @@ def validate_config(cfg: dict, *, for_check: bool = False) -> list[str]:
         if env is not None and (not isinstance(env, str) or not env.strip()):
             errs.append(f"{where}.api_key_env must be a string or null")
         extra = j.get("extra_body", {}) or {}
+        mode = j.get("constrained_decoding")
+        if mode not in CONSTRAINED_MODES:
+            errs.append(f"{where}.constrained_decoding must be one of {list(CONSTRAINED_MODES)}, got {mode!r}")
         if not isinstance(extra, dict):
             errs.append(f"{where}.extra_body must be a mapping")
         else:
             clash = {"model", "messages", "temperature", "max_tokens"} & set(extra)
             if clash:
                 errs.append(f"{where}.extra_body may not override {sorted(clash)}")
+            # The declared mode is what gets recorded, so it must agree with the body.
+            # Only the OpenAI-style `response_format` key is recognised here; other
+            # server-specific constraint keys are passed through unchecked.
+            rf = extra.get("response_format")
+            rf_type = rf.get("type") if isinstance(rf, dict) else None
+            if mode == "none" and rf is not None:
+                errs.append(f"{where}: extra_body.response_format is set but constrained_decoding is 'none'")
+            elif mode in ("json_object", "json_schema"):
+                if not extra:
+                    errs.append(f"{where}: constrained_decoding is {mode!r} but extra_body is empty; "
+                                "put the server's constraint parameter in extra_body")
+                elif rf is not None and rf_type != mode:
+                    errs.append(f"{where}: extra_body.response_format.type is {rf_type!r} "
+                                f"but constrained_decoding is {mode!r}")
+        size = j.get("model_size_mib")
+        if size is not None and (not _is_number(size) or size <= 0):
+            errs.append(f"{where}.model_size_mib must be a positive number or null")
         for k in ("price_per_1m_input_usd", "price_per_1m_output_usd"):
             v = j.get(k)
             if v is not None and (not _is_number(v) or v < 0):
@@ -279,7 +311,7 @@ def validate_turns(rows: list[dict]) -> list[dict]:
 
 def validate_labels(rows: list[dict], turn_ids: list[str]) -> dict[str, dict]:
     errs, labels = [], {}
-    allowed_keys = {"id", *SCORERS, "note"}
+    allowed_keys = {"id", *LABEL_FIELD.values()}
     for n, row in enumerate(rows, 1):
         lid = row.get("id")
         if not isinstance(lid, str):
@@ -290,9 +322,11 @@ def validate_labels(rows: list[dict], turn_ids: list[str]) -> dict[str, dict]:
         extra = set(row) - allowed_keys
         if extra:
             errs.append(f"label {lid}: unexpected keys {sorted(extra)}")
-        for s in SCORERS:
-            if row.get(s) not in ("pass", "fail"):
-                errs.append(f"label {lid}: {s} must be \"pass\" or \"fail\", got {row.get(s)!r}")
+        for field in LABEL_FIELD.values():
+            if field not in row:
+                errs.append(f"label {lid}: missing {field}")
+            elif not isinstance(row[field], bool):
+                errs.append(f"label {lid}: {field} must be true or false, got {row[field]!r}")
         labels[lid] = row
     missing = [t for t in turn_ids if t not in labels]
     extras = [lid for lid in labels if lid not in set(turn_ids)]
@@ -348,12 +382,26 @@ def render(template: str, turn: dict) -> str:
     return PLACEHOLDER_RE.sub(lambda m: values[m.group(1)], template)
 
 
+def validate_labeling(path: Path) -> None:
+    """LABELING.md holds the owner's field definitions; it is frozen with the labels."""
+    if not path.exists():
+        raise ProbeError(f"missing file: {path} (the owner's label definitions)")
+    text = path.read_text(encoding="utf-8")
+    if LABELING_PLACEHOLDER in text:
+        raise ProbeError(f"{path.name} still contains '{LABELING_PLACEHOLDER}'. "
+                         "Write the field definitions before labelling and freezing.")
+    missing = [f for f in LABEL_FIELD.values() if f not in text]
+    if missing:
+        raise ProbeError(f"{path.name} does not mention {missing}")
+
+
 def load_all(paths: Paths) -> dict:
     """Load and validate every frozen input. Used by freeze, run, report."""
     cfg = load_yaml(paths.config)
     cfg_warnings = validate_config(cfg)
     th = validate_thresholds(load_yaml(paths.thresholds))
     turns = validate_turns(read_jsonl(paths.turns))
+    validate_labeling(paths.labeling)
     labels = validate_labels(read_jsonl(paths.labels), [t["id"] for t in turns])
     prompts = load_prompts(paths)
     return {"cfg": cfg, "warnings": cfg_warnings, "th": th, "turns": turns,
@@ -431,7 +479,8 @@ class JudgeClient:
             "http_status": resp.status_code,
             "latency_s": round(latency, 4),
             "rate_limit_headers": {k.lower(): v for k, v in resp.headers.items() if RATE_LIMIT_HEADER_RE.search(k)},
-            "usage": None, "model_reported": None, "content": None, "response_error": None,
+            "usage": None, "model_reported": None, "content": None, "finish_reason": None,
+            "response_error": None,
         }
         try:
             data = resp.json()
@@ -444,8 +493,10 @@ class JudgeClient:
         out["usage"] = data.get("usage") if isinstance(data, dict) else None
         out["model_reported"] = data.get("model") if isinstance(data, dict) else None
         try:
-            out["content"] = data["choices"][0]["message"]["content"]
-        except (KeyError, IndexError, TypeError):
+            choice = data["choices"][0]
+            out["finish_reason"] = choice.get("finish_reason")
+            out["content"] = choice["message"]["content"]
+        except (KeyError, IndexError, TypeError, AttributeError):
             out["response_error"] = "response missing choices[0].message.content"
         return out
 
@@ -473,17 +524,26 @@ class JudgeClient:
         raise RunInterrupted(f"gave up after {HTTP_RETRIES + 1} attempts; last: {json.dumps(last)[:500]}")
 
 
-def gpu_used_mib() -> int | None:
-    """Whole-GPU memory in use (not per-process), or None if nvidia-smi is absent."""
+def _nvidia_smi(field: str) -> int | None:
+    """One integer MiB field for the first GPU, or None if nvidia-smi is absent/fails."""
     exe = shutil.which("nvidia-smi")
     if not exe:
         return None
     try:
-        out = subprocess.run([exe, "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+        out = subprocess.run([exe, f"--query-gpu={field}", "--format=csv,noheader,nounits"],
                              capture_output=True, text=True, timeout=10, check=True).stdout
         return int(out.strip().splitlines()[0])
     except (subprocess.SubprocessError, ValueError, IndexError, OSError):
         return None
+
+
+def gpu_used_mib() -> int | None:
+    """Whole-GPU memory in use (not per-process)."""
+    return _nvidia_smi("memory.used")
+
+
+def gpu_total_mib() -> int | None:
+    return _nvidia_smi("memory.total")
 
 
 # ---------------------------------------------------------------- freeze
@@ -609,6 +669,7 @@ def cmd_run(paths: Paths, only_judge: str | None = None, transport=None) -> int:
     frozen_sha = file_sha256(paths.frozen)
     script_sha = script_sha256()
     clients: dict[str, JudgeClient] = {}
+    truncated = 0
     try:
         for i, key in enumerate(todo, 1):
             judge_name, turn_id, scorer, cond, variant, run_idx = key
@@ -621,6 +682,7 @@ def cmd_run(paths: Paths, only_judge: str | None = None, transport=None) -> int:
                 "schema": 1, "key": key_str(key), "judge": judge_name, "model": judge["model"],
                 "turn_id": turn_id, "scorer": scorer, "condition": cond, "paraphrase": variant,
                 "run_idx": run_idx, "temperature": cfg["shipping_temperature"],
+                "constrained_decoding": judge["constrained_decoding"],
                 "frozen_sha256": frozen_sha, "script_sha256": script_sha,
             }
             attempts = []
@@ -637,6 +699,11 @@ def cmd_run(paths: Paths, only_judge: str | None = None, transport=None) -> int:
                     return EXIT_INTERRUPTED
                 if judge.get("vram_probe"):
                     res["gpu_used_mib"] = gpu_used_mib()
+                if res["finish_reason"] == "length":
+                    truncated += 1
+                    if truncated == 1:
+                        warn(f"{key_str(key)}: finish_reason=length (output truncated at max_tokens). "
+                             "Raise max_tokens or disable thinking; counted in the report.")
                 if res["response_error"] is None:
                     value, err = parse_judgement(res["content"])
                 else:
@@ -657,11 +724,47 @@ def cmd_run(paths: Paths, only_judge: str | None = None, transport=None) -> int:
     finally:
         for c in clients.values():
             c.close()
+        if truncated:
+            warn(f"{truncated} attempt(s) this run ended with finish_reason=length (truncated).")
     print("run complete" if todo else "nothing to do")
     return EXIT_OK
 
 
 # ---------------------------------------------------------------- check
+
+
+def assess_vram(before, after, total, model_size_mib) -> dict:
+    """Observed GPU memory around the first call, plus a spill heuristic."""
+    out = {"before_mib": before, "after_mib": after, "total_mib": total,
+           "delta_mib": None, "model_size_mib": model_size_mib, "warnings": []}
+    if before is None or after is None:
+        out["warnings"].append("VRAM not measured: nvidia-smi unavailable or failed")
+        return out
+    out["delta_mib"] = delta = after - before
+    if model_size_mib is None:
+        out["warnings"].append("model_size_mib not set in config.yaml; spill check skipped")
+    elif delta < SPILL_RATIO * model_size_mib:
+        out["warnings"].append(
+            f"POSSIBLE SPILL TO SYSTEM RAM: GPU memory rose {delta} MiB on load, below "
+            f"{SPILL_RATIO:.0%} of model_size_mib ({model_size_mib} MiB). If the model was already "
+            "loaded before `check`, the rise understates its footprint: unload it and re-run `check`.")
+    return out
+
+
+def _print_exchange(res: dict, label: str = "") -> list[str]:
+    p = f"  {label}" if label else "  "
+    print(f"{p}http_status:        {res['http_status']}")
+    print(f"{p}latency_s:          {res['latency_s']}")
+    print(f"{p}model_reported:     {res['model_reported']}")
+    print(f"{p}finish_reason:      {res['finish_reason']}")
+    print(f"{p}usage:              {res['usage']}")
+    print(f"{p}rate-limit headers: {res['rate_limit_headers'] or 'none returned'}")
+    print(f"{p}content:            {str(res['content'])[:200]!r}")
+    if res["response_error"]:
+        print(f"{p}response_error:     {res['response_error']}")
+    if res["finish_reason"] == "length":
+        return ["TRUNCATED: finish_reason=length. Raise max_tokens, or disable thinking on reasoning models."]
+    return []
 
 
 def cmd_check(paths: Paths, transport=None) -> int:
@@ -671,14 +774,23 @@ def cmd_check(paths: Paths, transport=None) -> int:
     paths.results.mkdir(parents=True, exist_ok=True)
     failed = 0
     for judge in cfg["judges"]:
-        print(f"\n== {judge['name']} ({judge['model']} @ {judge['base_url']})")
+        mode = judge["constrained_decoding"]
+        print(f"\n== {judge['name']} ({judge['model']} @ {judge['base_url']}) constrained_decoding={mode}")
         row = {"ts_utc": utc_now(), "judge": judge["name"], "model": judge["model"],
-               "base_url": judge["base_url"]}
+               "base_url": judge["base_url"], "constrained_decoding": mode}
+        warnings_ = []
+        vram_on = bool(judge.get("vram_probe"))
+        before = gpu_used_mib() if vram_on else None
+        after = probe_res = None
         try:
             client = JudgeClient(judge, cfg["timeout_s"], transport)
             try:
                 # No temperature is sent: check must not choose one.
                 res = client.post([{"role": "user", "content": CHECK_PROMPT}], None, cfg["max_tokens"])
+                after = gpu_used_mib() if vram_on else None
+                if mode != "none":
+                    probe_res = client.post([{"role": "user", "content": CONSTRAINT_PROBE_PROMPT}],
+                                            None, cfg["max_tokens"])
             finally:
                 client.close()
         except (ProbeError, httpx.TransportError) as e:
@@ -687,16 +799,36 @@ def cmd_check(paths: Paths, transport=None) -> int:
             failed += 1
         else:
             row.update(res)
-            print(f"  http_status:        {res['http_status']}")
-            print(f"  latency_s:          {res['latency_s']}")
-            print(f"  model_reported:     {res['model_reported']}")
-            print(f"  usage:              {res['usage']}")
-            print(f"  rate-limit headers: {res['rate_limit_headers'] or 'none returned'}")
-            print(f"  content:            {str(res['content'])[:200]!r}")
-            if res["response_error"]:
-                print(f"  response_error:     {res['response_error']}")
+            warnings_ += _print_exchange(res)
             if res["http_status"] != 200:
                 failed += 1
+            if probe_res is not None:
+                print(f"  -- constraint probe ({CONSTRAINT_PROBE_PROMPT!r})")
+                warnings_ += _print_exchange(probe_res, "   ")
+                try:
+                    is_json = isinstance(json.loads(probe_res["content"] or ""), dict)
+                except json.JSONDecodeError:
+                    is_json = False
+                matches_schema = parse_judgement(probe_res["content"])[0] is not None
+                if matches_schema:
+                    verdict = "honored: reply matched the judgement schema despite a non-JSON instruction"
+                elif is_json:
+                    verdict = "honored (JSON only): reply was a JSON object but not the judgement schema"
+                else:
+                    verdict = "NOT HONORED: reply was not JSON; constrained decoding is not in effect"
+                    warnings_.append(f"constrained_decoding={mode} declared but {verdict}")
+                    failed += 1
+                print(f"  constraint:         {verdict}")
+                row["constraint_probe"] = {**probe_res, "verdict": verdict}
+        if vram_on:
+            v = assess_vram(before, after, gpu_total_mib(), judge.get("model_size_mib"))
+            row["vram"] = v
+            print(f"  VRAM (whole GPU):   before {v['before_mib']} MiB -> after {v['after_mib']} MiB "
+                  f"(delta {v['delta_mib']}, total {v['total_mib']}, model_size_mib {v['model_size_mib']})")
+            warnings_ += v["warnings"]
+        for w in warnings_:
+            warn(f"{judge['name']}: {w}")
+        row["warnings"] = warnings_
         with open(paths.check_log, "a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
     print(f"\nlogged to {paths.rel(paths.check_log)}")
@@ -812,8 +944,10 @@ def scorer_metrics(recs: list[dict], turn_ids: list[str], labels: dict, scorer: 
     sig_lc = [sig_a[t] for t in turn_ids if lowconf_a[t]]
     sig_nlc = [sig_a[t] for t in turn_ids if not lowconf_a[t]]
 
-    # Agreement: per-turn mean of condition A (canonical prompt, shipping temperature).
-    rows = [(float(np.mean(a[t])), 1 if labels[t][scorer] == "pass" else 0) for t in turn_ids if a[t]]
+    # Agreement: per-turn mean of condition A (canonical prompt, shipping temperature),
+    # against this scorer's own label field.
+    field = LABEL_FIELD[scorer]
+    rows = [(float(np.mean(a[t])), 1 if labels[t][field] else 0) for t in turn_ids if a[t]]
     means = np.array([r[0] for r in rows])
     gold = np.array([r[1] for r in rows], dtype=int)
     pred = (means >= thr).astype(int)
@@ -842,8 +976,9 @@ def scorer_metrics(recs: list[dict], turn_ids: list[str], labels: dict, scorer: 
         "mean_sigma_A_turns_without_low_confidence": nanmean_or_nan(sig_nlc),
         "n_turns_low_confidence": len(sig_lc),
         "agreement": {
+            "label_field": field,
             "n": len(rows),
-            "labels_pass": int(gold.sum()),
+            "labels_true": int(gold.sum()),
             "accuracy": {"value": accuracy(pred, gold), **bootstrap_ci(acc_stat, [means, gold], **boot)},
             "cohen_kappa": {"value": cohen_kappa(pred, gold), **bootstrap_ci(kappa_stat, [means, gold], **boot)},
             "spearman_rho": {"value": spearman(means, gold), **bootstrap_ci(spearman, [means, gold], **boot)},
@@ -851,7 +986,7 @@ def scorer_metrics(recs: list[dict], turn_ids: list[str], labels: dict, scorer: 
         "per_turn": {t: {"sigma_A": sig_a[t], "sigma_B_pooled": sig_b_pooled[t],
                          "sigma_B_between": sig_b_between[t],
                          "mean_A": float(np.mean(a[t])) if a[t] else math.nan,
-                         "n_A": len(a[t]), "label": labels[t][scorer]} for t in turn_ids},
+                         "n_A": len(a[t]), field: labels[t][field]} for t in turn_ids},
     }
 
 
@@ -871,6 +1006,8 @@ def judge_cost(recs: list[dict], judge: dict) -> dict:
         "first_call_utc": ts[0] if ts else None, "last_call_utc": ts[-1] if ts else None,
         "peak_gpu_used_mib": max(vram) if vram else None,
         "models_reported": sorted({str(a.get("model_reported")) for a in atts}),
+        "finish_reasons": dict(sorted(Counter(str(a.get("finish_reason")) for a in atts).items())),
+        "truncated_attempts": sum(1 for a in atts if a.get("finish_reason") == "length"),
     }
 
 
@@ -940,7 +1077,10 @@ def cmd_report(paths: Paths) -> int:
         pf_rate = sum(per[s]["parse_failures"] for s in SCORERS) / len(jr)
         sigma_band = band(worst, target, kill)
         out["judges"][j["name"]] = {
-            "model": j["model"], "base_url": j["base_url"], "gate_checks": checks,
+            "model": j["model"], "base_url": j["base_url"],
+            # From the call-log rows, i.e. what each call actually recorded.
+            "constrained_decoding": sorted({str(r.get("constrained_decoding")) for r in jr}),
+            "gate_checks": checks,
             "worst_sigma": worst, "sigma_band": sigma_band, "parse_failure_rate": pf_rate,
             "verdict": "INVALID" if pf_rate > l1["max_parse_failure_rate"] else sigma_band,
             "scorers": per, "cost": judge_cost(jr, j),
@@ -980,14 +1120,17 @@ def render_report_md(r: dict) -> str:
           f"checks across both scorers. PASS ≤ {l1['target_sigma']} · AMBER ≤ {l1['kill_sigma']} · "
           f"FIRE > {l1['kill_sigma']}. INVALID if parse-failure rate > {l1['max_parse_failure_rate']}. "
           f"σ uses ddof={l1['sigma_ddof']}.", "",
-          "| Judge | Model | TC σ_A | TC σ_B | GR σ_A | GR σ_B | Parse fail | σ band | **Verdict** |",
-          "|---|---|---|---|---|---|---|---|---|"]
+          "| Judge | Model | Constrained decoding | TC σ_A | TC σ_B | GR σ_A | GR σ_B | Parse fail | Truncated | σ band | **Verdict** |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
     for name, j in r["judges"].items():
         c = j["gate_checks"]
-        L.append(f"| {name} | `{j['model']}` | {_f(c['task_completion.sigma_A'])} | "
+        L.append(f"| {name} | `{j['model']}` | {', '.join(j['constrained_decoding'])} | "
+                 f"{_f(c['task_completion.sigma_A'])} | "
                  f"{_f(c['task_completion.sigma_B_pooled'])} | {_f(c['groundedness.sigma_A'])} | "
                  f"{_f(c['groundedness.sigma_B_pooled'])} | {_f(j['parse_failure_rate'])} | "
-                 f"{j['sigma_band']} | **{j['verdict']}** |")
+                 f"{j['cost']['truncated_attempts']} | {j['sigma_band']} | **{j['verdict']}** |")
+    L += ["", "Constrained decoding is as recorded on each call row (declared in config.yaml; "
+              "`check` probes whether the server honours it). The parse-failure ceiling applies either way."]
     L.append("")
     if r["all_judges_fire"]:
         L += [f"> [!danger] Every judge FIRES: {ALL_JUDGES_FIRE_TEXT}", ""]
@@ -1024,12 +1167,16 @@ def render_report_md(r: dict) -> str:
                       f"{j['scorers'][s]['turns_excluded_from_sigma_A']}", ""]
 
         L += ["### Agreement with blind labels — **early signal, not validation**", "",
-              f"n = {tc['agreement']['n']} turns, one labeller. Predicted pass = per-turn mean of condition A ≥ "
-              f"{r['thresholds']['pass_threshold']}. Brackets: {round(agr['ci'] * 100)}% percentile bootstrap CI "
+              f"n = {tc['agreement']['n']} turns, one labeller. Each scorer is compared with its own label: "
+              f"task_completion vs `{tc['agreement']['label_field']}`, groundedness vs "
+              f"`{gr['agreement']['label_field']}` (definitions in LABELING.md). Predicted true = per-turn "
+              f"mean of condition A ≥ {r['thresholds']['pass_threshold']}. Brackets: "
+              f"{round(agr['ci'] * 100)}% percentile bootstrap CI "
               f"({agr['bootstrap_resamples']} resamples, seed {agr['bootstrap_seed']}). "
               "At this n the intervals are wide; this is an early signal, not validation.", "",
               "| | task_completion | groundedness |", "|---|---|---|",
-              row("labels = pass", lambda m: f"{m['agreement']['labels_pass']}/{m['agreement']['n']}"),
+              row("label field", lambda m: f"`{m['agreement']['label_field']}`"),
+              row("labels = true", lambda m: f"{m['agreement']['labels_true']}/{m['agreement']['n']}"),
               row("accuracy", lambda m: _ci(m["agreement"]["accuracy"])),
               row("Cohen's κ", lambda m: _ci(m["agreement"]["cohen_kappa"])),
               row("Spearman ρ (mean score vs label)", lambda m: _ci(m["agreement"]["spearman_rho"])),
@@ -1051,6 +1198,7 @@ def render_report_md(r: dict) -> str:
               f"- USD: {usd}",
               f"- Summed call latency: {c['sum_latency_s']} s · first call {c['first_call_utc']} · "
               f"last call {c['last_call_utc']}",
+              f"- finish_reason counts: {c['finish_reasons']} · truncated (length): {c['truncated_attempts']}",
               f"- Peak GPU memory in use (whole GPU, sampled after each call): {vram}",
               f"- Model name(s) reported by the server: {', '.join(f'`{m}`' for m in c['models_reported'])}", ""]
 
