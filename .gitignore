@@ -8,6 +8,10 @@ __pycache__/
 # Env / secrets
 .env
 
+# Web
+web/node_modules/
+web/dist/
+
 # Tooling caches
 .serena/
 

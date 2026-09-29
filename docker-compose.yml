@@ -1,0 +1,58 @@
+# `docker compose up` -> Postgres + one-shot migrations + API + worker.
+# Defaults are non-secret local values; override in .env (see .env.example).
+name: ledger
+
+x-app: &app
+  build: .
+  image: ledger:local
+  environment: &app-env
+    LEDGER_DATABASE_URL: postgresql://ledger:${LEDGER_DB_PASSWORD:-ledger-dev-only}@db:5432/ledger
+    LEDGER_JUDGE_BASE_URL: ${LEDGER_JUDGE_BASE_URL:-}
+    LEDGER_JUDGE_MODEL: ${LEDGER_JUDGE_MODEL:-}
+    LEDGER_JUDGE_API_KEY_ENV: ${LEDGER_JUDGE_API_KEY_ENV:-}
+    LEDGER_JUDGE_TEMPERATURE: ${LEDGER_JUDGE_TEMPERATURE:-}
+    LEDGER_JUDGE_EXTRA_BODY: ${LEDGER_JUDGE_EXTRA_BODY:-}
+    LEDGER_AGENT_MODEL: ${LEDGER_AGENT_MODEL:-}
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ledger
+      POSTGRES_PASSWORD: ${LEDGER_DB_PASSWORD:-ledger-dev-only}
+      POSTGRES_DB: ledger
+    ports: ["127.0.0.1:${LEDGER_DB_PORT:-5433}:5432"]   # never 5432 on the host
+    volumes: [ledger-pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledger -d ledger"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    <<: *app
+    command: ["migrate"]
+    restart: "no"
+    depends_on:
+      db: {condition: service_healthy}
+
+  api:
+    <<: *app
+    command: ["api"]
+    ports: ["127.0.0.1:${LEDGER_API_PORT:-8080}:8080"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+volumes:
+  ledger-pgdata:
