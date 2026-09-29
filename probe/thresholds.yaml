@@ -1,0 +1,41 @@
+# Ledger P0 — pre-registered thresholds.
+# Written 2026-09-29, before any judge output exists. Hashed into FROZEN.json.
+# NEVER edit after a number exists. If a value turns out wrong, add a new entry
+# (e.g. L1b) in a new probe version and keep this one, with its verdict, visible.
+
+version: 1
+source: "Ledger - Master Progress, results ledger row L1"
+
+L1:
+  # From the vault (row L1).
+  target_sigma: 0.10
+  kill_sigma: 0.25
+
+  # The vault does not say WHICH sigma. Claude's proposal, overrule before freeze:
+  #   headline      = mean over turns of per-turn sigma_A
+  #                   (sigma_A = SD of the condition-A scores for one turn)
+  #   second check  = mean over turns of per-turn pooled sigma_B
+  #                   (SD of all condition-B scores for one turn, 3 paraphrases pooled)
+  #   judge verdict = the WORST of {sigma_A, sigma_B} x {task_completion, groundedness}
+  #   bands: PASS <= target_sigma < AMBER <= kill_sigma < FIRE
+  headline_statistic: mean_per_turn_sigma_A
+  second_check: mean_per_turn_sigma_B_pooled
+  verdict_rule: worst_of_checks_across_scorers
+
+  # Sample SD (ddof=1). Slightly larger than population SD at n=10, so conservative.
+  sigma_ddof: 1
+
+  # Claude's proposal, NOT in the vault: a judge whose parse-failure rate (after one
+  # retry) exceeds this gets verdict INVALID, because sigma computed only on the
+  # calls that parsed would understate its noise. Overrule before freeze.
+  max_parse_failure_rate: 0.10
+
+# A score >= this counts as "pass" (verdict flips, agreement with labels).
+pass_threshold: 0.5
+
+agreement:
+  # Per-turn predicted pass/fail comes from the mean of the condition-A scores.
+  score_source: condition_A_mean
+  bootstrap_resamples: 10000
+  bootstrap_seed: 20260929
+  ci: 0.95
