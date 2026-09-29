@@ -24,6 +24,17 @@ class Settings:
     poll_interval_s: float = 1.0
     # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
     scorers: tuple[str, ...] = ("task_completion",)
+    # Judge (OpenAI-compatible). Empty base_url/model = no judge: only programmatic scorers can run.
+    # Temperature has no default on purpose (strings here; parsed by JudgeConfig.from_settings).
+    judge_base_url: str = ""
+    judge_model: str = ""
+    judge_api_key_env: str = ""
+    judge_temperature: str = ""
+    judge_extra_body: str = ""
+    judge_max_tokens: int = 1024
+    judge_timeout_s: float = 120.0
+    # The agent-under-test's model; a judge with the same model triggers a self-preference warning.
+    agent_model: str = ""
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:

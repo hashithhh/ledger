@@ -24,7 +24,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | S1.3 | Trace schema + identity `turn_id` (tests first, OWNER-REWRITE) + schema migration | DONE | migration 0002; golden turn_id frozen; metadata-only CHECK |
 | S1.4 | POST /v1/traces idempotent + bounded (tests first, OWNER-REWRITE) | DONE | ADR-009; 429 saturation lands with jobs in S1.5; auth core (1.5) built here |
 | S1.5 | jobs + worker claims one job, SKIP LOCKED (tests first, OWNER-REWRITE) | DONE | migration 0003; ADR-010 saturation, ADR-011 lease/retry; 429 + counter + /v1/stats |
-| S1.6 | Scorer interface (tests first, OWNER-REWRITE) + task-completion scorer (canonical prompt, strict parse) | TODO | |
+| S1.6 | Scorer interface (tests first, OWNER-REWRITE) + task-completion scorer (canonical prompt, strict parse) | DONE | migration 0004 scores; prompts byte-identical to probe + render/parse parity tests; ADR-012, ADR-013 |
 | S1.7 | GET /v1/turns/{id} + S1 end-to-end test (real Postgres, fake judge) | TODO | |
 | S1.8 | `docker compose up` verified | TODO | |
 | 1.3 | Full schema: cases, audit_log, eval runs | TODO | |
@@ -34,7 +34,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 1.9 | Scripted-workload runner (synthetic only) | TODO | |
 | 1.10 | Seeded-failure example agent + switchable injected regressions (synthetic) | TODO | |
 | 2.1 | Queue hardening: visibility timeout, capped retries, dead-letter, idempotent score writes | TODO | |
-| 2.2 | Four scorers + cold-start guard + config-driven judge + judge≠agent warning | TODO | |
+| 2.2 | Four scorers + cold-start guard + config-driven judge + judge≠agent warning | DOING | all four scorers, judge config and self-preference warning done in S1.6; cold-start low_confidence guard TODO |
 | 2.3 | L7 worker-crash harness (kill mid-batch ×100, real Postgres, fake judge) — RUN | TODO | |
 | 3.1 | Low-score threshold (config + provisional ADR) → candidate cases | TODO | |
 | 3.2 | Case snapshot, REQUIRED expected_behaviour (pre-filled from rationale) | TODO | |

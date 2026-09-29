@@ -79,6 +79,17 @@ def fail(conn: psycopg.Connection, job: Job, error: str, backoff_s: float) -> st
     return row[0]
 
 
+def dead(conn: psycopg.Connection, job: Job, reason: str) -> None:
+    """Dead-letter immediately (no retry can help). Lease-fenced like complete/fail."""
+    cur = conn.execute(
+        "UPDATE jobs SET state = 'dead', last_error = left(%s, 2000), locked_by = NULL, locked_at = NULL, "
+        "updated_at = now() WHERE id = %s AND state = 'running' AND locked_by = %s AND attempts = %s",
+        (reason, job.id, job.worker, job.attempts),
+    )
+    if cur.rowcount != 1:
+        raise LeaseLost(f"job {job.id} is not leased to {job.worker} (attempt {job.attempts})")
+
+
 def reap(conn: psycopg.Connection, visibility_timeout_s: float) -> int:
     """Dead-letter jobs whose lease expired on their final attempt (they can never be re-claimed)."""
     cur = conn.execute(
