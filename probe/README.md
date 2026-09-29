@@ -28,8 +28,8 @@ python probe/ledger_judge_probe.py report   # results/report.md + report.json
 
 | Command | Refuses when |
 |---|---|
-| `check` | a judge's `base_url` or `model` is unset. It needs neither the temperature nor `agent_model`, and sends no temperature. |
-| `freeze` | `results/calls.jsonl` exists; `turns.jsonl` or `labels.jsonl` is missing or invalid; any turn is unlabelled, or a label has no turn; `shipping_temperature` or `agent_model` is unset; a paraphrase uses different inputs from its canonical prompt. |
+| `check` | a judge's `base_url` or `model` is unset. It needs neither the temperature nor `agent_model`, and sends no temperature. Exits 2 if a call fails or a declared constraint is not honoured. |
+| `freeze` | `results/calls.jsonl` exists; `turns.jsonl` or `labels.jsonl` is missing or invalid; any turn is unlabelled, or a label has no turn; `LABELING.md` is missing or still contains `TO BE WRITTEN BY THE OWNER`; `shipping_temperature` or `agent_model` is unset; a paraphrase uses different inputs from its canonical prompt. |
 | `run` | `FROZEN.json` is missing, or any frozen file's hash has changed. |
 | `report` | the same hash check fails, or any planned call is still missing. |
 
@@ -39,17 +39,35 @@ Exit codes: `0` ok · `2` refused · `3` `run` interrupted (rate limit or HTTP e
 `(judge, turn_id, scorer, condition, paraphrase, run_idx)`. A rerun skips completed
 keys, so an interruption loses nothing. Parse failures are kept as data: status
 `parse_failure`, both attempts logged. A call that failed at the HTTP level is logged
-as `http_error` and redone on the next run.
+as `http_error` and redone on the next run. Every row records the judge's declared
+`constrained_decoding`, and every attempt records `finish_reason`.
+
+### What `check` reports, per judge
+
+- HTTP status, latency, the model name the server reports, `usage`, any rate-limit
+  headers, and `finish_reason`. `length` is flagged as **TRUNCATED**: raise
+  `max_tokens`, or disable thinking on a reasoning model.
+- With `constrained_decoding` other than `none`: a second call that asks for a
+  non-JSON reply ("hello"). A JSON reply shows the server enforces the constraint;
+  a plain-text reply is **NOT HONORED** and makes `check` exit 2.
+- With `vram_probe: true`: whole-GPU memory before and after the first call (which
+  loads the model), and a **POSSIBLE SPILL TO SYSTEM RAM** warning if it rose by less
+  than 80% of `model_size_mib`. If the model was already loaded, the rise understates
+  its footprint, so unload it first.
 
 ## Blind-label workflow (the order is enforced)
 
 1. Export about 20 of Nexus's existing live turns to `probe/data/turns.jsonl`, one JSON object per line:
    `{"id", "question", "retrieved_context": str | [str], "answer", "tool_calls": [...], "source": "synthetic"}`
-2. **Before any judge output exists**, write `probe/data/labels.jsonl`, one line per turn:
-   `{"id": "...", "task_completion": "pass"|"fail", "groundedness": "pass"|"fail", "note": "optional"}`
-3. Review `prompts/*.txt` (drafted by Claude) and `thresholds.yaml` (the pre-registration).
-4. Fill `config.yaml`: shipping temperature, agent model, both judges, and prices if you have checked them.
-5. `check` → `freeze` → commit `FROZEN.json` → `run` → `report`.
+2. Write the definitions of `task_completed` and `grounded` in `probe/LABELING.md`
+   (owner-written; frozen with the labels).
+3. **Before any judge output exists**, write `probe/data/labels.jsonl`, one line per turn, exactly these keys:
+   `{"id": "...", "task_completed": true|false, "grounded": true|false}`.
+   The task-completion judge is compared with `task_completed`; the groundedness judge with `grounded`.
+4. Review `prompts/*.txt` (drafted by Claude) and `thresholds.yaml` (the pre-registration).
+5. Fill `config.yaml`: shipping temperature, agent model, both judges (including
+   `constrained_decoding` and, for the local judge, `model_size_mib`), and prices if you have checked them.
+6. `check` → `freeze` → commit `FROZEN.json` → `run` → `report` → `git add -f probe/results/calls.jsonl`.
 
 Once frozen, changing any hashed input blocks `run` and `report`. Hashes are taken with
 CRLF normalised to LF, so a git checkout on Windows does not break them. If a threshold
@@ -58,7 +76,7 @@ keep the old one visible.
 
 ## What you do by hand (Claude does not)
 
-- Choose the turns and export them. Label them, blind.
+- Write the label definitions in `LABELING.md`. Choose the turns and export them. Label them, blind.
 - Choose and provide the judges: install a local server, pull a model, export the API key env var.
   Enter prices and rate limits only after checking them yourself.
 - Set `shipping_temperature` and `agent_model`.

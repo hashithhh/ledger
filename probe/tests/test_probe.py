@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
 from collections import Counter
 
 import pytest
 import yaml
 
 import ledger_judge_probe as probe
-from conftest import FAKE_KEY_ENV, fake_config, n_planned, write_config
+from conftest import FAKE_KEY_ENV, PROBE, fake_config, n_planned, write_config
 from fake_judge import FakeJudge, serve
 
 
@@ -39,18 +41,23 @@ def test_freeze_writes_hashes(root):
     assert cli(root, "freeze") == 0
     frozen = json.loads((root / "FROZEN.json").read_text(encoding="utf-8"))
     assert set(frozen["files"]) == {
-        "config.yaml", "thresholds.yaml", "data/turns.jsonl", "data/labels.jsonl",
+        "config.yaml", "thresholds.yaml", "data/turns.jsonl", "data/labels.jsonl", "LABELING.md",
         *(f"prompts/{s}.{v}.txt" for s in probe.SCORERS for v in probe.VARIANTS)}
     assert frozen["n_turns"] == 4
 
 
 @pytest.mark.parametrize("mutate,needle", [
     (lambda rows: rows[:-1], "turns without a label"),
-    (lambda rows: rows + [{"id": "FAKE-99", "task_completion": "pass", "groundedness": "pass"}],
+    (lambda rows: rows + [{"id": "FAKE-99", "task_completed": True, "grounded": True}],
      "labels for ids not in turns.jsonl"),
     (lambda rows: rows + [rows[0]], "duplicate label"),
-    (lambda rows: [{**rows[0], "groundedness": "maybe"}] + rows[1:], "must be \"pass\" or \"fail\""),
-    (lambda rows: [{k: v for k, v in rows[0].items() if k != "groundedness"}] + rows[1:], "groundedness"),
+    (lambda rows: [{k: v for k, v in rows[0].items() if k != "grounded"}] + rows[1:], "missing grounded"),
+    (lambda rows: [{k: v for k, v in rows[0].items() if k != "task_completed"}] + rows[1:],
+     "missing task_completed"),
+    (lambda rows: [{**rows[0], "grounded": "pass"}] + rows[1:], "grounded must be true or false"),
+    (lambda rows: [{**rows[0], "task_completed": 1}] + rows[1:], "task_completed must be true or false"),
+    (lambda rows: [{**rows[0], "note": "hmm"}] + rows[1:], "unexpected keys ['note']"),
+    (lambda rows: [{"id": r["id"], "label": "pass"} for r in rows], "unexpected keys ['label']"),
 ])
 def test_freeze_refuses_bad_labels(root, capsys, mutate, needle):
     p = root / "data" / "labels.jsonl"
@@ -65,6 +72,18 @@ def test_freeze_refuses_missing_labels_file(root, capsys):
     (root / "data" / "labels.jsonl").unlink()
     assert cli(root, "freeze") == probe.EXIT_REFUSED
     assert "missing file" in capsys.readouterr().err
+
+
+def test_freeze_refuses_unfilled_labeling_stub(root, capsys):
+    shutil.copy(PROBE / "LABELING.md", root / "LABELING.md")  # the real, unfilled stub
+    assert cli(root, "freeze") == probe.EXIT_REFUSED
+    assert probe.LABELING_PLACEHOLDER in capsys.readouterr().err
+
+
+def test_freeze_refuses_missing_labeling(root, capsys):
+    (root / "LABELING.md").unlink()
+    assert cli(root, "freeze") == probe.EXIT_REFUSED
+    assert "LABELING.md" in capsys.readouterr().err
 
 
 def test_freeze_refuses_when_calls_exist(root, capsys):
@@ -82,7 +101,7 @@ def test_freeze_refuses_paraphrase_with_different_inputs(root, capsys):
 
 
 @pytest.mark.parametrize("rel", ["data/labels.jsonl", "data/turns.jsonl", "thresholds.yaml",
-                                 "config.yaml", "prompts/task_completion.para1.txt"])
+                                 "config.yaml", "LABELING.md", "prompts/task_completion.para1.txt"])
 def test_run_refuses_after_any_hash_change(root, judge, capsys, rel):
     assert cli(root, "freeze") == 0
     p = root / rel
@@ -330,3 +349,141 @@ def test_counts_match_design(root):
     assert c[("A", "canonical")] == 4 * 2 * 10
     assert all(c[("B", p)] == 4 * 2 * 4 for p in probe.PARAPHRASES)
     assert len(keys) == len(set(keys)) == 4 * 2 * 22
+
+
+# ---------------------------------------------------------------- A: per-scorer label fields
+
+
+def test_agreement_uses_each_scorers_own_label_field(root, judge):
+    # Fixture: task_completed = T,T,T,F; grounded = T,F,T,F. Judge base scores: high, low, high, low.
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", transport=judge.transport()) == 0
+    assert cli(root, "report") == 0
+    rep = json.loads((root / "results" / "report.json").read_text(encoding="utf-8"))
+    tc = rep["judges"]["local"]["scorers"]["task_completion"]["agreement"]
+    gr = rep["judges"]["local"]["scorers"]["groundedness"]["agreement"]
+    assert (tc["label_field"], tc["labels_true"], tc["accuracy"]["value"]) == ("task_completed", 3, 0.75)
+    assert (gr["label_field"], gr["labels_true"], gr["accuracy"]["value"]) == ("grounded", 2, 1.0)
+    md = (root / "results" / "report.md").read_text(encoding="utf-8")
+    assert "task_completion vs `task_completed`, groundedness vs `grounded`" in md
+
+
+# ---------------------------------------------------------------- B: constrained decoding
+
+
+def _judge_cfg(**over):
+    cfg = fake_config()
+    cfg["judges"][0].update(over)
+    return cfg
+
+
+@pytest.mark.parametrize("over,needle", [
+    ({"constrained_decoding": "yes"}, "constrained_decoding must be one of"),
+    ({"constrained_decoding": None}, "constrained_decoding must be one of"),
+    ({"extra_body": {"response_format": {"type": "json_object"}}}, "but constrained_decoding is 'none'"),
+    ({"constrained_decoding": "json_schema", "extra_body": {"response_format": {"type": "json_object"}}},
+     "response_format.type is 'json_object' but constrained_decoding is 'json_schema'"),
+    ({"constrained_decoding": "json_object"}, "extra_body is empty"),
+])
+def test_constrained_decoding_declaration_must_match_body(over, needle):
+    with pytest.raises(probe.ProbeError, match=re.escape(needle)):
+        probe.validate_config(_judge_cfg(**over))
+
+
+def test_constrained_decoding_recorded_on_every_row_and_in_report(root, judge):
+    rf = {"type": "json_object"}
+    write_config(root, _judge_cfg(constrained_decoding="json_object", extra_body={"response_format": rf}))
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", transport=judge.transport()) == 0
+    rows = completed(root)
+    assert {r["constrained_decoding"] for r in rows if r["judge"] == "local"} == {"json_object"}
+    assert {r["constrained_decoding"] for r in rows if r["judge"] == "api"} == {"none"}
+    local_bodies = [b for b in judge.bodies if b["model"] == "fake-local-model"]
+    assert local_bodies and all(b["response_format"] == rf for b in local_bodies)
+    assert all("response_format" not in b for b in judge.bodies if b["model"] == "fake-api-model")
+    assert cli(root, "report") == 0
+    rep = json.loads((root / "results" / "report.json").read_text(encoding="utf-8"))
+    assert rep["judges"]["local"]["constrained_decoding"] == ["json_object"]
+    assert rep["judges"]["api"]["constrained_decoding"] == ["none"]
+    assert "| local | `fake-local-model` | json_object |" in (root / "results" / "report.md").read_text(encoding="utf-8")
+
+
+def test_check_probes_whether_constraint_is_honoured(root, capsys):
+    write_config(root, _judge_cfg(constrained_decoding="json_object",
+                                  extra_body={"response_format": {"type": "json_object"}}))
+    judge = FakeJudge()
+    assert cli(root, "check", transport=judge.transport()) == 0
+    assert "constraint:         honored" in capsys.readouterr().out
+
+    judge.honor_constraints = False  # server ignores the parameter
+    assert cli(root, "check", transport=judge.transport()) == probe.EXIT_REFUSED
+    captured = capsys.readouterr()
+    assert "NOT HONORED" in captured.out and "NOT HONORED" in captured.err
+    row = [json.loads(x) for x in (root / "results" / "check.jsonl").read_text(encoding="utf-8").splitlines()][-2]
+    assert row["judge"] == "local" and row["constraint_probe"]["verdict"].startswith("NOT HONORED")
+
+
+def test_check_skips_constraint_probe_when_none(root, judge, capsys):
+    assert cli(root, "check", transport=judge.transport()) == 0
+    assert "constraint probe" not in capsys.readouterr().out
+    assert judge.calls == 2  # one ping per judge, nothing else
+
+
+# ---------------------------------------------------------------- C: finish_reason
+
+
+def test_finish_reason_logged_and_truncation_flagged(root, capsys):
+    judge = FakeJudge()
+    judge.finish_reason = "length"
+    assert cli(root, "check", transport=judge.transport()) == 0
+    captured = capsys.readouterr()
+    assert "finish_reason:      length" in captured.out
+    assert "TRUNCATED: finish_reason=length" in captured.err
+
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", "--judge", "local", transport=judge.transport()) == 0
+    assert "finish_reason=length" in capsys.readouterr().err
+    assert all(a["finish_reason"] == "length" for r in completed(root) for a in r["attempts"])
+
+
+def test_finish_reason_counts_in_report(root, judge):
+    assert cli(root, "freeze") == 0
+    assert cli(root, "run", transport=judge.transport()) == 0
+    assert cli(root, "report") == 0
+    rep = json.loads((root / "results" / "report.json").read_text(encoding="utf-8"))
+    assert rep["judges"]["local"]["cost"]["finish_reasons"] == {"stop": 176}
+    assert rep["judges"]["local"]["cost"]["truncated_attempts"] == 0
+    assert "finish_reason counts" in (root / "results" / "report.md").read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------- D: VRAM in check
+
+
+@pytest.mark.parametrize("before,after,size,spill", [
+    (700, 2700, 4000, True),    # rose 2000 MiB for a 4000 MiB model -> likely partly on CPU
+    (700, 5100, 4000, False),   # rose 4400 MiB (weights + KV cache) -> fully on GPU
+    (700, 5100, None, False),   # size unknown -> no spill verdict, says so
+])
+def test_check_reports_vram_and_spill(root, judge, capsys, monkeypatch, before, after, size, spill):
+    readings = iter([before, after])
+    monkeypatch.setattr(probe, "gpu_used_mib", lambda: next(readings))
+    monkeypatch.setattr(probe, "gpu_total_mib", lambda: 6141)
+    cfg = _judge_cfg(vram_probe=True, model_size_mib=size)
+    cfg["judges"] = cfg["judges"][:1]
+    write_config(root, cfg)
+    assert cli(root, "check", transport=judge.transport()) == 0
+    captured = capsys.readouterr()
+    assert f"before {before} MiB -> after {after} MiB (delta {after - before}, total 6141" in captured.out
+    assert ("POSSIBLE SPILL TO SYSTEM RAM" in captured.err) == spill
+    if size is None:
+        assert "spill check skipped" in captured.err
+    row = json.loads((root / "results" / "check.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert row["vram"]["delta_mib"] == after - before
+
+
+def test_check_vram_unmeasured_without_nvidia_smi(root, judge, capsys, monkeypatch):
+    monkeypatch.setattr(probe, "gpu_used_mib", lambda: None)
+    monkeypatch.setattr(probe, "gpu_total_mib", lambda: None)
+    write_config(root, _judge_cfg(vram_probe=True, model_size_mib=4000))
+    assert cli(root, "check", transport=judge.transport()) == 0
+    assert "VRAM not measured" in capsys.readouterr().err

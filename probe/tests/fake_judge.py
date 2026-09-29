@@ -28,6 +28,9 @@ class FakeJudge:
         self.fail_after: int | None = None      # after N successful calls, start failing
         self.fail_status = 503
         self.extra_headers: dict[str, str] = {}
+        self.finish_reason = "stop"
+        self.honor_constraints = True     # answer JSON to the constraint probe iff response_format is sent
+        self.bodies: list[dict] = []      # every request body received
         self.calls = 0                    # every HTTP request received
         self.ok_calls = 0                 # requests answered with 200
         self._garbage_count: dict[str, int] = {}
@@ -38,6 +41,7 @@ class FakeJudge:
         with self._lock:
             self.calls += 1
             self.auth_headers.append(auth)
+            self.bodies.append(body)
             if self.fail_after is not None and self.ok_calls >= self.fail_after:
                 return self.fail_status, {"retry-after": "0"}, {"error": {"message": "FAKE failure"}}
             self.ok_calls += 1
@@ -49,6 +53,11 @@ class FakeJudge:
                 self._garbage_count[turn] = n + 1
                 if self.garbage_times is None or n < self.garbage_times:
                     return 200, dict(self.extra_headers), self._completion(body, GARBAGE)
+            if turn is None and "hello" in prompt:  # `check` constraint probe
+                constrained = self.honor_constraints and "response_format" in body
+                content = ('{"score": 0.5, "rationale": "constrained", "low_confidence": false}'
+                           if constrained else "hello")
+                return 200, dict(self.extra_headers), self._completion(body, content)
             if turn is None:  # the `check` ping
                 return 200, dict(self.extra_headers), self._completion(body, '{"ok": true}')
             noise = self.noise_by_host.get(host, self.noise)
@@ -58,11 +67,10 @@ class FakeJudge:
                                   "low_confidence": rng.random() < 0.2})
             return 200, dict(self.extra_headers), self._completion(body, content)
 
-    @staticmethod
-    def _completion(body: dict, content: str) -> dict:
+    def _completion(self, body: dict, content: str) -> dict:
         return {"id": "fake", "object": "chat.completion", "model": f"{body['model']}-as-reported",
                 "choices": [{"index": 0, "message": {"role": "assistant", "content": content},
-                             "finish_reason": "stop"}],
+                             "finish_reason": self.finish_reason}],
                 "usage": {"prompt_tokens": 100, "completion_tokens": 20, "total_tokens": 120}}
 
     def transport(self) -> httpx.MockTransport:

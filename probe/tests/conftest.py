@@ -17,6 +17,9 @@ import ledger_judge_probe as probe  # noqa: E402
 from fake_judge import FakeJudge  # noqa: E402
 
 FAKE_KEY_ENV = "LEDGER_PROBE_FAKE_KEY"
+# Stands in for the owner's LABELING.md. Deliberately contentless: tests only
+# need the file to exist, name both fields, and carry no placeholder marker.
+FAKE_LABELING = "# FAKE test fixture\n\n## task_completed\nFAKE.\n\n## grounded\nFAKE.\n"
 
 
 def fake_config(**overrides) -> dict:
@@ -28,11 +31,13 @@ def fake_config(**overrides) -> dict:
         "timeout_s": 5,
         "judges": [
             {"name": "local", "base_url": "http://fake-local/v1", "model": "fake-local-model",
-             "api_key_env": None, "extra_body": {}, "price_per_1m_input_usd": None,
-             "price_per_1m_output_usd": None, "min_interval_s": 0, "vram_probe": False},
+             "api_key_env": None, "extra_body": {}, "constrained_decoding": "none",
+             "price_per_1m_input_usd": None, "price_per_1m_output_usd": None,
+             "min_interval_s": 0, "vram_probe": False, "model_size_mib": None},
             {"name": "api", "base_url": "http://fake-api/v1", "model": "fake-api-model",
-             "api_key_env": FAKE_KEY_ENV, "extra_body": {}, "price_per_1m_input_usd": 1.0,
-             "price_per_1m_output_usd": 2.0, "min_interval_s": 0, "vram_probe": False},
+             "api_key_env": FAKE_KEY_ENV, "extra_body": {}, "constrained_decoding": "none",
+             "price_per_1m_input_usd": 1.0, "price_per_1m_output_usd": 2.0,
+             "min_interval_s": 0, "vram_probe": False, "model_size_mib": None},
         ],
     }
     cfg.update(overrides)
@@ -55,6 +60,7 @@ def root(tmp_path, monkeypatch) -> Path:
     (r / "data").mkdir()
     shutil.copy(FIXTURES / "FAKE_turns.jsonl", r / "data" / "turns.jsonl")
     shutil.copy(FIXTURES / "FAKE_labels.jsonl", r / "data" / "labels.jsonl")
+    (r / "LABELING.md").write_text(FAKE_LABELING, encoding="utf-8")
     write_config(r, fake_config())
     monkeypatch.setenv(FAKE_KEY_ENV, "fake-secret-value")
     monkeypatch.setattr(probe, "_sleep", lambda s: None)
