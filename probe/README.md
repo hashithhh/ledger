@@ -79,6 +79,14 @@ ollama create ledger-judge-qwen3-4b-8k -f probe/ollama/Modelfile.qwen3-4b-8k
 The report flags any call where `prompt_tokens + max_tokens` exceeds a judge's
 `context_window`, because the server may cut a prompt that doesn't fit without saying so.
 
+## Which turns each judge sees
+
+A judge's `sources` in `config.yaml` limits it to turns with those `source` values
+(`null` means all turns). The report lists every judge's turns, and adds a **common-subset**
+section that re-measures all judges on only the turns they all saw, for a like-for-like
+comparison. Each judge's own verdict, on its own turns, remains the pre-registered gate.
+Per-scorer verdicts are reported alongside it, and agreement never enters any verdict.
+
 ## Blind-label workflow (the order is enforced)
 
 1. Export about 20 of Nexus's existing live turns to `probe/data/turns.jsonl`, one JSON object per line:
