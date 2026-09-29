@@ -237,6 +237,9 @@ def validate_config(cfg: dict, *, for_check: bool = False) -> list[str]:
         size = j.get("model_size_mib")
         if size is not None and (not _is_number(size) or size <= 0):
             errs.append(f"{where}.model_size_mib must be a positive number or null")
+        cw = j.get("context_window")
+        if cw is not None and (not isinstance(cw, int) or isinstance(cw, bool) or cw <= 0):
+            errs.append(f"{where}.context_window must be a positive integer or null")
         for k in ("price_per_1m_input_usd", "price_per_1m_output_usd"):
             v = j.get(k)
             if v is not None and (not _is_number(v) or v < 0):
@@ -993,9 +996,12 @@ def scorer_metrics(recs: list[dict], turn_ids: list[str], labels: dict, scorer: 
     }
 
 
-def judge_cost(recs: list[dict], judge: dict) -> dict:
+def judge_cost(recs: list[dict], judge: dict, max_tokens: int) -> dict:
     atts = [a for r in recs for a in r["attempts"]]
-    pt = sum((a.get("usage") or {}).get("prompt_tokens") or 0 for a in atts)
+    prompt_tokens = [(a.get("usage") or {}).get("prompt_tokens") for a in atts]
+    prompt_tokens = [p for p in prompt_tokens if isinstance(p, int)]
+    cw = judge.get("context_window")
+    pt = sum(prompt_tokens)
     ct = sum((a.get("usage") or {}).get("completion_tokens") or 0 for a in atts)
     pi, po = judge.get("price_per_1m_input_usd"), judge.get("price_per_1m_output_usd")
     usd = pt / 1e6 * pi + ct / 1e6 * po if pi is not None and po is not None else None
@@ -1011,6 +1017,12 @@ def judge_cost(recs: list[dict], judge: dict) -> dict:
         "models_reported": sorted({str(a.get("model_reported")) for a in atts}),
         "finish_reasons": dict(sorted(Counter(str(a.get("finish_reason")) for a in atts).items())),
         "truncated_attempts": sum(1 for a in atts if a.get("finish_reason") == "length"),
+        # A server may silently cut a prompt that does not fit its context window,
+        # and the judge cannot say so. Flag any call whose prompt + max_tokens exceeds it.
+        "context_window": cw,
+        "max_prompt_tokens": max(prompt_tokens) if prompt_tokens else None,
+        "attempts_over_context": (sum(1 for p in prompt_tokens if p + max_tokens > cw)
+                                  if cw is not None else None),
     }
 
 
@@ -1086,7 +1098,7 @@ def cmd_report(paths: Paths) -> int:
             "gate_checks": checks,
             "worst_sigma": worst, "sigma_band": sigma_band, "parse_failure_rate": pf_rate,
             "verdict": "INVALID" if pf_rate > l1["max_parse_failure_rate"] else sigma_band,
-            "scorers": per, "cost": judge_cost(jr, j),
+            "scorers": per, "cost": judge_cost(jr, j, cfg["max_tokens"]),
         }
     out["all_judges_fire"] = all(v["sigma_band"] == "FIRE" for v in out["judges"].values())
 
@@ -1202,6 +1214,9 @@ def render_report_md(r: dict) -> str:
               f"- Summed call latency: {c['sum_latency_s']} s · first call {c['first_call_utc']} · "
               f"last call {c['last_call_utc']}",
               f"- finish_reason counts: {c['finish_reasons']} · truncated (length): {c['truncated_attempts']}",
+              f"- Largest prompt: {c['max_prompt_tokens']} tokens · context_window: {c['context_window']} · "
+              f"attempts where prompt + max_tokens exceeds it (possible silent truncation): "
+              f"{c['attempts_over_context'] if c['attempts_over_context'] is not None else 'not checked (context_window unset)'}",
               f"- Peak GPU memory in use (whole GPU, sampled after each call): {vram}",
               f"- Model name(s) reported by the server: {', '.join(f'`{m}`' for m in c['models_reported'])}", ""]
 

@@ -481,6 +481,23 @@ def test_check_reports_vram_and_spill(root, judge, capsys, monkeypatch, before, 
     assert row["vram"]["delta_mib"] == after - before
 
 
+def test_judge_cost_flags_prompts_that_may_not_fit_context():
+    def rec(pt):
+        return {"ts_utc": "2026-09-29T00:00:00Z", "attempts": [{"usage": {"prompt_tokens": pt, "completion_tokens": 10}}]}
+    c = probe.judge_cost([rec(3000), rec(7300), rec(7000)], {"context_window": 8192}, 1024)
+    # 7300 + 1024 > 8192 flagged; 7000 + 1024 = 8024 fits
+    assert (c["max_prompt_tokens"], c["attempts_over_context"]) == (7300, 1)
+    assert probe.judge_cost([rec(9000)], {"context_window": None}, 1024)["attempts_over_context"] is None
+
+
+@pytest.mark.parametrize("bad", [0, -5, 8.5, True, "8192"])
+def test_context_window_validated(bad):
+    cfg = fake_config()
+    cfg["judges"][0]["context_window"] = bad
+    with pytest.raises(probe.ProbeError, match="context_window"):
+        probe.validate_config(cfg)
+
+
 def test_assess_vram_distinguishes_failed_call_from_missing_nvidia_smi():
     assert "call failed" in probe.assess_vram(700, None, 6141, 4000)["warnings"][0]
     assert "nvidia-smi" in probe.assess_vram(None, None, None, 4000)["warnings"][0]

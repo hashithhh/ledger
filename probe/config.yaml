@@ -40,7 +40,10 @@ judges:
     base_url: http://localhost:11434/v1
     # qwen3:8b was tried first: Ollama's server.log showed 27/37 layers on GPU, 1,501 MiB of
     # weights in system RAM (spill), and a >120 s cold load. Fallback per the P0.1 shortlist:
-    model: qwen3:4b-instruct-2507-q4_K_M   # Q4_K_M, 4.0B, 262,144 ctx (`ollama show`)
+    # qwen3:4b-instruct-2507-q4_K_M (4.0B, Q4_K_M) rebuilt with num_ctx 8192, because
+    # Ollama loaded it at 4,096 by default. Recipe: probe/ollama/Modelfile.qwen3-4b-8k
+    model: ledger-judge-qwen3-4b-8k
+    context_window: 8192    # report flags any call where prompt_tokens + max_tokens exceeds this
     api_key_env: null       # local servers usually need none
     extra_body:             # provider-specific options; may not override model/messages/temperature/max_tokens
       reasoning_effort: "none"          # docs: "none" requests thinking=false on boolean-thinking models
@@ -70,3 +73,4 @@ judges:
     min_interval_s: 0       # set from the provider's published rate limit, once you have checked it
     vram_probe: false
     model_size_mib: null
+    context_window: null    # UNVERIFIED for this model; the truncation check is off while null

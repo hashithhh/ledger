@@ -1,0 +1,7 @@
+# Local P0 judge: qwen3 4B instruct with an 8,192-token context.
+# Ollama's default here was 4,096 (server.log: n_ctx = 4096); a Nexus turn with
+# ~15 retrieved chunks plus the rubric and up to 1,024 output tokens can exceed it.
+# Build:  ollama create ledger-judge-qwen3-4b-8k -f probe/ollama/Modelfile.qwen3-4b-8k
+# Method: docs.ollama.com/api/openai-compatibility ("Setting the local context size").
+FROM qwen3:4b-instruct-2507-q4_K_M
+PARAMETER num_ctx 8192
