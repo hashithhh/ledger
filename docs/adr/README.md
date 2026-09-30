@@ -14,5 +14,11 @@
 | 006 | Judge model choice | **Pending — decided by P0** |
 | 007 | Postgres-backed queue, not Redis/Celery | Accepted 2026-09-29 |
 | 008 | Claim prior art; wedge = gated promotion + dedup + published judge reliability | Accepted 2026-09-29 |
+| 009 | Ingest idempotency (201 + replay header, 409 on conflict) and body/turn bounds | Provisional |
+| 010 | Ingest saturation rule: 429 + Retry-After 5 s at 10,000 pending jobs | Provisional |
+| 011 | Queue lease 300 s, 5 attempts, exponential backoff, dead-letter, worker DB-outage backoff | Provisional |
+| 012 | Score identity = (turn, scorer, scorer_version); config-driven judge | Provisional |
+| 013 | Trace content stored only on per-project opt-in | Provisional (owner kept it, 2026-09-30) |
+| 014 | Client retries and the tracer's bounded send queue | Provisional |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |

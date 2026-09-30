@@ -22,3 +22,8 @@ client-supplied."*
 A default install scores nothing with the LLM scorers until a project opts in. That is the vault's
 stated default, applied literally. If the owner prefers content storage on by default for a
 self-hosted tool, that is a one-line migration change plus an update to the vault.
+
+## Owner decision (2026-09-30)
+
+Kept: content storage stays **off by default**. Test projects and the seeded-failure example agent
+opt in explicitly; the README says so.

@@ -5,6 +5,15 @@ Memory across restarts. Updated after every item. Statuses: TODO · DOING · DON
 **Owner override (recorded by the owner):** service build started before the P0 G1 verdict and
 ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run.
 
+## Owner decisions (2026-09-30, after S1 + 1.3 + 1.5)
+1. ADR-013 stays: content storage off by default. Test projects and the seeded-failure agent opt in; README says so.
+2. Workload runner ships with synthetic documents; the owner runs it on real documents for L2.
+3. OWNER-REWRITE modules are FROZEN (implementation and tests): `identity.py`, `schema.py`, `api/ingest.py`,
+   `queue.py`, `scorers/base.py`; tests `test_identity.py`, `test_trace_schema.py`, `test_ingest.py`,
+   `test_queue.py`, `test_scorer_interface.py`. If an item needs a change there: mark it BLOCKED with the exact
+   change, continue with the next independent item. The owner rewrites them on a separate branch.
+4. All loop rules, non-negotiables and stop conditions from the original prompt still apply.
+
 ## Environment (discovered 2026-09-30)
 - Windows 11, Git Bash + PowerShell · Python 3.13.5 · uv 0.12.13 · Node 22.16.0 / npm 11.4.2
 - Docker Desktop 29.8.1 usable (16 CPU, 7.4 GiB to Docker) · host AMD Ryzen 7 7735HS, 15.3 GB RAM
