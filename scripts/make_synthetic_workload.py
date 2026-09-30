@@ -44,12 +44,12 @@ DOCS = [
             (
                 "refund-limit",
                 "the refund limit an agent can approve alone",
-                "Agents may approve refunds up to 250 credits.",
+                "Alone, an agent can approve refunds up to a limit of 250 credits.",
             ),
             (
                 "refund-escalate",
                 "who approves refunds above the agent limit",
-                "Refunds above 250 credits need a team lead.",
+                "A team lead must approve refunds above the agent limit of 250 credits.",
             ),
         ],
     ),
@@ -134,7 +134,7 @@ DOCS = [
                 "the spend needed for gold tier",
                 "Gold tier needs 2000 credits of spend in a year.",
             ),
-            ("tier-perk", "the gold tier perk", "Gold tier members get free express shipping."),
+            ("tier-perk", "the gold tier perk", "The gold tier perk is free express shipping."),
         ],
     ),
 ]

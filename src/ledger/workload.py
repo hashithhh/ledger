@@ -10,7 +10,7 @@ Workload file: {"name", "dataset", "documents": [{"id", "title", "text"}],
 vault requires every table to say where its turns came from.
 
 Agent contract: `agent(question: dict, documents: dict[id, doc]) -> {"output", "retrieved_context"?,
-"tool_calls"?, "model"?, "expected_min_steps"?}`; over HTTP the runner POSTs
+"tool_calls"?, "tools"?, "model"?, "expected_min_steps"?, "metadata"?}`; over HTTP the runner POSTs
 {"question_id", "question"} and expects that JSON back. An agent failure is ingested as a turn with
 `output = null` and `metadata.agent_error`, never skipped. Trace ids are
 `wl-<workload>-<run_label>-<question id>` and payloads hold nothing run-variable, so re-running a label
@@ -37,7 +37,7 @@ import httpx
 from ledger.client import TraceConflict
 
 SAFE = re.compile(r"^[A-Za-z0-9._:-]{1,60}$")
-AGENT_FIELDS = ("output", "retrieved_context", "tool_calls", "model", "expected_min_steps")
+AGENT_FIELDS = ("output", "retrieved_context", "tool_calls", "tools", "model", "expected_min_steps")
 
 Agent = Callable[[dict, dict], dict]
 
@@ -115,6 +115,8 @@ def _turn(question: dict, result: dict | None, error: str | None) -> dict:
             metadata[key] = question[key]
     if error:
         metadata["agent_error"] = error
+    if isinstance(result.get("metadata"), dict):
+        metadata["agent"] = result["metadata"]  # e.g. the seeded agent's ground truth
     turn: dict[str, Any] = {"turn_index": 0, "input": question["question"], "metadata": metadata}
     for key in AGENT_FIELDS:
         if result.get(key) is not None:

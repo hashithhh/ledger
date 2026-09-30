@@ -11,7 +11,7 @@
   {
    "id": "refunds",
    "title": "Refunds",
-   "text": "Card refunds settle within 6 business days. Agents may approve refunds up to 250 credits. Refunds above 250 credits need a team lead."
+   "text": "Card refunds settle within 6 business days. Alone, an agent can approve refunds up to a limit of 250 credits. A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "shipping",
@@ -41,7 +41,7 @@
   {
    "id": "loyalty",
    "title": "Loyalty programme",
-   "text": "Each credit spent earns 3 loyalty points. Loyalty points expire after 24 months. Gold tier needs 2000 credits of spend in a year. Gold tier members get free express shipping."
+   "text": "Each credit spent earns 3 loyalty points. Loyalty points expire after 24 months. Gold tier needs 2000 credits of spend in a year. The gold tier perk is free express shipping."
   }
  ],
  "questions": [
@@ -340,7 +340,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-1",
@@ -349,7 +349,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-2",
@@ -358,7 +358,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-3",
@@ -367,7 +367,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-4",
@@ -376,7 +376,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-5",
@@ -385,7 +385,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-6",
@@ -394,7 +394,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-limit-7",
@@ -403,7 +403,7 @@
     "refunds"
    ],
    "fact_id": "refund-limit",
-   "expected": "Agents may approve refunds up to 250 credits."
+   "expected": "Alone, an agent can approve refunds up to a limit of 250 credits."
   },
   {
    "id": "refund-escalate-0",
@@ -412,7 +412,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-1",
@@ -421,7 +421,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-2",
@@ -430,7 +430,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-3",
@@ -439,7 +439,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-4",
@@ -448,7 +448,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-5",
@@ -457,7 +457,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-6",
@@ -466,7 +466,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "refund-escalate-7",
@@ -475,7 +475,7 @@
     "refunds"
    ],
    "fact_id": "refund-escalate",
-   "expected": "Refunds above 250 credits need a team lead."
+   "expected": "A team lead must approve refunds above the agent limit of 250 credits."
   },
   {
    "id": "zone-a-0",
@@ -1852,7 +1852,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-1",
@@ -1861,7 +1861,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-2",
@@ -1870,7 +1870,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-3",
@@ -1879,7 +1879,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-4",
@@ -1888,7 +1888,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-5",
@@ -1897,7 +1897,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-6",
@@ -1906,7 +1906,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   },
   {
    "id": "tier-perk-7",
@@ -1915,7 +1915,7 @@
     "loyalty"
    ],
    "fact_id": "tier-perk",
-   "expected": "Gold tier members get free express shipping."
+   "expected": "The gold tier perk is free express shipping."
   }
  ]
 }
