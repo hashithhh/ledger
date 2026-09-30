@@ -1,0 +1,66 @@
+{
+ "v1": {
+  "completed_local_calls": 660,
+  "task_completion": {
+   "sigma_A": 0.0,
+   "sigma_B_pooled": 0.291,
+   "sigma_B_between": 0.3413,
+   "sigma_B_within": 0.0,
+   "flip_A": 0.0,
+   "flip_B": 0.5333,
+   "parse_failure_rate": 0.0,
+   "band": "FIRE"
+  },
+  "groundedness": {
+   "sigma_A": 0.0,
+   "sigma_B_pooled": 0.0969,
+   "sigma_B_between": 0.1117,
+   "sigma_B_within": 0.0064,
+   "flip_A": 0.0,
+   "flip_B": 0.2,
+   "parse_failure_rate": 0.0,
+   "band": "PASS"
+  }
+ },
+ "v2": {
+  "completed_local_calls": 660,
+  "task_completion": {
+   "sigma_A": 0.0,
+   "sigma_B_pooled": 0.3054,
+   "sigma_B_between": 0.3564,
+   "sigma_B_within": 0.0056,
+   "flip_A": 0.0,
+   "flip_B": 0.5333,
+   "parse_failure_rate": 0.0,
+   "band": "FIRE"
+  },
+  "groundedness": {
+   "sigma_A": 0.0,
+   "sigma_B_pooled": 0.0985,
+   "sigma_B_between": 0.1155,
+   "sigma_B_within": 0.0,
+   "flip_A": 0.0,
+   "flip_B": 0.2,
+   "parse_failure_rate": 0.0,
+   "band": "PASS"
+  }
+ },
+ "diff_v2_minus_v1": {
+  "task_completion": {
+   "sigma_A": 0.0,
+   "sigma_B_pooled": 0.0144,
+   "sigma_B_between": 0.0151,
+   "sigma_B_within": 0.0056,
+   "flip_A": 0.0,
+   "flip_B": 0.0
+  },
+  "groundedness": {
+   "sigma_A": 0.0,
+   "sigma_B_pooled": 0.0016,
+   "sigma_B_between": 0.0038,
+   "sigma_B_within": -0.0064,
+   "flip_A": 0.0,
+   "flip_B": 0.0
+  }
+ }
+}
