@@ -130,3 +130,51 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 - Invariants: `Score.value` finite in [0, 1], bool rejected, ints coerced to float; `rationale` a non-empty string ("no bare numbers"); `low_confidence` a bool; `details` dict; TurnView content fields are None for metadata-only projects; `NotScorable` is never retried (dead-lettered at once); every Scorer declares `name`, `version`, `needs_content`.
 - Pinned by tests/test_scorer_interface.py: unit-interval values, non-numeric/out-of-range rejected, rationale required, low_confidence bool, registry names unique and job-safe, every scorer declares version + content needs, every scorer returns a Score with a rationale, build only enabled scorers, LLM scorers need a judge, unknown name rejected.
 - MISSING tests: `details` must be JSON-serialisable (a bad `details` fails at persist and is retried until dead); `-0.0` accepted as a value; the registry's `NEEDS_CONTENT` map (used by ingest) equals each scorer class's `needs_content`; version change → a new score row, not an overwrite (pinned indirectly by the hardening test; make it explicit).
+
+## FINAL REPORT — overnight run 2026-10-01 (all times UTC unless marked)
+
+### 1. Chunk status
+A1 DONE · A2 DONE · A3 DONE · A4 DONE · A5 DONE · A6 DONE · B DONE · C DONE · D DONE · E DONE · F1 DONE · F2 DONE (dry run documented, NOT executed) · F3 DONE · G DONE. No STOP notes.
+
+### 2. Numbers measured tonight (conditions in docs/results-ledger.md rows dated 2026-10-01)
+- A1 pre-checks on the frozen config (sha 7eef8084…): `check` exit 0; Groq json_schema HONORED; longest synthetic turn: completion 123 / 95 tokens, finish stop/stop.
+- P0 v2 (frozen 2026-09-30T20:45:11Z): **local qwen3-4b FIRE** (TC σ_A 0.000, σ_B 0.305; GR σ_A 0.000, σ_B 0.098); **Groq gpt-oss-120b AMBER** on 7 synthetic turns (TC σ_A 0.048, σ_B 0.171; GR 0.000 / 0.067). Parse failures 0/660, 0/308; truncations 0. Flip rate A/B: local TC 0.000/0.533, GR 0.000/0.200; Groq TC 0.143/0.429, GR 0.000/0.143. Agreement, Claude-labels vs judge, not human: local TC acc 0.933, κ 0.634; GR acc 1.000, κ 1.000 (n=15); Groq acc 1.000 (n=7), κ undefined.
+- Local: 660 calls in 955 s; p50 1.20 s; peak whole-GPU 4,678 MiB on RTX 4050 Laptop 6,141 MiB; 328,020 prompt + 46,821 completion tokens. Groq: 308 calls in 1,347 s; p50 0.72 s; 178,988 prompt + 38,676 completion (21,165 reasoning, inside completion; total = prompt + completion); limits 8,000 TPM / 1,000 requests.
+- v1 vs v2 local replicate: TC σ_B 0.291 vs 0.305 (both FIRE), GR 0.097 vs 0.098 (both PASS); |Δσ| ≤ 0.015.
+- Identifier grep on final calls.jsonl: 0 hits (all scrubbed identifiers); markers [NAME] 72, [CITY] 44, [URL] 52, [REDACTED] 38.
+- L4b (test split once): P 100%, R 100% (S1 a=0.3 b=0.6); structural-v1 baseline P 49.0%. PASS with the designer-leak caveat.
+- L4c (nomic-embed-text, tau 0.64): P 49.0%, R 100% → kill threshold fires.
+- Tests: pytest 413 passed / 0 failed / 0 skipped, twice (296 s, 291 s); no flaky test; ruff clean; web tsc clean, vitest 18/18, build OK.
+- L7 re-run: 0 lost / 0 double-scored over 100 trials (401.6 s).
+
+### 3. Judgement calls to overrule
+1. A1: after the earlier `check`, I made a comment-only config edit, then re-ran `check` + the pre-check on the final hash before freezing.
+2. A3: "12 rounds 5 minutes apart" implemented as 12 consecutive rounds with no progress (never needed: done in one round).
+3. Started Docker Desktop for C/E; Nexus's Postgres container restarted by its own restart policy (not touched).
+4. L4b design is mine: features, grid, F1 selection, tie rule, and the degenerate guard (R < 50% = FAIL) that I added to the pre-registration.
+5. L4c: text = scorer + tool sequence + answer, no nomic task prefix; tau by F1 as pre-registered. That rule collapses to "merge all"; a precision-first rule would have picked tau ≥ 0.85 with R ≤ 31% (FAIL, degenerate) anyway.
+6. L4b/L4c targets were appended as a new section at the end of results-ledger.md (the original table is untouched).
+7. ADR-006 proposals: (a) local 4B as the default for groundedness only, no measured default for task_completion; (b) Groq = measurement instrument only.
+8. ADR-013b: I recommend option B (reviewer-supplied replay input at promotion).
+9. The labelling tool treats `task_completed`/`grounded` keys in a turns file as a leak and refuses; it finds scorer output by filename (calls.jsonl, report.json/md, *score*) under the turns file's grandparent directory.
+10. F2 dry run not executed (it would add a project to your local compose DB that I could not delete).
+11. v1 and v2 differ in global max_tokens (1024 vs 2048); counted as a replicate anyway (0 parse failures in both).
+
+### 4. Unverified
+Groq data terms and the paid price; the gpt-oss-120b "80 GB GPU" self-hosting figure; the rate-limit docs URL; whether Groq bills exactly the reported usage; Gemini/any CI action versions (checkout@v4, setup-python@v5, setup-node@v4); CI never run; L6; the local 4B on CPU/smaller GPUs; the L7 re-run's single stderr traceback source; nomic-embed-text size beyond Ollama's report; whether a Nexus endpoint could drive the workload runner.
+
+### 5. What you must do next, in order
+1. Read probe/results/report.md; accept/change ADR-006 (local task_completion FIRE → pre-registered G1 for task_completion) and update the vault.
+2. Decide ADR-013b (A / B / C).
+3. Note L4b is synthetic with a designer leak and L4c fired; folding stays off (ADR-017).
+4. Rewrite the five OWNER modules against the G checklists; run the full suite.
+5. L3: choose ≥ 50 turns no scorer has seen; label them with `python -m ledger.labelling`.
+6. L2: runbook docs/runbooks/L2-nexus-run.md (dry run first).
+7. First push + CI + L6: docs/runbooks/first-push-and-ci.md (confirm action versions; private repo first).
+8. Consider rotating the Groq key (it appears in the chat transcript).
+
+### 6. Commits tonight (explicit paths only; no remote)
+6e182fb probe/FROZEN.json, probe/config.yaml · ba5b2ac docs/adr/013-run-a-case-tradeoff-options.md, BUILD_STATE.md · 897c49a docs/results/l4b-preregistration.md, docs/results-ledger.md, BUILD_STATE.md · 727efa2 docs/runbooks/L2-nexus-run.md, docs/runbooks/first-push-and-ci.md, BUILD_STATE.md · 50cf079 BUILD_STATE.md · aa13d8f src/ledger/labelling.py, tests/test_labelling.py, BUILD_STATE.md · 627be1c src/ledger/bench/l4b.py, src/ledger/bench/l4b_signatures.py, tests/test_l4b_signatures.py · 8eab4ad docs/results/l4b-pairset-train.jsonl, l4b-pairset-test.jsonl, l4b-build.json · 64e4a2c docs/results/l4b-tuning.json · 61f63db docs/results/l4b-test-result.json, docs/results-ledger.md, BUILD_STATE.md · 28e3f5a src/ledger/bench/l4c.py · 8873924 docs/results/l4c-tuning.json · 68bd473 docs/results/l4c-test-result.json, docs/results-ledger.md, BUILD_STATE.md · a5e5a1d probe/results/report.md, probe/results/report.json, docs/results-ledger.md, BUILD_STATE.md · 4fffbbe docs/results/p0-v1-v2-local-replicate.json, docs/results-ledger.md, BUILD_STATE.md · f9a0e93 docs/adr/006-judge-model-choice.md, BUILD_STATE.md · 57d56d8 docs/results/l7-2026-10-01.json, docs/results-ledger.md, BUILD_STATE.md · (this report: BUILD_STATE.md)
+
+### 7. Forbidden files
+`git diff --stat 470646d HEAD --` over probe/thresholds.yaml, probe/prompts/, probe/data/turns.jsonl, probe/data/labels.jsonl, probe/LABELING.md, probe/ledger_judge_probe.py, probe/archive_v1/, the five OWNER modules and their six test files: **empty**. docs/results-ledger.md: 12 lines added, 0 deleted. probe/FROZEN.json: created once by `freeze` (6e182fb), not edited after. calls.jsonl not committed.
