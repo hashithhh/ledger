@@ -6,6 +6,7 @@
     ledger discard CASE_ID --reason TEXT                      discard
     ledger run (--agent-url URL | --agent mod:fn) [--documents workload.json] [--k N] [--report f.json]
                                                               the CI gate: exit 0 pass, 1 regression, 2 error
+    ledger diff RUN_A RUN_B                                   per-case verdict changes between two gate runs
 
 Global: --url (env LEDGER_URL, default http://127.0.0.1:8080), --api-key-env (default LEDGER_API_KEY:
 the NAME of the variable holding the key; the key is never taken from argv), --retries.
@@ -54,6 +55,9 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--timeout", type=float, default=600.0, help="seconds to wait for scoring")
     run.add_argument("--poll", type=float, default=1.0)
     run.add_argument("--report", default=None, help="write the final run as JSON here")
+    diff = sub.add_parser("diff", allow_abbrev=False, help="what changed between two gate runs")
+    diff.add_argument("run_a", type=int)
+    diff.add_argument("run_b", type=int)
     return p
 
 
@@ -169,6 +173,33 @@ def cmd_run(client: LedgerClient, args) -> int:
     return EXIT_FOR_STATE[got["state"]]
 
 
+def _case_summary(run: dict) -> dict[int, tuple[str, float | None]]:
+    out = {}
+    for case in run["cases"]:
+        values = [a["value"] for a in case["attempts"] if a["value"] is not None]
+        out[case["case_id"]] = (case["verdict"], round(sum(values) / len(values), 3) if values else None)
+    return out
+
+
+def cmd_diff(client: LedgerClient, run_a: int, run_b: int) -> int:
+    a = client.request("GET", f"/v1/eval-runs/{run_a}")
+    b = client.request("GET", f"/v1/eval-runs/{run_b}")
+    print(f"Run #{a['id']} ({a['state']}) -> run #{b['id']} ({b['state']})")
+    sa, sb = _case_summary(a), _case_summary(b)
+    changed = unchanged = 0
+    for case_id in sorted(set(sa) | set(sb)):
+        va, ma = sa.get(case_id, ("absent", None))
+        vb, mb = sb.get(case_id, ("absent", None))
+        if va == vb:
+            unchanged += 1
+            continue
+        changed += 1
+        print(f"  case #{case_id}: {va} -> {vb}   mean score {ma if ma is not None else '-'} -> "
+              f"{mb if mb is not None else '-'}")  # fmt: skip
+    print(f"{changed} changed, {unchanged} unchanged")
+    return EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     key = os.environ.get(args.api_key_env, "")
@@ -190,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
                 _print_case(client.request("GET", f"/v1/regressions/{args.case_id}"))
             elif args.cmd == "run":
                 return cmd_run(client, args)
+            elif args.cmd == "diff":
+                return cmd_diff(client, args.run_a, args.run_b)
             elif args.cmd == "promote":
                 body = {"expected_behaviour": args.expected, "reason": args.reason}
                 c = client.request("POST", f"/v1/regressions/{args.case_id}/promote", json=body)
