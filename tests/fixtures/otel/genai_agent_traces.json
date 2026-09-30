@@ -1,0 +1,124 @@
+{
+  "_comment": "SYNTHETIC OTLP/JSON export for the OTel GenAI adapter tests. Hand-written; no real data. gen_ai.* attribute names per the OTel GenAI registry fetched 2026-09-30 (see ledger/adapters/otel.py SEMCONV).",
+  "resourceSpans": [
+    {
+      "resource": {"attributes": [{"key": "service.name", "value": {"stringValue": "synthetic-support-agent"}}]},
+      "scopeSpans": [
+        {
+          "scope": {"name": "synthetic.instrumentation"},
+          "spans": [
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "a000000000000001",
+              "parentSpanId": "",
+              "name": "invoke_agent support",
+              "startTimeUnixNano": "1790000000000000000",
+              "endTimeUnixNano": "1790000002000000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                {"key": "gen_ai.agent.name", "value": {"stringValue": "support"}},
+                {"key": "gen_ai.input.messages", "value": {"stringValue": "[{\"role\":\"system\",\"parts\":[{\"type\":\"text\",\"content\":\"FAKE system\"}]},{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"content\":\"FAKE: where is order A-1?\"}]}]"}},
+                {"key": "gen_ai.output.messages", "value": {"stringValue": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"FAKE: order A-1 shipped.\"}],\"finish_reason\":\"stop\"}]"}},
+                {"key": "ledger.retrieved_context", "value": {"arrayValue": {"values": [{"stringValue": "FAKE: orders ship within 2 days."}]}}}
+              ],
+              "status": {"code": 1}
+            },
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "a000000000000002",
+              "parentSpanId": "a000000000000001",
+              "name": "chat fake-model-1",
+              "startTimeUnixNano": "1790000000100000000",
+              "endTimeUnixNano": "1790000000500000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "fake-model-1"}}
+              ]
+            },
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "a000000000000004",
+              "parentSpanId": "a000000000000001",
+              "name": "execute_tool refund",
+              "startTimeUnixNano": "1790000001000000000",
+              "endTimeUnixNano": "1790000001250000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+                {"key": "gen_ai.tool.name", "value": {"stringValue": "refund"}},
+                {"key": "gen_ai.tool.call.arguments", "value": {"kvlistValue": {"values": [{"key": "amount", "value": {"intValue": "900"}}, {"key": "express", "value": {"boolValue": false}}]}}},
+                {"key": "error.type", "value": {"stringValue": "LimitExceeded"}}
+              ],
+              "status": {"code": "STATUS_CODE_ERROR", "message": "FAKE: over refund limit"}
+            },
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "a000000000000003",
+              "parentSpanId": "a000000000000002",
+              "name": "execute_tool lookup_order",
+              "startTimeUnixNano": "1790000000600000000",
+              "endTimeUnixNano": "1790000000650000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+                {"key": "gen_ai.tool.name", "value": {"stringValue": "lookup_order"}},
+                {"key": "gen_ai.tool.call.arguments", "value": {"stringValue": "{\"order_id\": \"A-1\"}"}},
+                {"key": "gen_ai.tool.call.result", "value": {"stringValue": "{\"status\": \"FAKE shipped\"}"}}
+              ]
+            },
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "b000000000000001",
+              "parentSpanId": "",
+              "name": "invoke_agent support",
+              "startTimeUnixNano": "1790000010000000000",
+              "endTimeUnixNano": "1790000013000000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                {"key": "gen_ai.agent.name", "value": {"stringValue": "support"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "fake-model-2"}},
+                {"key": "gen_ai.input.messages", "value": {"stringValue": "[{\"role\":\"user\",\"parts\":[{\"type\":\"text\",\"content\":\"FAKE: and order B-2?\"}]}]"}},
+                {"key": "gen_ai.output.messages", "value": {"stringValue": "[{\"role\":\"assistant\",\"parts\":[{\"type\":\"text\",\"content\":\"FAKE: B-2 is delayed.\"}]}]"}}
+              ]
+            },
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "b000000000000002",
+              "parentSpanId": "b000000000000001",
+              "name": "invoke_agent shipping-subagent",
+              "startTimeUnixNano": "1790000011000000000",
+              "endTimeUnixNano": "1790000012000000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "invoke_agent"}},
+                {"key": "gen_ai.agent.name", "value": {"stringValue": "shipping-subagent"}}
+              ]
+            },
+            {
+              "traceId": "0af7651916cd43dd8448eb211c80319c",
+              "spanId": "b000000000000003",
+              "parentSpanId": "b000000000000002",
+              "name": "execute_tool carrier_status",
+              "startTimeUnixNano": "1790000011100000000",
+              "endTimeUnixNano": "1790000011200000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+                {"key": "gen_ai.tool.name", "value": {"stringValue": "carrier_status"}},
+                {"key": "gen_ai.tool.call.arguments", "value": {"stringValue": "not json {"}}
+              ]
+            },
+            {
+              "traceId": "5b8efff798038103d269b633813fc60c",
+              "spanId": "c000000000000001",
+              "parentSpanId": "",
+              "name": "chat fake-model-1",
+              "startTimeUnixNano": "1790000020000000000",
+              "endTimeUnixNano": "1790000021000000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "fake-model-1"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
