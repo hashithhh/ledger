@@ -8,6 +8,7 @@ import logging
 import httpx
 from psycopg.types.json import Jsonb
 
+from ledger.cases import case_thresholds, propose_case
 from ledger.config import Settings
 from ledger.queue import Job
 from ledger.scorers import build_scorers
@@ -49,12 +50,15 @@ def apply_cold_start(conn, project_id: int, scorer: str, s: Score, min_samples: 
     return Score(s.value, s.rationale.rstrip() + note, True, details)
 
 
-def write_score(conn, turn_id: str, scorer: str, version: str, s: Score) -> None:
-    conn.execute(
+def write_score(conn, turn_id: str, scorer: str, version: str, s: Score) -> int | None:
+    """Idempotent on (turn, scorer, scorer_version). Returns the new score id, or None if it existed."""
+    row = conn.execute(
         "INSERT INTO scores (turn_id, scorer, scorer_version, value, rationale, low_confidence, details) "
-        "VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (turn_id, scorer, scorer_version) DO NOTHING",
+        "VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT (turn_id, scorer, scorer_version) DO NOTHING "
+        "RETURNING id",
         (turn_id, scorer, version, s.value, s.rationale, s.low_confidence, Jsonb(s.details)),
-    )
+    ).fetchone()
+    return row[0] if row else None
 
 
 def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | None = None):
@@ -71,6 +75,7 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
             config.model,
         )
     scorers = {s.name: s for s in build_scorers(settings.scorers, judge)}
+    threshold = case_thresholds(settings)  # validated at start, not per job
 
     def handler(conn, job: Job):
         scorer = scorers.get(job.scorer)
@@ -84,7 +89,9 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
 
         def persist(c) -> None:
             guarded = apply_cold_start(c, turn.project_id, scorer.name, result, min_samples)
-            write_score(c, job.turn_id, scorer.name, scorer.version, guarded)
+            score_id = write_score(c, job.turn_id, scorer.name, scorer.version, guarded)
+            if score_id is not None:  # a replayed job never proposes a second case
+                propose_case(c, turn, scorer.name, scorer.version, score_id, guarded, threshold(scorer.name))
 
         return persist
 

@@ -45,7 +45,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 2.1 | Queue hardening: visibility timeout, capped retries, dead-letter, idempotent score writes | DONE | tests/test_queue_hardening.py (8) against the FROZEN queue, no change needed: expired-lease reclaim + stale-worker fencing, 5-attempt cap -> dead with error, backoff 5/10/20/40 s, reap on final attempt, NotScorable -> dead, stale racer cannot double-score, idempotent score writes, failed persist leaves no partial score |
 | 2.2 | Four scorers + cold-start guard + config-driven judge + judge≠agent warning | DONE | scorers/judge config/self-preference warning in S1.6; cold-start guard in scoring.py persist step (ADR-015, 30 per project+scorer; value kept, flag + rationale sentence + details.cold_start); S1 e2e now asserts the flag |
 | 2.3 | L7 worker-crash harness (kill mid-batch ×100, real Postgres, fake judge) — RUN | TODO | |
-| 3.1 | Low-score threshold (config + provisional ADR) → candidate cases | TODO | |
+| 3.1 | Low-score threshold (config + provisional ADR) → candidate cases | DONE | ledger.cases: LEDGER_CASE_THRESHOLD 0.5 + per-scorer overrides (ADR-016); newly written score below it proposes one pending case (idempotent per turn+scorer); low-confidence scores do propose |
 | 3.2 | Case snapshot, REQUIRED expected_behaviour (pre-filled from rationale) | TODO | |
 | 3.3 | Dedup: structural signature + labelled pair set + L4 real run; embedding challenger if a local model exists | TODO | |
 | 3.4 | Promotion API (list/promote/discard + reason) + audit_log | TODO | |
