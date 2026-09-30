@@ -86,14 +86,14 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 |---|---|---|---|
 | A1 | Conditional freeze pre-checks | DONE | all 5 conditions PASS on gpt-oss-120b (no 20b switch): check exit 0, Groq json_schema HONORED; pre-check stop/stop, completion 123/95; hashes = v1 except config 7eef8084; api 7/308, local 15/660; thresholds 0 commits after 41e6f82 |
 | A2 | freeze + commit + local run 660 | DONE | frozen 2026-09-30T20:45:11Z, commit 6e182fb; local 660/660 ok, 20:45:28Z-21:01:17Z (955 s, one round) |
-| A3 | Groq run 308 | DOING | started ~21:02Z via scratchpad/run_api.py (stops after 12 no-progress rounds 5 min apart) |
-| A4 | report + interpretation + v1/v2 replicate | TODO | |
-| A5 | identifier grep + commit report/ledger row | TODO | |
+| A3 | Groq run 308 | DONE | 308/308 ok in one round, 21:01:55Z-21:24:00Z (1,347 s), 0 http_error |
+| A4 | report + interpretation + v1/v2 replicate | DOING | report: local FIRE (TC σ_B 0.305), Groq AMBER (TC σ_B 0.171); replicate pending (after commit) |
+| A5 | identifier grep + commit report/ledger row | DONE | grep on final calls.jsonl (968 lines): 0 hits for all scrubbed identifiers; markers [NAME] 72, [CITY] 44, [URL] 52, [REDACTED] 38; calls.jsonl NOT committed |
 | A6 | ADR-006 Proposed | TODO | |
 | B | ADR-013 x run-a-case options memo | DONE | docs/adr/013-run-a-case-tradeoff-options.md (Proposed): A refuse promotion, B reviewer-supplied input (recommended), C client-side inputs; key fact: a metadata-only project with any promoted case can never get a passed run (always error/exit 2) |
 | C | L4b redesign (pre-registered) | DONE | L4b test (run once): P 100% R 100% (S1 a=0.3 b=0.6; v1 baseline P 49.0%) -> PASS with the pre-registered designer-leak caveat; folding stays OFF |
 | D | L4c embedding challenger | DONE | nomic-embed-text:latest pulled (274,302,450 B per Ollama); L4c test (run once, tau 0.64): P 49.0% R 100% -> KILL (P<70%), no better than structural-v1 |
-| E | independent verification (tests, ruff, L7 rerun) | TODO | |
+| E | independent verification (tests, ruff, L7 rerun) | DOING | pytest full suite x2: 413 passed / 0 failed / 0 skipped each (296 s, 291 s; includes the 3 `slow` tests; 1 StarletteDeprecationWarning); no flaky test across 2 runs; ruff check + format clean (99 files); Python type check NOT RUN (no mypy/pyright configured, install needs network); web: tsc --noEmit clean, vitest 18/18 in 5 files, vite build OK; L7 rerun in progress |
 | F1 | blind labelling tool | DONE | src/ledger/labelling.py (`python -m ledger.labelling`), tests/test_labelling.py 4 pass; allow-listed fields only, refuses on scorer fields / scorer output mentioning the ids, seeded shuffled order logged; nothing labelled |
 | F2 | L2 Nexus runbook | DONE | docs/runbooks/L2-nexus-run.md; adapter path (workload runner cannot call Nexus without a shim); dry run on seeded agent documented, not yet executed |
 | F3 | first push + CI runbook | DONE | docs/runbooks/first-push-and-ci.md; UNVERIFIED action versions listed; L6 recording steps |
