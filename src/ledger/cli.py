@@ -4,7 +4,8 @@
     ledger show CASE_ID                                       one case: snapshot, score, draft
     ledger promote CASE_ID --expected TEXT --reason TEXT      promote (ADR-005: expected behaviour required)
     ledger discard CASE_ID --reason TEXT                      discard
-    (ledger run / ledger diff: the CI gate, Phase 4)
+    ledger run (--agent-url URL | --agent mod:fn) [--documents workload.json] [--k N] [--report f.json]
+                                                              the CI gate: exit 0 pass, 1 regression, 2 error
 
 Global: --url (env LEDGER_URL, default http://127.0.0.1:8080), --api-key-env (default LEDGER_API_KEY:
 the NAME of the variable holding the key; the key is never taken from argv), --retries.
@@ -40,6 +41,19 @@ def _parser() -> argparse.ArgumentParser:
     discard = sub.add_parser("discard", allow_abbrev=False)
     discard.add_argument("case_id", type=int)
     discard.add_argument("--reason", required=True)
+    run = sub.add_parser(
+        "run", allow_abbrev=False, help="re-run the promoted suite against the agent (CI gate)"
+    )
+    who = run.add_mutually_exclusive_group(required=True)
+    who.add_argument("--agent-url", help="POST {question_id, question} -> {output, ...}")
+    who.add_argument("--agent", help="module:function taking (question, documents)")
+    run.add_argument("--documents", help="workload JSON whose documents are passed to a callable agent")
+    run.add_argument("--k", type=int, default=None, help="attempts per case (server default: flake policy)")
+    run.add_argument("--min-passes", type=int, default=None, help="passing attempts a case needs")
+    run.add_argument("--label", default=None)
+    run.add_argument("--timeout", type=float, default=600.0, help="seconds to wait for scoring")
+    run.add_argument("--poll", type=float, default=1.0)
+    run.add_argument("--report", default=None, help="write the final run as JSON here")
     return p
 
 
@@ -71,6 +85,90 @@ def _print_case(c: dict) -> None:
         print(f"Expected behaviour: {c['expected_behaviour']}")
 
 
+RESULT_FIELDS = ("output", "retrieved_context", "tool_calls", "tools", "model", "expected_min_steps")
+TOOL_CALL_FIELDS = ("name", "arguments", "result", "error", "duration_ms")
+EXIT_FOR_STATE = {"passed": EXIT_OK, "regressed": EXIT_REGRESSION, "error": EXIT_INFRA}
+
+
+def _attempt_payload(case_id: int, attempt: int, agent, question: dict, documents: dict) -> dict:
+    payload: dict = {"case_id": case_id, "attempt": attempt}
+    try:
+        result = agent(question, documents)
+    except Exception as exc:  # noqa: BLE001 - an agent crash is a failed attempt, recorded as such
+        payload["agent_error"] = f"{type(exc).__name__}: {exc}"[:2000]
+        return payload
+    for key in RESULT_FIELDS:
+        if isinstance(result, dict) and result.get(key) is not None:
+            payload[key] = result[key]
+    if "tool_calls" in payload:
+        payload["tool_calls"] = [{k: c[k] for k in TOOL_CALL_FIELDS if k in c} for c in payload["tool_calls"]]
+    return payload
+
+
+def _attempt_text(a: dict) -> str:
+    if a["agent_error"]:
+        return "agent error"
+    if a["value"] is not None:
+        return str(a["value"])
+    return a["status"]
+
+
+def _print_run(run: dict) -> None:
+    print(f"Eval run #{run['id']} (k={run['k']}, a case needs {run['min_passes']} passing attempt(s)): "
+          f"{run['state'].upper()}")  # fmt: skip
+    for case in run["cases"]:
+        scores = ", ".join(_attempt_text(a) for a in case["attempts"])
+        print(f"  case #{case['case_id']}  {case['scorer']}  {case['verdict'].upper()}  "
+              f"threshold {case['threshold']}  attempts: {scores or '-'}")  # fmt: skip
+        if case["verdict"] != "pass":
+            print(f"      expected behaviour: {case['expected_behaviour']}")
+            if case.get("reason"):
+                print(f"      reason: {case['reason']}")
+    s = run["summary"]
+    print(f"{s['passed']} passed, {s['failed']} failed, {s['error']} error, {s['pending']} pending")
+
+
+def cmd_run(client: LedgerClient, args) -> int:
+    import time
+
+    from ledger.workload import WorkloadError, http_agent, load_agent, load_workload
+
+    try:
+        agent = http_agent(args.agent_url) if args.agent_url else load_agent(args.agent)
+        documents = load_workload(args.documents).documents if args.documents else {}
+    except (WorkloadError, OSError, ImportError, AttributeError, ValueError) as exc:
+        print(f"error: cannot load the agent or its documents: {exc}", file=sys.stderr)
+        return EXIT_INFRA
+    body = {"label": args.label, "agent": args.agent or args.agent_url}
+    if args.k is not None:
+        body["k"] = args.k
+    if args.min_passes is not None:
+        body["min_passes"] = args.min_passes
+    run = client.request("POST", "/v1/eval-runs", json=body)
+    for case in run["cases"]:
+        if not case["runnable"]:
+            continue
+        question = {"id": f"case-{case['case_id']}", "question": case["input"]}
+        for attempt in range(1, run["k"] + 1):
+            payload = _attempt_payload(case["case_id"], attempt, agent, question, documents)
+            client.request("POST", f"/v1/eval-runs/{run['id']}/results", json=payload)
+    deadline = time.monotonic() + args.timeout
+    while True:
+        got = client.request("GET", f"/v1/eval-runs/{run['id']}")
+        if got["state"] != "running" or time.monotonic() > deadline:
+            break
+        time.sleep(args.poll)
+    if args.report:
+        with open(args.report, "w", encoding="utf-8", newline="\n") as fh:  # LF on every OS
+            json.dump(got, fh, indent=1)
+    if got["state"] == "running":
+        print(f"error: eval run #{run['id']} not decided within {args.timeout:g} s (is a worker running?)",
+              file=sys.stderr)  # fmt: skip
+        return EXIT_INFRA
+    _print_run(got)
+    return EXIT_FOR_STATE[got["state"]]
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     key = os.environ.get(args.api_key_env, "")
@@ -90,6 +188,8 @@ def main(argv: list[str] | None = None) -> int:
                         _print_case_line(c)
             elif args.cmd == "show":
                 _print_case(client.request("GET", f"/v1/regressions/{args.case_id}"))
+            elif args.cmd == "run":
+                return cmd_run(client, args)
             elif args.cmd == "promote":
                 body = {"expected_behaviour": args.expected, "reason": args.reason}
                 c = client.request("POST", f"/v1/regressions/{args.case_id}/promote", json=body)

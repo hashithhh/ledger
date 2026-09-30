@@ -92,7 +92,8 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
         def persist(c) -> None:
             guarded = apply_cold_start(c, turn.project_id, scorer.name, result, min_samples)
             score_id = write_score(c, job.turn_id, scorer.name, scorer.version, guarded)
-            if score_id is not None:  # a replayed job never proposes a second case
+            eval_turn = "ledger_eval_run" in (turn.metadata or {})  # gate re-runs never propose cases
+            if score_id is not None and not eval_turn:  # a replayed job never proposes a second case
                 propose_case(
                     c,
                     turn,
