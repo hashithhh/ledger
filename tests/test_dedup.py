@@ -125,3 +125,9 @@ def test_a_matching_candidate_is_folded_as_a_duplicate_and_audited(db_url):
 def test_dedup_off_still_records_signatures_but_folds_nothing(db_url):
     cases, audit = _run(db_url, [_turn(0, 4), _turn(1, 5)], dedup_mode="off")
     assert [c[2] for c in cases] == ["pending", "pending"] and cases[0][6] == cases[1][6] and audit == []
+
+
+def test_folding_is_off_by_default_after_l4():
+    """ADR-017: L4 measured structural precision 49% (kill threshold P < 70% fired), so the default only
+    records signatures; folding is an explicit opt-in (LEDGER_DEDUP=structural)."""
+    assert Settings(database_url="postgresql://unused").dedup == "off"

@@ -6,7 +6,8 @@
   (only when the project stores content, ADR-013), the trace position, and the failing score.
 - The expected-behaviour draft is the judge's failure rationale; the reviewer must confirm or edit it
   before promotion (ADR-005). One case per (turn, scorer); a re-scored turn never proposes twice.
-- Dedup (vault 3.3, LEDGER_DEDUP=structural|off): see ledger.dedup. Signatures are stored either way.
+- Dedup (vault 3.3, LEDGER_DEDUP=off|structural, default off per ADR-017): see ledger.dedup.
+  Signatures are stored either way.
 """
 
 from __future__ import annotations
@@ -71,7 +72,7 @@ def snapshot(turn: TurnView, trace_id: str, turn_index: int, scorer: str, versio
 
 def propose_case(
     conn, turn: TurnView, scorer: str, version: str, score_id: int, score: Score, threshold: float,
-    dedup_mode: str = "structural",
+    dedup_mode: str = "off",
 ) -> int | None:  # fmt: skip
     """Create a candidate case if the score is below the threshold. Returns the case id, or None.
 
