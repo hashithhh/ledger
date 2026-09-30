@@ -23,5 +23,6 @@
 | 015 | Cold-start guard: first 30 scores per (project, scorer) are low_confidence | Provisional |
 | 016 | Case threshold: a score strictly below 0.5 proposes a candidate case | Provisional |
 | 017 | Candidate dedup defaults to recording signatures only (after L4 fired) | Provisional — owner decides |
+| 018 | Flake policy: 3 attempts per case, a majority (2 of 3) must pass | Provisional |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |
