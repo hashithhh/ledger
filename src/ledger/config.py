@@ -23,9 +23,12 @@ class Settings:
     retry_backoff_s: float = 5.0
     poll_interval_s: float = 1.0
     db_retry_max_s: float = 30.0  # worker backoff cap while the database is unreachable (ADR-011)
-    cold_start_min_samples: int = (
-        30  # scores before this many per (project, scorer) are low_confidence (ADR-015)
-    )
+    # Scores written before this many per (project, scorer) are low_confidence (ADR-015).
+    cold_start_min_samples: int = 30
+    # A score strictly below the case threshold proposes a candidate case (ADR-016);
+    # per-scorer overrides as "scorer=value" entries (comma-separated in LEDGER_CASE_THRESHOLDS).
+    case_threshold: float = 0.5
+    case_thresholds: tuple[str, ...] = ()
     # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
     scorers: tuple[str, ...] = ("task_completion",)
     # Judge (OpenAI-compatible). Empty base_url/model = no judge: only programmatic scorers can run.
