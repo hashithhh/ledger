@@ -38,7 +38,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | S1.8 | `docker compose up` verified | DONE | scripts/compose_smoke.sh RUN locally: healthz 200 → 503 (db stopped) → 200; worker survives db restart (bug found + fixed: it exited 1); compose defaults to programmatic scorers; db healthcheck over TCP |
 | 1.3 | Full schema: cases, audit_log (vault list: traces, turns, scores, cases, audit_log, jobs) | DONE | migration 0005; promote needs expected_behaviour, decisions record who/when/why, same-project composite FKs, audit_log append-only trigger; eval-run tables deferred to 4.1 (shape depends on 'run a case') |
 | 1.5 | Per-project API keys (high-entropy, SHA-256 at rest, constant-time, label = actor) + admin bootstrap | DONE | `ledger-entrypoint admin` create-project/issue-key/revoke-key/list-keys, audited as reserved actor admin:cli; migration 0006 label charset (no ':'); labels never reused |
-| 1.6 | `@trace` client + OTel GenAI adapter (semconv version pinned) | TODO | |
+| 1.6 | `@trace` client + OTel GenAI adapter (semconv version pinned) | DONE | ledger.client (httpx only; retries, bounded queue, ADR-014); ledger.adapters.otel (OTLP/JSON, stdlib only); semconv = gen-ai registry @main fetched 2026-09-30, release tag UNVERIFIED, gen_ai.tool.call.result + error.type UNVERIFIED; retrieved context via Ledger extension attr; synthetic fixture |
 | 1.7 | Nexus adapter (synthetic fixture; never Nexus data) | TODO | |
 | 1.9 | Scripted-workload runner (synthetic only) | TODO | |
 | 1.10 | Seeded-failure example agent + switchable injected regressions (synthetic) | TODO | |
