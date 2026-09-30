@@ -61,8 +61,10 @@ def test_s1_slice_end_to_end(db_url):
     assert turn["turn_id"] == tid and turn["trace_id"] == "s1-trace"
     (score,) = turn["scores"]
     assert score["scorer"] == "task_completion"
-    assert score["value"] == 0.3 and score["low_confidence"] is False
-    assert score["rationale"].startswith("FAKE rationale")
+    # the first score of this scorer in the project: the cold-start guard flags it (ADR-015), value untouched
+    assert score["value"] == 0.3 and score["low_confidence"] is True
+    assert score["rationale"].startswith("FAKE rationale") and "Cold start" in score["rationale"]
+    assert score["details"]["cold_start"] == {"prior_scores": 0, "min_samples": 30}
     assert score["scorer_version"].startswith("llm-task_completion/v1/prompt-")
     assert turn["jobs"] == [{"scorer": "task_completion", "state": "done", "attempts": 1, "last_error": None}]
 

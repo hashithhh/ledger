@@ -29,6 +29,26 @@ def load_turn(conn, turn_id: str) -> TurnView:
     return TurnView(*row)
 
 
+def apply_cold_start(conn, project_id: int, scorer: str, s: Score, min_samples: int) -> Score:
+    """Cold-start guard (ADR-015): until a project has `min_samples` scores from this scorer, a new
+    score is marked low_confidence and says so. The value and the scorer's own details are kept."""
+    if s.low_confidence or min_samples <= 0:
+        return s
+    prior = conn.execute(
+        "SELECT count(*) FROM scores s JOIN turns t ON t.turn_id = s.turn_id "
+        "WHERE t.project_id = %s AND s.scorer = %s",
+        (project_id, scorer),
+    ).fetchone()[0]
+    if prior >= min_samples:
+        return s
+    note = (
+        f" Cold start: this project has {prior} earlier {scorer} scores (fewer than {min_samples}), "
+        "so treat this score as low confidence."
+    )
+    details = {**s.details, "cold_start": {"prior_scores": prior, "min_samples": min_samples}}
+    return Score(s.value, s.rationale.rstrip() + note, True, details)
+
+
 def write_score(conn, turn_id: str, scorer: str, version: str, s: Score) -> None:
     conn.execute(
         "INSERT INTO scores (turn_id, scorer, scorer_version, value, rationale, low_confidence, details) "
@@ -60,6 +80,12 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
         if scorer.needs_content and not turn.content_stored:
             raise NotScorable(f"{scorer.name} needs content; the project stores metadata only")
         result = scorer.score(turn)  # slow (judge call): outside any transaction
-        return lambda c: write_score(c, job.turn_id, scorer.name, scorer.version, result)
+        min_samples = settings.cold_start_min_samples
+
+        def persist(c) -> None:
+            guarded = apply_cold_start(c, turn.project_id, scorer.name, result, min_samples)
+            write_score(c, job.turn_id, scorer.name, scorer.version, guarded)
+
+        return persist
 
     return handler
