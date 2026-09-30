@@ -10,6 +10,7 @@ import json
 import random
 import re
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -52,6 +53,13 @@ class FakeJudgeServer:
 
 
 def start_fake_judge(delay_s: tuple[float, float] = (0.05, 0.15), seed: int = 0) -> FakeJudgeServer:
+    return start_judge_server(reply, delay_s, seed)
+
+
+def start_judge_server(
+    reply_fn: Callable[[dict], dict], delay_s: tuple[float, float] = (0.0, 0.0), seed: int = 0
+) -> FakeJudgeServer:
+    """Serve `reply_fn(request body) -> chat-completion response` on 127.0.0.1 (random port)."""
     rng = random.Random(seed)  # noqa: S311 - timing jitter, not security
     holder: dict[str, FakeJudgeServer] = {}
 
@@ -63,7 +71,7 @@ def start_fake_judge(delay_s: tuple[float, float] = (0.05, 0.15), seed: int = 0)
                 state.calls += 1
                 delay = rng.uniform(*state.delay_s)
             threading.Event().wait(delay)
-            data = json.dumps(reply(body)).encode("utf-8")
+            data = json.dumps(reply_fn(body)).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
