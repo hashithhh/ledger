@@ -87,7 +87,7 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | A1 | Conditional freeze pre-checks | DONE | all 5 conditions PASS on gpt-oss-120b (no 20b switch): check exit 0, Groq json_schema HONORED; pre-check stop/stop, completion 123/95; hashes = v1 except config 7eef8084; api 7/308, local 15/660; thresholds 0 commits after 41e6f82 |
 | A2 | freeze + commit + local run 660 | DONE | frozen 2026-09-30T20:45:11Z, commit 6e182fb; local 660/660 ok, 20:45:28Z-21:01:17Z (955 s, one round) |
 | A3 | Groq run 308 | DONE | 308/308 ok in one round, 21:01:55Z-21:24:00Z (1,347 s), 0 http_error |
-| A4 | report + interpretation + v1/v2 replicate | DOING | report: local FIRE (TC σ_B 0.305), Groq AMBER (TC σ_B 0.171); replicate pending (after commit) |
+| A4 | report + interpretation + v1/v2 replicate | DONE | report: local FIRE (TC σ_B 0.305), Groq AMBER (TC σ_B 0.171); replicate: v1 local also FIRE (TC σ_B 0.291), |Δσ| <= 0.015 |
 | A5 | identifier grep + commit report/ledger row | DONE | grep on final calls.jsonl (968 lines): 0 hits for all scrubbed identifiers; markers [NAME] 72, [CITY] 44, [URL] 52, [REDACTED] 38; calls.jsonl NOT committed |
 | A6 | ADR-006 Proposed | TODO | |
 | B | ADR-013 x run-a-case options memo | DONE | docs/adr/013-run-a-case-tradeoff-options.md (Proposed): A refuse promotion, B reviewer-supplied input (recommended), C client-side inputs; key fact: a metadata-only project with any promoted case can never get a passed run (always error/exit 2) |
