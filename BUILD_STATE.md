@@ -20,7 +20,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 - Nexus's Postgres container runs on 127.0.0.1:5432 → Ledger never binds 5432 (not touched)
 - P0 report: none → scorers built behind the interface
 
-**Last commit:** 33c3865 (pre-build) · **Blockers:** none
+**Last commit:** see `git log -1` · **Blockers:** none · **All build items DONE; owner items remain (O.1-O.5)**
 
 ## Checklist
 
@@ -59,7 +59,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 4.6 | L5b false-block on unchanged agent ×20 — RUN (same caveat) | DONE | RUN: 0/20 (0%); deterministic agent + judge -> 0% by construction, flake policy not exercised; real L5b = owner |
 | 4.7 | Load test on real Postgres (throughput, p50/p95, hardware) | DONE | RUN on compose stack: 67.2 req/s (201.5 turns/s), p50 224 / p95 279 ms; scoring 70 jobs/s (1 worker, programmatic); hardware named; README admin bootstrap verified in the process |
 | 4.8 | README (corrected wedge, prior-art table, non-goals) | DONE | first paragraph concedes prior art (Langfuse, Braintrust, LangSmith, MLflow, Phoenix, Weave, Opik) and states the corrected claim; prior-art table from the vault (ADR-008) with dedup + judge-reliability rows UNVERIFIED; content opt-in stated; measurements table (only L4, L7 numbers so far); vault non-goals |
-| 4.9 | Writeup with measured numbers only | TODO | |
+| 4.9 | Writeup with measured numbers only | DONE | docs/writeup.md: L7, L4 (kill fired), L5, L5b, load with conditions; L1/L2/L3/L6 NOT MEASURED (owner); bugs found by measurement; limits. README measurements table updated |
 | O.1 | L1 final G1 re-run on real judges | OWNER | real judges at scale not run unattended |
 | O.2 | L2 ≥200-turn run against live Nexus | OWNER | |
 | O.3 | L3 50 blind hand-labels | OWNER | |
@@ -74,3 +74,4 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 - 2026-09-30: resumed with owner decisions; 1.6, 1.7, 1.9, 1.10 done (Phase 1 complete). Note: the 1.10 commit message says 283 tests; the run showed 282.
 - 2026-09-30: 2.1, 2.2, 3.1, 3.2 done; L7 harness committed (a0dcddc), 100-trial run in progress. Note: the 3.1 commit message says 310 tests; the run showed 304.
 - 2026-09-30: L7 measured (0659234). 3.3a dedup committed (030daff); its message claims an LF fix to the L7 report writer that did not apply in that commit; applied in the next commit.
+- 2026-09-30: 2.3 (L7), 3.1-3.6, 4.1-4.9 done; L4, L5, L5b, load measured. All non-owner items DONE. STOP + final report.

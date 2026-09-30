@@ -105,13 +105,15 @@ design before any number existed and are never edited. Current status:
 | L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner (runner ships with a synthetic workload) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017); embedding challenger not measured (no local embedding model) |
-| L5 | Injected regressions caught (5 kinds) | see the results ledger |
-| L5b | False-block rate on an unchanged agent (20 runs) | see the results ledger |
+| L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
+| L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
 | L6 | CI wall-clock | not run: owner, needs real CI |
+| Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s** on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job) |
 
 L4, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a deterministic
 reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's quality.
+The writeup: [`docs/writeup.md`](docs/writeup.md).
 
 ## Non-goals
 
