@@ -133,22 +133,21 @@ def _print_run(run: dict) -> None:
     print(f"{s['passed']} passed, {s['failed']} failed, {s['error']} error, {s['pending']} pending")
 
 
-def cmd_run(client: LedgerClient, args) -> int:
+def execute_run(
+    client, agent, documents: dict, *, k: int | None = None, min_passes: int | None = None,
+    label: str | None = None, agent_name: str | None = None, timeout: float = 600.0, poll: float = 1.0,
+    between_polls=None,
+) -> dict:  # fmt: skip
+    """The gate: open an eval run, invoke the agent on every case attempt, post the attempts, poll until
+    decided (or timeout). Returns the last GET of the run. `client` needs `request(method, path, json=)`;
+    `between_polls()` runs before each poll (a harness can drain an in-process worker there)."""
     import time
 
-    from ledger.workload import WorkloadError, http_agent, load_agent, load_workload
-
-    try:
-        agent = http_agent(args.agent_url) if args.agent_url else load_agent(args.agent)
-        documents = load_workload(args.documents).documents if args.documents else {}
-    except (WorkloadError, OSError, ImportError, AttributeError, ValueError) as exc:
-        print(f"error: cannot load the agent or its documents: {exc}", file=sys.stderr)
-        return EXIT_INFRA
-    body = {"label": args.label, "agent": args.agent or args.agent_url}
-    if args.k is not None:
-        body["k"] = args.k
-    if args.min_passes is not None:
-        body["min_passes"] = args.min_passes
+    body: dict = {"label": label, "agent": agent_name}
+    if k is not None:
+        body["k"] = k
+    if min_passes is not None:
+        body["min_passes"] = min_passes
     run = client.request("POST", "/v1/eval-runs", json=body)
     for case in run["cases"]:
         if not case["runnable"]:
@@ -157,12 +156,30 @@ def cmd_run(client: LedgerClient, args) -> int:
         for attempt in range(1, run["k"] + 1):
             payload = _attempt_payload(case["case_id"], attempt, agent, question, documents)
             client.request("POST", f"/v1/eval-runs/{run['id']}/results", json=payload)
-    deadline = time.monotonic() + args.timeout
+    deadline = time.monotonic() + timeout
     while True:
+        if between_polls is not None:
+            between_polls()
         got = client.request("GET", f"/v1/eval-runs/{run['id']}")
         if got["state"] != "running" or time.monotonic() > deadline:
-            break
-        time.sleep(args.poll)
+            return got
+        time.sleep(poll)
+
+
+def cmd_run(client: LedgerClient, args) -> int:
+    from ledger.workload import WorkloadError, http_agent, load_agent, load_workload
+
+    try:
+        agent = http_agent(args.agent_url) if args.agent_url else load_agent(args.agent)
+        documents = load_workload(args.documents).documents if args.documents else {}
+    except (WorkloadError, OSError, ImportError, AttributeError, ValueError) as exc:
+        print(f"error: cannot load the agent or its documents: {exc}", file=sys.stderr)
+        return EXIT_INFRA
+    got = execute_run(
+        client, agent, documents, k=args.k, min_passes=args.min_passes, label=args.label,
+        agent_name=args.agent or args.agent_url, timeout=args.timeout, poll=args.poll,
+    )  # fmt: skip
+    run = got
     if args.report:
         with open(args.report, "w", encoding="utf-8", newline="\n") as fh:  # LF on every OS
             json.dump(got, fh, indent=1)
