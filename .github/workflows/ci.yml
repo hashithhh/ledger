@@ -31,6 +31,11 @@ jobs:
       - run: pip install uv
       - run: uv sync --frozen --extra server --group dev
       - run: uv run ruff check . && uv run ruff format --check src tests migrations
+      - name: Lint the GitHub Action and workflows
+        run: |
+          uv run check-jsonschema --builtin-schema vendor.github-actions action.yml
+          uv run check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml docs/examples/*.yml
+          uv run actionlint .github/workflows/*.yml docs/examples/*.yml
       - run: uv run pytest -q -m "not slow"
 
   web:
