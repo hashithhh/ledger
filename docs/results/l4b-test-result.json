@@ -1,0 +1,76 @@
+{
+ "row": "L4b",
+ "split": "test",
+ "cases": 156,
+ "chosen": {
+  "signature": "S1",
+  "params": {
+   "a": 0.3,
+   "b": 0.6
+  },
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "test": {
+  "pairs": 12090,
+  "tp": 1950,
+  "fp": 0,
+  "fn": 0,
+  "tn": 10140,
+  "precision": 1.0,
+  "recall": 1.0
+ },
+ "per_scorer": {
+  "groundedness": {
+   "pairs": 325,
+   "tp": 325,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "path_efficiency": {
+   "pairs": 325,
+   "tp": 325,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "task_completion": {
+   "pairs": 3003,
+   "tp": 975,
+   "fp": 0,
+   "fn": 0,
+   "tn": 2028,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "tool_call_correctness": {
+   "pairs": 325,
+   "tp": 325,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0
+  }
+ },
+ "verdict": "PASS",
+ "structural_v1_test_baseline": {
+  "pairs": 12090,
+  "tp": 1950,
+  "fp": 2028,
+  "fn": 0,
+  "tn": 8112,
+  "precision": 0.49019607843137253,
+  "recall": 1.0
+ },
+ "host": {
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.5"
+ }
+}
