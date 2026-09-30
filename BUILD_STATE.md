@@ -46,7 +46,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 2.2 | Four scorers + cold-start guard + config-driven judge + judge≠agent warning | DONE | scorers/judge config/self-preference warning in S1.6; cold-start guard in scoring.py persist step (ADR-015, 30 per project+scorer; value kept, flag + rationale sentence + details.cold_start); S1 e2e now asserts the flag |
 | 2.3 | L7 worker-crash harness (kill mid-batch ×100, real Postgres, fake judge) — RUN | TODO | |
 | 3.1 | Low-score threshold (config + provisional ADR) → candidate cases | DONE | ledger.cases: LEDGER_CASE_THRESHOLD 0.5 + per-scorer overrides (ADR-016); newly written score below it proposes one pending case (idempotent per turn+scorer); low-confidence scores do propose |
-| 3.2 | Case snapshot, REQUIRED expected_behaviour (pre-filled from rationale) | TODO | |
+| 3.2 | Case snapshot, REQUIRED expected_behaviour (pre-filled from rationale) | DONE | snapshot code landed with 3.1 (ledger.cases.snapshot); 3.2 adds the contract tests: full content only when the project stores it, metadata-only snapshot has no content, draft = failure rationale, final text empty until a reviewer supplies it (DB CHECK from 1.3; API in 3.4) |
 | 3.3 | Dedup: structural signature + labelled pair set + L4 real run; embedding challenger if a local model exists | TODO | |
 | 3.4 | Promotion API (list/promote/discard + reason) + audit_log | TODO | |
 | 3.5 | React review queue + component tests | TODO | |
@@ -72,3 +72,4 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 - 2026-09-30: S1.8 done; S1 slice complete. 159 tests; compose smoke PASS on Docker Desktop 29.8.1.
 - 2026-09-30: 1.3, 1.5 done; 209 tests. Paused: usage limit. Resume at 1.6 (@trace client + OTel adapter).
 - 2026-09-30: resumed with owner decisions; 1.6, 1.7, 1.9, 1.10 done (Phase 1 complete). Note: the 1.10 commit message says 283 tests; the run showed 282.
+- 2026-09-30: 2.1, 2.2, 3.1, 3.2 done; L7 harness committed (a0dcddc), 100-trial run in progress. Note: the 3.1 commit message says 310 tests; the run showed 304.
