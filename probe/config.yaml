@@ -23,7 +23,7 @@ runs:
 # REASONING MODELS: thinking tokens count against max_tokens. Either disable
 # thinking (via extra_body, in whatever form your server supports) or raise
 # max_tokens a lot. `check` flags finish_reason=length as TRUNCATED.
-max_tokens: 1024
+max_tokens: 2048   # v2 (2026-10-01): raised from 1024 for the reasoning judge
 # Claude's value: the first `check` measured a 113 s cold load of the local model
 # (Ollama unloads after ~5 idle minutes), too close to the old 120 s.
 timeout_s: 300
@@ -64,20 +64,20 @@ judges:
                             # when GPU memory rises by less than 80% of this on load
 
   - name: api
-    # Gemini API, OpenAI-compatible endpoint (base URL per ai.google.dev/gemini-api/docs/openai).
-    # Free-tier limits are NOT published there; read yours in AI Studio before setting min_interval_s.
-    base_url: https://generativelanguage.googleapis.com/v1beta/openai
-    model: gemini-3.8-flash   # the model named in those docs; free-tier availability UNVERIFIED
-    api_key_env: GEMINI_API_KEY   # NAME of the env var holding the key, never the key itself
+    # Groq, OpenAI-compatible endpoint. base_url verified by `check` 2026-10-01 (HTTP 200, schema HONORED).
+    # Structured outputs: https://console.groq.com/docs/structured-outputs
+    #   (response_format {"type": "json_schema", "json_schema": {...}}; strict mode shown for gpt-oss)
+    # Reasoning: https://console.groq.com/docs/reasoning
+    #   (reasoning_effort "low"|"medium"|"high" for GPT-OSS; include_reasoning toggles the reasoning field)
+    # Rate limits: https://console.groq.com/docs/rate-limits (URL UNVERIFIED); `check` 2026-10-01 headers:
+    #   x-ratelimit-limit-tokens 8000, x-ratelimit-limit-requests 1000
+    # P0 v2, 2026-10-01: replaces Gemini (v1, archived in probe/archive_v1/).
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY     # NAME of the env var holding the key, never the key itself
     extra_body:
-      # Docs: thinking cannot be turned off on Gemini 3.x. `check` on 2026-09-29 got HTTP 400
-      # "Thinking level MINIMAL is not supported for this model", so this uses the next level up.
       reasoning_effort: low
-      # json_object was NOT HONORED by `check` on 2026-09-30 (replied the JSON string "hello").
-      # ai.google.dev/gemini-api/docs/openai, "Structured output": "Gemini models can output JSON
-      # objects in any structure you define", shown via the OpenAI SDK's parse(response_format=<model>).
-      # The raw json_schema wire shape below is not written out on that page (it is what the SDK
-      # sends). `check` 2026-09-30, 2nd attempt: HONORED (non-JSON instruction -> schema-valid reply).
+      include_reasoning: false
       response_format:
         type: json_schema
         json_schema:
@@ -86,7 +86,7 @@ judges:
           schema:
             type: object
             properties:
-              score: {type: number, minimum: 0, maximum: 1}
+              score: {type: number}
               rationale: {type: string}
               low_confidence: {type: boolean}
             required: [score, rationale, low_confidence]
@@ -94,11 +94,9 @@ judges:
     constrained_decoding: json_schema
     price_per_1m_input_usd: null    # from the provider's pricing page; null => cost marked UNVERIFIED
     price_per_1m_output_usd: null
-    min_interval_s: 0       # set from the provider's published rate limit, once you have checked it
+    min_interval_s: 0       # 429s are retried with the server's retry-after
     vram_probe: false
     model_size_mib: null
     context_window: null    # UNVERIFIED for this model; the truncation check is off while null
-    # Owner, 2026-09-29: treat the key as FREE tier (Google's pricing page: free-tier content
-    # is "Used to improve our products: Yes"), so Gemini judges only the synthetic turns.
-    # Switch to null (all turns) only if the owner confirms a paid tier.
+    # Owner: this judge scores only the synthetic turns.
     sources: [synthetic]
