@@ -89,7 +89,7 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | A3 | Groq run 308 | DONE | 308/308 ok in one round, 21:01:55Z-21:24:00Z (1,347 s), 0 http_error |
 | A4 | report + interpretation + v1/v2 replicate | DONE | report: local FIRE (TC σ_B 0.305), Groq AMBER (TC σ_B 0.171); replicate: v1 local also FIRE (TC σ_B 0.291), |Δσ| <= 0.015 |
 | A5 | identifier grep + commit report/ledger row | DONE | grep on final calls.jsonl (968 lines): 0 hits for all scrubbed identifiers; markers [NAME] 72, [CITY] 44, [URL] 52, [REDACTED] 38; calls.jsonl NOT committed |
-| A6 | ADR-006 Proposed | TODO | |
+| A6 | ADR-006 Proposed | DONE | docs/adr/006 (vault text kept verbatim on top): (a) local 4B default for groundedness only, no measured task_completion default (local FIRE replicated -> G1 for TC); (b) Groq gpt-oss-120b = measurement instrument only; neither shown to meet L6 |
 | B | ADR-013 x run-a-case options memo | DONE | docs/adr/013-run-a-case-tradeoff-options.md (Proposed): A refuse promotion, B reviewer-supplied input (recommended), C client-side inputs; key fact: a metadata-only project with any promoted case can never get a passed run (always error/exit 2) |
 | C | L4b redesign (pre-registered) | DONE | L4b test (run once): P 100% R 100% (S1 a=0.3 b=0.6; v1 baseline P 49.0%) -> PASS with the pre-registered designer-leak caveat; folding stays OFF |
 | D | L4c embedding challenger | DONE | nomic-embed-text:latest pulled (274,302,450 B per Ollama); L4c test (run once, tau 0.64): P 49.0% R 100% -> KILL (P<70%), no better than structural-v1 |
