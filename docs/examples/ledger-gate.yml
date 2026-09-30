@@ -1,0 +1,26 @@
+# Example: block a pull request that reintroduces a failure promoted in Ledger.
+# Copy to .github/workflows/ in the agent's repository. Not run in this repository (no remote).
+name: ledger-gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the agent-under-test
+        run: python -m pip install -e .
+      - name: Ledger regression gate
+        uses: OWNER/ledger@v0
+        with:
+          ledger-url: ${{ vars.LEDGER_URL }}
+          api-key: ${{ secrets.LEDGER_API_KEY }}
+          agent: my_agent.entry:answer

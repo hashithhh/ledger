@@ -55,6 +55,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--timeout", type=float, default=600.0, help="seconds to wait for scoring")
     run.add_argument("--poll", type=float, default=1.0)
     run.add_argument("--report", default=None, help="write the final run as JSON here")
+    run.add_argument("--github", action="store_true", help="GitHub annotations, step summary and outputs")
     diff = sub.add_parser("diff", allow_abbrev=False, help="what changed between two gate runs")
     diff.add_argument("run_a", type=int)
     diff.add_argument("run_b", type=int)
@@ -166,10 +167,18 @@ def cmd_run(client: LedgerClient, args) -> int:
         with open(args.report, "w", encoding="utf-8", newline="\n") as fh:  # LF on every OS
             json.dump(got, fh, indent=1)
     if got["state"] == "running":
+        if args.github:
+            print(
+                f"::error title=Ledger gate::eval run #{run['id']} was not decided within {args.timeout:g} s"
+            )
         print(f"error: eval run #{run['id']} not decided within {args.timeout:g} s (is a worker running?)",
               file=sys.stderr)  # fmt: skip
         return EXIT_INFRA
     _print_run(got)
+    if args.github:
+        from ledger.github import emit
+
+        emit(got)
     return EXIT_FOR_STATE[got["state"]]
 
 

@@ -25,7 +25,12 @@ ledger = "ledger.cli:main"
 ledger-entrypoint = "ledger.entrypoint:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = [
+    "actionlint-py>=1.7.12.25",
+    "check-jsonschema>=0.38.2",
+    "pytest>=8",
+    "ruff>=0.6",
+]
 
 [build-system]
 requires = ["hatchling"]

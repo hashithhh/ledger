@@ -1,0 +1,104 @@
+name: Ledger regression gate
+description: >-
+  Re-run the regression cases promoted in Ledger against your agent and fail the check when one of
+  them fails again. Exit codes: 0 no regression, 1 regression, 2 judge/infra failure.
+author: Ledger
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  ledger-url:
+    description: Base URL of the Ledger API (e.g. https://ledger.internal:8080).
+    required: true
+  api-key:
+    description: Ledger API key for the project (pass a repository secret). Its label is the run's actor.
+    required: true
+  agent-url:
+    description: HTTP endpoint of the agent-under-test (POST {question_id, question} -> {output, ...}).
+    required: false
+    default: ""
+  agent:
+    description: Python callable of the agent-under-test as module:function (importable in this job).
+    required: false
+    default: ""
+  documents:
+    description: Workload JSON whose documents are passed to a callable agent (optional).
+    required: false
+    default: ""
+  k:
+    description: Attempts per case (default from the server's flake policy, ADR-018).
+    required: false
+    default: ""
+  min-passes:
+    description: Passing attempts a case needs (default from the flake policy).
+    required: false
+    default: ""
+  label:
+    description: Label stored on the eval run.
+    required: false
+    default: ${{ github.repository }}@${{ github.sha }}
+  timeout:
+    description: Seconds to wait for Ledger to score the run.
+    required: false
+    default: "600"
+  python-version:
+    description: Python used to run the Ledger client.
+    required: false
+    default: "3.13"
+
+outputs:
+  state:
+    description: passed | regressed | error
+    value: ${{ steps.gate.outputs.state }}
+  run-id:
+    description: The Ledger eval run id (for `ledger diff`).
+    value: ${{ steps.gate.outputs.run-id }}
+  report:
+    description: Path of the JSON report of the run.
+    value: ${{ steps.gate.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install the Ledger client
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: python -m pip install --disable-pip-version-check --quiet "$ACTION_PATH"
+
+    - name: Run the Ledger gate
+      id: gate
+      shell: bash
+      # Inputs reach the script only through env, never interpolated into it (no script injection).
+      env:
+        LEDGER_URL: ${{ inputs.ledger-url }}
+        LEDGER_API_KEY: ${{ inputs.api-key }}
+        IN_AGENT_URL: ${{ inputs.agent-url }}
+        IN_AGENT: ${{ inputs.agent }}
+        IN_DOCUMENTS: ${{ inputs.documents }}
+        IN_K: ${{ inputs.k }}
+        IN_MIN_PASSES: ${{ inputs.min-passes }}
+        IN_LABEL: ${{ inputs.label }}
+        IN_TIMEOUT: ${{ inputs.timeout }}
+      run: |
+        report="$RUNNER_TEMP/ledger-gate-report.json"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        args=(run --github --report "$report" --timeout "$IN_TIMEOUT" --label "$IN_LABEL")
+        if [ -n "$IN_AGENT_URL" ] && [ -n "$IN_AGENT" ]; then
+          echo "::error title=Ledger gate::set only one of agent-url and agent"; exit 2
+        elif [ -n "$IN_AGENT_URL" ]; then
+          args+=(--agent-url "$IN_AGENT_URL")
+        elif [ -n "$IN_AGENT" ]; then
+          args+=(--agent "$IN_AGENT")
+        else
+          echo "::error title=Ledger gate::set agent-url or agent"; exit 2
+        fi
+        if [ -n "$IN_DOCUMENTS" ]; then args+=(--documents "$IN_DOCUMENTS"); fi
+        if [ -n "$IN_K" ]; then args+=(--k "$IN_K"); fi
+        if [ -n "$IN_MIN_PASSES" ]; then args+=(--min-passes "$IN_MIN_PASSES"); fi
+        ledger "${args[@]}"
