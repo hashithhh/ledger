@@ -32,3 +32,4 @@ Only values from real runs. Each row names the run's conditions (fake/determinis
 
 | Date | Row | Value | Conditions | Commit | Evidence |
 |---|---|---|---|---|---|
+| 2026-09-30 | L7 | **0 lost / 0 double-scored** over 100 trials (2000 turns); verdict vs target 0 / 0: PASS. 98/100 kills landed while the victim held a lease; 98 jobs reclaimed; 0 dead-lettered; 2070 judge calls (70 repeated by reclaim) | FAKE judge (HTTP, 50-150 ms/call); real Postgres 16 (Docker `ledger-test-pg`, fsync=off, tmpfs); 2 real `ledger.worker` processes per trial, victim killed with `Popen.kill()` = TerminateProcess on Windows 11 (the SIGKILL equivalent: no handler, no `finally`); replacement worker started; visibility timeout 2 s (production 300 s); batch 20; seed 1; AMD Ryzen 7 7735HS, 16 logical CPUs; 401.6 s | a0dcddc | `docs/results/l7-2026-09-30.json` (per-trial), database `ledger_l7_6872746715` |
