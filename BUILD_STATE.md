@@ -85,8 +85,8 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | A1 | Conditional freeze pre-checks | DONE | all 5 conditions PASS on gpt-oss-120b (no 20b switch): check exit 0, Groq json_schema HONORED; pre-check stop/stop, completion 123/95; hashes = v1 except config 7eef8084; api 7/308, local 15/660; thresholds 0 commits after 41e6f82 |
-| A2 | freeze + commit + local run 660 | DOING | frozen 2026-09-30T20:45:11Z, commit 6e182fb (FROZEN.json + config.yaml); local run started (wrapper scratchpad/run_judge.py) |
-| A3 | Groq run 308 | TODO | |
+| A2 | freeze + commit + local run 660 | DONE | frozen 2026-09-30T20:45:11Z, commit 6e182fb; local 660/660 ok, 20:45:28Z-21:01:17Z (955 s, one round) |
+| A3 | Groq run 308 | DOING | started ~21:02Z via scratchpad/run_api.py (stops after 12 no-progress rounds 5 min apart) |
 | A4 | report + interpretation + v1/v2 replicate | TODO | |
 | A5 | identifier grep + commit report/ledger row | TODO | |
 | A6 | ADR-006 Proposed | TODO | |
@@ -94,7 +94,7 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | C | L4b redesign (pre-registered) | DOING | C1 diagnosis + C2 design + pre-registration committed (docs/results/l4b-preregistration.md, ledger rows L4b/L4c); next: harness src/ledger/bench/l4b.py, build splits (heavy -> after Groq starts) |
 | D | L4c embedding challenger | TODO | |
 | E | independent verification (tests, ruff, L7 rerun) | TODO | |
-| F1 | blind labelling tool | TODO | |
+| F1 | blind labelling tool | DONE | src/ledger/labelling.py (`python -m ledger.labelling`), tests/test_labelling.py 4 pass; allow-listed fields only, refuses on scorer fields / scorer output mentioning the ids, seeded shuffled order logged; nothing labelled |
 | F2 | L2 Nexus runbook | DONE | docs/runbooks/L2-nexus-run.md; adapter path (workload runner cannot call Nexus without a shim); dry run on seeded agent documented, not yet executed |
 | F3 | first push + CI runbook | DONE | docs/runbooks/first-push-and-ci.md; UNVERIFIED action versions listed; L6 recording steps |
 | G | OWNER-module review checklists | DONE | section G below; read-only review, no tests written |
