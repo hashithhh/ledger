@@ -55,8 +55,8 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 4.2 | Flake policy (provisional ADR) | DONE | ADR-018: k=3, strict majority (2/3) passes; per-run override (k, min_passes); early decision; crash = fail, unscored = error. Deterministic seeded agent cannot exercise it (L5b caveat) |
 | 4.3 | Exit-code contract 0/1/2 | DONE | ADR-019; dead scoring job -> error (exit 2), regression outranks error (exit 1); `ledger diff A B` added (completes 3.6's run/diff) |
 | 4.4 | GitHub composite Action (built + linted; no remote) | DONE | action.yml (composite: setup-python, pip install the client from the action path, `ledger run --github`; inputs via env only); ledger.github: ::error per failing case naming it + expected behaviour, ::warning per undecided case, step-summary table, outputs. Linted: check-jsonschema (vendor schemas) + actionlint, both clean; added to CI. Never run on GitHub (no remote); action versions UNVERIFIED |
-| 4.5 | L5 injected regressions ×5 kinds — RUN (deterministic/fake judge) | TODO | |
-| 4.6 | L5b false-block on unchanged agent ×20 — RUN (same caveat) | TODO | |
+| 4.5 | L5 injected regressions ×5 kinds — RUN (deterministic/fake judge) | DONE | RUN (4dcb245 harness): 5/5 caught, baseline unchanged agent passed 204/204; deterministic reference judge, simulated reviewer; suite built from the same kinds (caveat recorded) |
+| 4.6 | L5b false-block on unchanged agent ×20 — RUN (same caveat) | DONE | RUN: 0/20 (0%); deterministic agent + judge -> 0% by construction, flake policy not exercised; real L5b = owner |
 | 4.7 | Load test on real Postgres (throughput, p50/p95, hardware) | TODO | |
 | 4.8 | README (corrected wedge, prior-art table, non-goals) | DONE | first paragraph concedes prior art (Langfuse, Braintrust, LangSmith, MLflow, Phoenix, Weave, Opik) and states the corrected claim; prior-art table from the vault (ADR-008) with dedup + judge-reliability rows UNVERIFIED; content opt-in stated; measurements table (only L4, L7 numbers so far); vault non-goals |
 | 4.9 | Writeup with measured numbers only | TODO | |
