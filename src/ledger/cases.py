@@ -6,6 +6,7 @@
   (only when the project stores content, ADR-013), the trace position, and the failing score.
 - The expected-behaviour draft is the judge's failure rationale; the reviewer must confirm or edit it
   before promotion (ADR-005). One case per (turn, scorer); a re-scored turn never proposes twice.
+- Dedup (vault 3.3, LEDGER_DEDUP=structural|off): see ledger.dedup. Signatures are stored either way.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from collections.abc import Callable
 from psycopg.types.json import Jsonb
 
 from ledger.config import Settings
+from ledger.dedup import ACTOR as DEDUP_ACTOR
+from ledger.dedup import structural_signature
 from ledger.scorers import SCORER_NAMES
 from ledger.scorers.base import Score, TurnView
 
@@ -67,19 +70,63 @@ def snapshot(turn: TurnView, trace_id: str, turn_index: int, scorer: str, versio
 
 
 def propose_case(
-    conn, turn: TurnView, scorer: str, version: str, score_id: int, score: Score, threshold: float
-) -> int | None:
-    """Create a pending case if the score is below the threshold. Returns the case id, or None."""
+    conn, turn: TurnView, scorer: str, version: str, score_id: int, score: Score, threshold: float,
+    dedup_mode: str = "structural",
+) -> int | None:  # fmt: skip
+    """Create a candidate case if the score is below the threshold. Returns the case id, or None.
+
+    With structural dedup, a candidate whose signature matches an earlier root case (same project and
+    scorer, any state but duplicate) is stored as `duplicate` of it, decided by dedup:structural-v1,
+    and audited. An advisory lock on the signature serialises concurrent proposals of the same failure.
+    """
     if score.value >= threshold:
         return None
     trace_id, turn_index = conn.execute(
         "SELECT trace_id, turn_index FROM turns WHERE turn_id = %s", (turn.turn_id,)
     ).fetchone()
+    snap = snapshot(turn, trace_id, turn_index, scorer, version, score)
+    signature = structural_signature(snap)
+    root = None
+    if dedup_mode == "structural":
+        conn.execute(
+            "SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))",
+            (f"{turn.project_id}/{scorer}/{signature}",),
+        )
+        row = conn.execute(
+            "SELECT id FROM cases WHERE project_id = %s AND scorer = %s AND signature = %s "
+            "AND state <> 'duplicate' ORDER BY id LIMIT 1",
+            (turn.project_id, scorer, signature),
+        ).fetchone()
+        root = row[0] if row else None
+    base = (turn.project_id, turn.turn_id, scorer, version, score_id, score.value, threshold, Jsonb(snap),
+            score.rationale, signature)  # fmt: skip
+    columns = ("project_id, turn_id, scorer, scorer_version, score_id, score_value, threshold, snapshot, "
+               "expected_behaviour_draft, signature")  # fmt: skip
+    if root is None:
+        row = conn.execute(
+            f"INSERT INTO cases ({columns}) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "  # noqa: S608
+            "ON CONFLICT (turn_id, scorer) DO NOTHING RETURNING id",
+            base,
+        ).fetchone()
+        return row[0] if row else None
+    reason = f"same structural signature ({signature}) as case {root}"
     row = conn.execute(
-        "INSERT INTO cases (project_id, turn_id, scorer, scorer_version, score_id, score_value, threshold, "
-        "snapshot, expected_behaviour_draft) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) "
+        f"INSERT INTO cases ({columns}, state, duplicate_of, decided_by, decided_at, decision_reason) "  # noqa: S608
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'duplicate', %s, %s, now(), %s) "
         "ON CONFLICT (turn_id, scorer) DO NOTHING RETURNING id",
-        (turn.project_id, turn.turn_id, scorer, version, score_id, score.value, threshold,
-         Jsonb(snapshot(turn, trace_id, turn_index, scorer, version, score)), score.rationale),
-    ).fetchone()  # fmt: skip
-    return row[0] if row else None
+        (*base, root, DEDUP_ACTOR, reason),
+    ).fetchone()
+    if row is None:
+        return None
+    conn.execute(
+        "INSERT INTO audit_log (project_id, actor, action, subject, reason, details) "
+        "VALUES (%s, %s, 'case.duplicate', %s, %s, %s)",
+        (
+            turn.project_id,
+            DEDUP_ACTOR,
+            f"case:{row[0]}",
+            reason,
+            Jsonb({"duplicate_of": root, "signature": signature}),
+        ),
+    )
+    return row[0]
