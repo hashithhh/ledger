@@ -58,7 +58,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 4.5 | L5 injected regressions ×5 kinds — RUN (deterministic/fake judge) | TODO | |
 | 4.6 | L5b false-block on unchanged agent ×20 — RUN (same caveat) | TODO | |
 | 4.7 | Load test on real Postgres (throughput, p50/p95, hardware) | TODO | |
-| 4.8 | README (corrected wedge, prior-art table, non-goals) | TODO | |
+| 4.8 | README (corrected wedge, prior-art table, non-goals) | DONE | first paragraph concedes prior art (Langfuse, Braintrust, LangSmith, MLflow, Phoenix, Weave, Opik) and states the corrected claim; prior-art table from the vault (ADR-008) with dedup + judge-reliability rows UNVERIFIED; content opt-in stated; measurements table (only L4, L7 numbers so far); vault non-goals |
 | 4.9 | Writeup with measured numbers only | TODO | |
 | O.1 | L1 final G1 re-run on real judges | OWNER | real judges at scale not run unattended |
 | O.2 | L2 ≥200-turn run against live Nexus | OWNER | |
