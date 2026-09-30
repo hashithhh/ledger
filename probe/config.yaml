@@ -73,8 +73,25 @@ judges:
       # Docs: thinking cannot be turned off on Gemini 3.x. `check` on 2026-09-29 got HTTP 400
       # "Thinking level MINIMAL is not supported for this model", so this uses the next level up.
       reasoning_effort: low
-      response_format: {type: json_object}   # UNVERIFIED for Gemini; `check` probes whether it is honoured
-    constrained_decoding: json_object
+      # json_object was NOT HONORED by `check` on 2026-09-30 (replied the JSON string "hello").
+      # ai.google.dev/gemini-api/docs/openai, "Structured output": "Gemini models can output JSON
+      # objects in any structure you define", shown via the OpenAI SDK's parse(response_format=<model>).
+      # The raw json_schema wire shape below is not written out on that page (it is what the SDK
+      # sends). `check` 2026-09-30, 2nd attempt: HONORED (non-JSON instruction -> schema-valid reply).
+      response_format:
+        type: json_schema
+        json_schema:
+          name: judgement
+          strict: true
+          schema:
+            type: object
+            properties:
+              score: {type: number, minimum: 0, maximum: 1}
+              rationale: {type: string}
+              low_confidence: {type: boolean}
+            required: [score, rationale, low_confidence]
+            additionalProperties: false
+    constrained_decoding: json_schema
     price_per_1m_input_usd: null    # from the provider's pricing page; null => cost marked UNVERIFIED
     price_per_1m_output_usd: null
     min_interval_s: 0       # set from the provider's published rate limit, once you have checked it
