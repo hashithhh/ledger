@@ -95,6 +95,6 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | D | L4c embedding challenger | TODO | |
 | E | independent verification (tests, ruff, L7 rerun) | TODO | |
 | F1 | blind labelling tool | TODO | |
-| F2 | L2 Nexus runbook | TODO | |
-| F3 | first push + CI runbook | TODO | |
+| F2 | L2 Nexus runbook | DONE | docs/runbooks/L2-nexus-run.md; adapter path (workload runner cannot call Nexus without a shim); dry run on seeded agent documented, not yet executed |
+| F3 | first push + CI runbook | DONE | docs/runbooks/first-push-and-ci.md; UNVERIFIED action versions listed; L6 recording steps |
 | G | OWNER-module review checklists | TODO | |
