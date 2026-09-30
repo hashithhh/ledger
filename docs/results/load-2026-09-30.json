@@ -1,0 +1,42 @@
+{
+ "measurement": "Load test: ingest throughput/latency and scoring drain",
+ "api_url": "http://127.0.0.1:8080",
+ "total": 1500,
+ "concurrency": 16,
+ "turns_per_trace": 3,
+ "ingest": {
+  "requests": 1500,
+  "created": 1500,
+  "rejected_429": 0,
+  "errors": 0,
+  "statuses": {
+   "201": 1500
+  },
+  "turns": 4500,
+  "seconds": 22.332,
+  "requests_per_s": 67.2,
+  "turns_per_s": 201.5,
+  "latency_ms": {
+   "p50": 224.11,
+   "p95": 278.5,
+   "p99": 944.58,
+   "max": 1273.1
+  }
+ },
+ "scoring": {
+  "status": "drained",
+  "jobs_done": 9000,
+  "jobs_dead": 0,
+  "backlog_left": 0,
+  "seconds_from_ingest_start": 128.5,
+  "jobs_per_s": 70.0
+ },
+ "host": {
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+  "logical_cpus": 16,
+  "python": "3.13.5",
+  "note": "AMD Ryzen 7 7735HS (8 cores / 16 threads), 15.3 GB RAM, Windows 11; Docker Desktop 29.8.1 (WSL2) with 16 CPUs / 7.4 GiB; docker compose defaults: 1 uvicorn API process, 1 worker process (scorers tool_call_correctness,path_efficiency; no judge), Postgres 16-alpine default config on a named volume; load client on the same host"
+ },
+ "data": "SYNTHETIC traces"
+}
