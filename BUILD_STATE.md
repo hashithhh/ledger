@@ -91,7 +91,7 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | A5 | identifier grep + commit report/ledger row | TODO | |
 | A6 | ADR-006 Proposed | TODO | |
 | B | ADR-013 x run-a-case options memo | DONE | docs/adr/013-run-a-case-tradeoff-options.md (Proposed): A refuse promotion, B reviewer-supplied input (recommended), C client-side inputs; key fact: a metadata-only project with any promoted case can never get a passed run (always error/exit 2) |
-| C | L4b redesign (pre-registered) | DOING | C1 diagnosis + C2 design + pre-registration committed (docs/results/l4b-preregistration.md, ledger rows L4b/L4c); next: harness src/ledger/bench/l4b.py, build splits (heavy -> after Groq starts) |
+| C | L4b redesign (pre-registered) | DONE | L4b test (run once): P 100% R 100% (S1 a=0.3 b=0.6; v1 baseline P 49.0%) -> PASS with the pre-registered designer-leak caveat; folding stays OFF |
 | D | L4c embedding challenger | TODO | |
 | E | independent verification (tests, ruff, L7 rerun) | TODO | |
 | F1 | blind labelling tool | DONE | src/ledger/labelling.py (`python -m ledger.labelling`), tests/test_labelling.py 4 pass; allow-listed fields only, refuses on scorer fields / scorer output mentioning the ids, seeded shuffled order logged; nothing labelled |
