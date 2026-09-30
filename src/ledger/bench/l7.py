@@ -264,7 +264,7 @@ def main(argv: list[str] | None = None) -> int:
     text = json.dumps(report, indent=1)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(text + "\n", encoding="utf-8")
+        Path(args.out).write_text(text + "\n", encoding="utf-8", newline="\n")  # LF on every OS
     summary = {k: v for k, v in report.items() if k != "per_trial"}
     print(json.dumps(summary, indent=1))
     return 0 if report["verdict"] == "PASS" else 1

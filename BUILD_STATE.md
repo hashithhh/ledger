@@ -73,3 +73,4 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 - 2026-09-30: 1.3, 1.5 done; 209 tests. Paused: usage limit. Resume at 1.6 (@trace client + OTel adapter).
 - 2026-09-30: resumed with owner decisions; 1.6, 1.7, 1.9, 1.10 done (Phase 1 complete). Note: the 1.10 commit message says 283 tests; the run showed 282.
 - 2026-09-30: 2.1, 2.2, 3.1, 3.2 done; L7 harness committed (a0dcddc), 100-trial run in progress. Note: the 3.1 commit message says 310 tests; the run showed 304.
+- 2026-09-30: L7 measured (0659234). 3.3a dedup committed (030daff); its message claims an LF fix to the L7 report writer that did not apply in that commit; applied in the next commit.
