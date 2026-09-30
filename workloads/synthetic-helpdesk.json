@@ -1,0 +1,1921 @@
+{
+ "name": "synthetic-helpdesk",
+ "dataset": "synthetic",
+ "description": "SYNTHETIC scripted workload: fictional company, invented documents and facts.",
+ "documents": [
+  {
+   "id": "returns",
+   "title": "Returns policy (Fictional Parcel Co.)",
+   "text": "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "refunds",
+   "title": "Refunds",
+   "text": "Card refunds settle within 6 business days. Agents may approve refunds up to 250 credits. Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "shipping",
+   "title": "Shipping zones",
+   "text": "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
+  },
+  {
+   "id": "oncall",
+   "title": "On-call runbook",
+   "text": "A bad deploy must be rolled back within 8 minutes. Pages must be acknowledged within 5 minutes. A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "accounts",
+   "title": "Account security",
+   "text": "Passwords need at least 14 characters. Every staff account needs MFA. Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "warranty",
+   "title": "Warranty",
+   "text": "The standard warranty lasts 18 months. The extended warranty costs 40 credits. Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "support-hours",
+   "title": "Support hours",
+   "text": "Weekday support runs 07:00 to 21:00. Weekend support runs 09:00 to 17:00. There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "loyalty",
+   "title": "Loyalty programme",
+   "text": "Each credit spent earns 3 loyalty points. Loyalty points expire after 24 months. Gold tier needs 2000 credits of spend in a year. Gold tier members get free express shipping."
+  }
+ ],
+ "questions": [
+  {
+   "id": "return-window-0",
+   "question": "What is the return window for unopened items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-1",
+   "question": "Remind me, what is the return window for unopened items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-2",
+   "question": "Quick question: what is the return window for unopened items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-3",
+   "question": "Can you tell me the return window for unopened items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-4",
+   "question": "A customer is asking about the return window for unopened items. What should I tell them?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-5",
+   "question": "According to the handbook, what is the return window for unopened items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-6",
+   "question": "What does the policy say about the return window for unopened items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-window-7",
+   "question": "I need the return window for unopened items for a ticket.",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-window",
+   "expected": "Unopened items can be returned within 45 days."
+  },
+  {
+   "id": "return-damaged-0",
+   "question": "What is the return window for damaged items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-1",
+   "question": "Remind me, what is the return window for damaged items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-2",
+   "question": "Quick question: what is the return window for damaged items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-3",
+   "question": "Can you tell me the return window for damaged items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-4",
+   "question": "A customer is asking about the return window for damaged items. What should I tell them?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-5",
+   "question": "According to the handbook, what is the return window for damaged items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-6",
+   "question": "What does the policy say about the return window for damaged items?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-damaged-7",
+   "question": "I need the return window for damaged items for a ticket.",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-damaged",
+   "expected": "Damaged items can be returned within 90 days."
+  },
+  {
+   "id": "return-label-0",
+   "question": "What is who pays for the return label?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-1",
+   "question": "Remind me, what is who pays for the return label?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-2",
+   "question": "Quick question: what is who pays for the return label?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-3",
+   "question": "Can you tell me who pays for the return label?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-4",
+   "question": "A customer is asking about who pays for the return label. What should I tell them?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-5",
+   "question": "According to the handbook, what is who pays for the return label?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-6",
+   "question": "What does the policy say about who pays for the return label?",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "return-label-7",
+   "question": "I need who pays for the return label for a ticket.",
+   "doc_ids": [
+    "returns"
+   ],
+   "fact_id": "return-label",
+   "expected": "Fictional Parcel Co. pays for every return label."
+  },
+  {
+   "id": "refund-speed-0",
+   "question": "What is how long a card refund takes?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-1",
+   "question": "Remind me, what is how long a card refund takes?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-2",
+   "question": "Quick question: what is how long a card refund takes?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-3",
+   "question": "Can you tell me how long a card refund takes?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-4",
+   "question": "A customer is asking about how long a card refund takes. What should I tell them?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-5",
+   "question": "According to the handbook, what is how long a card refund takes?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-6",
+   "question": "What does the policy say about how long a card refund takes?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-speed-7",
+   "question": "I need how long a card refund takes for a ticket.",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-speed",
+   "expected": "Card refunds settle within 6 business days."
+  },
+  {
+   "id": "refund-limit-0",
+   "question": "What is the refund limit an agent can approve alone?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-1",
+   "question": "Remind me, what is the refund limit an agent can approve alone?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-2",
+   "question": "Quick question: what is the refund limit an agent can approve alone?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-3",
+   "question": "Can you tell me the refund limit an agent can approve alone?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-4",
+   "question": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-5",
+   "question": "According to the handbook, what is the refund limit an agent can approve alone?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-6",
+   "question": "What does the policy say about the refund limit an agent can approve alone?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-limit-7",
+   "question": "I need the refund limit an agent can approve alone for a ticket.",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-limit",
+   "expected": "Agents may approve refunds up to 250 credits."
+  },
+  {
+   "id": "refund-escalate-0",
+   "question": "What is who approves refunds above the agent limit?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-1",
+   "question": "Remind me, what is who approves refunds above the agent limit?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-2",
+   "question": "Quick question: what is who approves refunds above the agent limit?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-3",
+   "question": "Can you tell me who approves refunds above the agent limit?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-4",
+   "question": "A customer is asking about who approves refunds above the agent limit. What should I tell them?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-5",
+   "question": "According to the handbook, what is who approves refunds above the agent limit?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-6",
+   "question": "What does the policy say about who approves refunds above the agent limit?",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "refund-escalate-7",
+   "question": "I need who approves refunds above the agent limit for a ticket.",
+   "doc_ids": [
+    "refunds"
+   ],
+   "fact_id": "refund-escalate",
+   "expected": "Refunds above 250 credits need a team lead."
+  },
+  {
+   "id": "zone-a-0",
+   "question": "What is the delivery time for zone A?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-1",
+   "question": "Remind me, what is the delivery time for zone A?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-2",
+   "question": "Quick question: what is the delivery time for zone A?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-3",
+   "question": "Can you tell me the delivery time for zone A?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-4",
+   "question": "A customer is asking about the delivery time for zone A. What should I tell them?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-5",
+   "question": "According to the handbook, what is the delivery time for zone A?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-6",
+   "question": "What does the policy say about the delivery time for zone A?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-a-7",
+   "question": "I need the delivery time for zone A for a ticket.",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-a",
+   "expected": "Zone A deliveries arrive in 2 days."
+  },
+  {
+   "id": "zone-b-0",
+   "question": "What is the delivery time for zone B?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-1",
+   "question": "Remind me, what is the delivery time for zone B?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-2",
+   "question": "Quick question: what is the delivery time for zone B?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-3",
+   "question": "Can you tell me the delivery time for zone B?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-4",
+   "question": "A customer is asking about the delivery time for zone B. What should I tell them?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-5",
+   "question": "According to the handbook, what is the delivery time for zone B?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-6",
+   "question": "What does the policy say about the delivery time for zone B?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-b-7",
+   "question": "I need the delivery time for zone B for a ticket.",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-b",
+   "expected": "Zone B deliveries arrive in 4 days."
+  },
+  {
+   "id": "zone-c-0",
+   "question": "What is the delivery time for zone C?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-1",
+   "question": "Remind me, what is the delivery time for zone C?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-2",
+   "question": "Quick question: what is the delivery time for zone C?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-3",
+   "question": "Can you tell me the delivery time for zone C?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-4",
+   "question": "A customer is asking about the delivery time for zone C. What should I tell them?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-5",
+   "question": "According to the handbook, what is the delivery time for zone C?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-6",
+   "question": "What does the policy say about the delivery time for zone C?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "zone-c-7",
+   "question": "I need the delivery time for zone C for a ticket.",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "zone-c",
+   "expected": "Zone C deliveries arrive in 9 days."
+  },
+  {
+   "id": "express-fee-0",
+   "question": "What is the express shipping fee?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-1",
+   "question": "Remind me, what is the express shipping fee?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-2",
+   "question": "Quick question: what is the express shipping fee?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-3",
+   "question": "Can you tell me the express shipping fee?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-4",
+   "question": "A customer is asking about the express shipping fee. What should I tell them?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-5",
+   "question": "According to the handbook, what is the express shipping fee?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-6",
+   "question": "What does the policy say about the express shipping fee?",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "express-fee-7",
+   "question": "I need the express shipping fee for a ticket.",
+   "doc_ids": [
+    "shipping"
+   ],
+   "fact_id": "express-fee",
+   "expected": "Express shipping costs 12 credits."
+  },
+  {
+   "id": "rollback-budget-0",
+   "question": "What is the rollback budget for a bad deploy?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-1",
+   "question": "Remind me, what is the rollback budget for a bad deploy?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-2",
+   "question": "Quick question: what is the rollback budget for a bad deploy?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-3",
+   "question": "Can you tell me the rollback budget for a bad deploy?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-4",
+   "question": "A customer is asking about the rollback budget for a bad deploy. What should I tell them?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-5",
+   "question": "According to the handbook, what is the rollback budget for a bad deploy?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-6",
+   "question": "What does the policy say about the rollback budget for a bad deploy?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "rollback-budget-7",
+   "question": "I need the rollback budget for a bad deploy for a ticket.",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "rollback-budget",
+   "expected": "A bad deploy must be rolled back within 8 minutes."
+  },
+  {
+   "id": "page-ack-0",
+   "question": "What is the time to acknowledge a page?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-1",
+   "question": "Remind me, what is the time to acknowledge a page?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-2",
+   "question": "Quick question: what is the time to acknowledge a page?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-3",
+   "question": "Can you tell me the time to acknowledge a page?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-4",
+   "question": "A customer is asking about the time to acknowledge a page. What should I tell them?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-5",
+   "question": "According to the handbook, what is the time to acknowledge a page?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-6",
+   "question": "What does the policy say about the time to acknowledge a page?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "page-ack-7",
+   "question": "I need the time to acknowledge a page for a ticket.",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "page-ack",
+   "expected": "Pages must be acknowledged within 5 minutes."
+  },
+  {
+   "id": "sev1-bridge-0",
+   "question": "What is when a SEV1 bridge is opened?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-1",
+   "question": "Remind me, what is when a SEV1 bridge is opened?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-2",
+   "question": "Quick question: what is when a SEV1 bridge is opened?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-3",
+   "question": "Can you tell me when a SEV1 bridge is opened?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-4",
+   "question": "A customer is asking about when a SEV1 bridge is opened. What should I tell them?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-5",
+   "question": "According to the handbook, what is when a SEV1 bridge is opened?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-6",
+   "question": "What does the policy say about when a SEV1 bridge is opened?",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "sev1-bridge-7",
+   "question": "I need when a SEV1 bridge is opened for a ticket.",
+   "doc_ids": [
+    "oncall"
+   ],
+   "fact_id": "sev1-bridge",
+   "expected": "A SEV1 bridge opens as soon as two services are down."
+  },
+  {
+   "id": "pw-length-0",
+   "question": "What is the minimum password length?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-1",
+   "question": "Remind me, what is the minimum password length?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-2",
+   "question": "Quick question: what is the minimum password length?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-3",
+   "question": "Can you tell me the minimum password length?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-4",
+   "question": "A customer is asking about the minimum password length. What should I tell them?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-5",
+   "question": "According to the handbook, what is the minimum password length?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-6",
+   "question": "What does the policy say about the minimum password length?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "pw-length-7",
+   "question": "I need the minimum password length for a ticket.",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "pw-length",
+   "expected": "Passwords need at least 14 characters."
+  },
+  {
+   "id": "mfa-0",
+   "question": "What is which accounts need MFA?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-1",
+   "question": "Remind me, what is which accounts need MFA?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-2",
+   "question": "Quick question: what is which accounts need MFA?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-3",
+   "question": "Can you tell me which accounts need MFA?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-4",
+   "question": "A customer is asking about which accounts need MFA. What should I tell them?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-5",
+   "question": "According to the handbook, what is which accounts need MFA?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-6",
+   "question": "What does the policy say about which accounts need MFA?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "mfa-7",
+   "question": "I need which accounts need MFA for a ticket.",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "mfa",
+   "expected": "Every staff account needs MFA."
+  },
+  {
+   "id": "lockout-0",
+   "question": "What is how many failed logins lock an account?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-1",
+   "question": "Remind me, what is how many failed logins lock an account?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-2",
+   "question": "Quick question: what is how many failed logins lock an account?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-3",
+   "question": "Can you tell me how many failed logins lock an account?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-4",
+   "question": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-5",
+   "question": "According to the handbook, what is how many failed logins lock an account?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-6",
+   "question": "What does the policy say about how many failed logins lock an account?",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "lockout-7",
+   "question": "I need how many failed logins lock an account for a ticket.",
+   "doc_ids": [
+    "accounts"
+   ],
+   "fact_id": "lockout",
+   "expected": "Seven failed logins lock an account for 30 minutes."
+  },
+  {
+   "id": "warranty-length-0",
+   "question": "What is the standard warranty length?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-1",
+   "question": "Remind me, what is the standard warranty length?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-2",
+   "question": "Quick question: what is the standard warranty length?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-3",
+   "question": "Can you tell me the standard warranty length?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-4",
+   "question": "A customer is asking about the standard warranty length. What should I tell them?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-5",
+   "question": "According to the handbook, what is the standard warranty length?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-6",
+   "question": "What does the policy say about the standard warranty length?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-length-7",
+   "question": "I need the standard warranty length for a ticket.",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-length",
+   "expected": "The standard warranty lasts 18 months."
+  },
+  {
+   "id": "warranty-extended-0",
+   "question": "What is the price of the extended warranty?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-1",
+   "question": "Remind me, what is the price of the extended warranty?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-2",
+   "question": "Quick question: what is the price of the extended warranty?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-3",
+   "question": "Can you tell me the price of the extended warranty?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-4",
+   "question": "A customer is asking about the price of the extended warranty. What should I tell them?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-5",
+   "question": "According to the handbook, what is the price of the extended warranty?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-6",
+   "question": "What does the policy say about the price of the extended warranty?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-extended-7",
+   "question": "I need the price of the extended warranty for a ticket.",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-extended",
+   "expected": "The extended warranty costs 40 credits."
+  },
+  {
+   "id": "warranty-claim-0",
+   "question": "What is how to file a warranty claim?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-1",
+   "question": "Remind me, what is how to file a warranty claim?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-2",
+   "question": "Quick question: what is how to file a warranty claim?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-3",
+   "question": "Can you tell me how to file a warranty claim?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-4",
+   "question": "A customer is asking about how to file a warranty claim. What should I tell them?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-5",
+   "question": "According to the handbook, what is how to file a warranty claim?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-6",
+   "question": "What does the policy say about how to file a warranty claim?",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "warranty-claim-7",
+   "question": "I need how to file a warranty claim for a ticket.",
+   "doc_ids": [
+    "warranty"
+   ],
+   "fact_id": "warranty-claim",
+   "expected": "Warranty claims are filed through the claims form, form W-7."
+  },
+  {
+   "id": "hours-weekday-0",
+   "question": "What is the weekday support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-1",
+   "question": "Remind me, what is the weekday support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-2",
+   "question": "Quick question: what is the weekday support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-3",
+   "question": "Can you tell me the weekday support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-4",
+   "question": "A customer is asking about the weekday support hours. What should I tell them?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-5",
+   "question": "According to the handbook, what is the weekday support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-6",
+   "question": "What does the policy say about the weekday support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekday-7",
+   "question": "I need the weekday support hours for a ticket.",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekday",
+   "expected": "Weekday support runs 07:00 to 21:00."
+  },
+  {
+   "id": "hours-weekend-0",
+   "question": "What is the weekend support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-1",
+   "question": "Remind me, what is the weekend support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-2",
+   "question": "Quick question: what is the weekend support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-3",
+   "question": "Can you tell me the weekend support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-4",
+   "question": "A customer is asking about the weekend support hours. What should I tell them?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-5",
+   "question": "According to the handbook, what is the weekend support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-6",
+   "question": "What does the policy say about the weekend support hours?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "hours-weekend-7",
+   "question": "I need the weekend support hours for a ticket.",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "hours-weekend",
+   "expected": "Weekend support runs 09:00 to 17:00."
+  },
+  {
+   "id": "holiday-0",
+   "question": "What is support on public holidays?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-1",
+   "question": "Remind me, what is support on public holidays?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-2",
+   "question": "Quick question: what is support on public holidays?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-3",
+   "question": "Can you tell me support on public holidays?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-4",
+   "question": "A customer is asking about support on public holidays. What should I tell them?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-5",
+   "question": "According to the handbook, what is support on public holidays?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-6",
+   "question": "What does the policy say about support on public holidays?",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "holiday-7",
+   "question": "I need support on public holidays for a ticket.",
+   "doc_ids": [
+    "support-hours"
+   ],
+   "fact_id": "holiday",
+   "expected": "There is no phone support on public holidays; chat stays open."
+  },
+  {
+   "id": "points-rate-0",
+   "question": "What is how many points a purchase earns?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-1",
+   "question": "Remind me, what is how many points a purchase earns?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-2",
+   "question": "Quick question: what is how many points a purchase earns?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-3",
+   "question": "Can you tell me how many points a purchase earns?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-4",
+   "question": "A customer is asking about how many points a purchase earns. What should I tell them?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-5",
+   "question": "According to the handbook, what is how many points a purchase earns?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-6",
+   "question": "What does the policy say about how many points a purchase earns?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-rate-7",
+   "question": "I need how many points a purchase earns for a ticket.",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-rate",
+   "expected": "Each credit spent earns 3 loyalty points."
+  },
+  {
+   "id": "points-expiry-0",
+   "question": "What is when loyalty points expire?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-1",
+   "question": "Remind me, what is when loyalty points expire?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-2",
+   "question": "Quick question: what is when loyalty points expire?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-3",
+   "question": "Can you tell me when loyalty points expire?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-4",
+   "question": "A customer is asking about when loyalty points expire. What should I tell them?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-5",
+   "question": "According to the handbook, what is when loyalty points expire?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-6",
+   "question": "What does the policy say about when loyalty points expire?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "points-expiry-7",
+   "question": "I need when loyalty points expire for a ticket.",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "points-expiry",
+   "expected": "Loyalty points expire after 24 months."
+  },
+  {
+   "id": "tier-gold-0",
+   "question": "What is the spend needed for gold tier?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-1",
+   "question": "Remind me, what is the spend needed for gold tier?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-2",
+   "question": "Quick question: what is the spend needed for gold tier?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-3",
+   "question": "Can you tell me the spend needed for gold tier?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-4",
+   "question": "A customer is asking about the spend needed for gold tier. What should I tell them?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-5",
+   "question": "According to the handbook, what is the spend needed for gold tier?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-6",
+   "question": "What does the policy say about the spend needed for gold tier?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-gold-7",
+   "question": "I need the spend needed for gold tier for a ticket.",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-gold",
+   "expected": "Gold tier needs 2000 credits of spend in a year."
+  },
+  {
+   "id": "tier-perk-0",
+   "question": "What is the gold tier perk?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-1",
+   "question": "Remind me, what is the gold tier perk?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-2",
+   "question": "Quick question: what is the gold tier perk?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-3",
+   "question": "Can you tell me the gold tier perk?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-4",
+   "question": "A customer is asking about the gold tier perk. What should I tell them?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-5",
+   "question": "According to the handbook, what is the gold tier perk?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-6",
+   "question": "What does the policy say about the gold tier perk?",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  },
+  {
+   "id": "tier-perk-7",
+   "question": "I need the gold tier perk for a ticket.",
+   "doc_ids": [
+    "loyalty"
+   ],
+   "fact_id": "tier-perk",
+   "expected": "Gold tier members get free express shipping."
+  }
+ ]
+}
