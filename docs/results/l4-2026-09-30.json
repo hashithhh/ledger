@@ -1,0 +1,1395 @@
+{
+ "measurement": "L4 dedup on a labelled pair set",
+ "pair_set": {
+  "source": "seeded-failure agent ground truth, SYNTHETIC helpdesk workload (not hand labels)",
+  "label_rule": "true duplicate iff same injected regression kind and same failing scorer",
+  "prediction_rule": "predicted duplicate iff same scorer and same structural-v1 signature",
+  "regression_kinds": [
+   "prompt_change",
+   "tool_schema_break",
+   "retrieval_degrade",
+   "hallucination",
+   "path_loop"
+  ],
+  "rate": 0.25
+ },
+ "judge": "DETERMINISTIC reference judge (oracle on the synthetic answers) for task_completion and groundedness; programmatic scorers are the real ones",
+ "cases_total": 204,
+ "true_duplicate_pairs": 3366,
+ "structural": {
+  "pairs": 20706,
+  "tp": 3366,
+  "fp": 3468,
+  "fn": 0,
+  "tn": 13872,
+  "precision": 0.4925373134328358,
+  "recall": 1.0
+ },
+ "structural_per_scorer": {
+  "groundedness": {
+   "pairs": 561,
+   "tp": 561,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "path_efficiency": {
+   "pairs": 561,
+   "tp": 561,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0
+  },
+  "task_completion": {
+   "pairs": 5151,
+   "tp": 1683,
+   "fp": 3468,
+   "fn": 0,
+   "tn": 0,
+   "precision": 0.32673267326732675,
+   "recall": 1.0
+  },
+  "tool_call_correctness": {
+   "pairs": 561,
+   "tp": 561,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0
+  }
+ },
+ "groups": {
+  "hallucination / groundedness": {
+   "cases": 34,
+   "distinct_signatures": 1
+  },
+  "hallucination / task_completion": {
+   "cases": 34,
+   "distinct_signatures": 1
+  },
+  "path_loop / path_efficiency": {
+   "cases": 34,
+   "distinct_signatures": 1
+  },
+  "prompt_change / task_completion": {
+   "cases": 34,
+   "distinct_signatures": 1
+  },
+  "retrieval_degrade / task_completion": {
+   "cases": 34,
+   "distinct_signatures": 1
+  },
+  "tool_schema_break / tool_call_correctness": {
+   "cases": 34,
+   "distinct_signatures": 1
+  }
+ },
+ "queue_after_structural_fold": 4,
+ "true_distinct_failures": 6,
+ "embedding_challenger": {
+  "status": "NOT MEASURED",
+  "reason": "no local embedding model: Ollama has only chat models (ledger-judge-qwen3-4b-8k, qwen3:4b-instruct-2507, qwen3:8b); pulling one needs network beyond package installs and judge endpoints, which this run does not use"
+ },
+ "workload_runs": [
+  {
+   "workload": "synthetic-helpdesk",
+   "dataset": "synthetic",
+   "run_label": "l4-prompt_change",
+   "questions": 208,
+   "ingested_new": 208,
+   "replayed": 0,
+   "conflicts": 0,
+   "failed": 0,
+   "agent_errors": 0,
+   "agent_seconds": 0.06
+  },
+  {
+   "workload": "synthetic-helpdesk",
+   "dataset": "synthetic",
+   "run_label": "l4-tool_schema_break",
+   "questions": 208,
+   "ingested_new": 208,
+   "replayed": 0,
+   "conflicts": 0,
+   "failed": 0,
+   "agent_errors": 0,
+   "agent_seconds": 0.052
+  },
+  {
+   "workload": "synthetic-helpdesk",
+   "dataset": "synthetic",
+   "run_label": "l4-retrieval_degrade",
+   "questions": 208,
+   "ingested_new": 208,
+   "replayed": 0,
+   "conflicts": 0,
+   "failed": 0,
+   "agent_errors": 0,
+   "agent_seconds": 0.049
+  },
+  {
+   "workload": "synthetic-helpdesk",
+   "dataset": "synthetic",
+   "run_label": "l4-hallucination",
+   "questions": 208,
+   "ingested_new": 208,
+   "replayed": 0,
+   "conflicts": 0,
+   "failed": 0,
+   "agent_errors": 0,
+   "agent_seconds": 0.048
+  },
+  {
+   "workload": "synthetic-helpdesk",
+   "dataset": "synthetic",
+   "run_label": "l4-path_loop",
+   "questions": 208,
+   "ingested_new": 208,
+   "replayed": 0,
+   "conflicts": 0,
+   "failed": 0,
+   "agent_errors": 0,
+   "agent_seconds": 0.048
+  }
+ ],
+ "job_states": {
+  "done": 4160
+ },
+ "database": "ledger_l7_43366189c8",
+ "host": {
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.5"
+ },
+ "seconds": 94.5,
+ "cases": [
+  {
+   "id": 1,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 2,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 3,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 4,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 5,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 6,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 7,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 8,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 9,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 10,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 11,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 12,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 13,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 14,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 15,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 16,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 17,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 18,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 19,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 20,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 21,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 22,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 23,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 24,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 25,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 26,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 27,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 28,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 29,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 30,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 31,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 32,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 33,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 34,
+   "scorer": "task_completion",
+   "root": "prompt_change",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 35,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 36,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 37,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 38,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 39,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 40,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 41,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 42,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 43,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 44,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 45,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 46,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 47,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 48,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 49,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 50,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 51,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 52,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 53,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 54,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 55,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 56,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 57,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 58,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 59,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 60,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 61,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 62,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 63,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 64,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 65,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 66,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 67,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 68,
+   "scorer": "tool_call_correctness",
+   "root": "tool_schema_break",
+   "signature": "structural-v1:ccfabfbd898aa44e"
+  },
+  {
+   "id": 69,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 70,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 71,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 72,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 73,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 74,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 75,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 76,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 77,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 78,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 79,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 80,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 81,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 82,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 83,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 84,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 85,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 86,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 87,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 88,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 89,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 90,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 91,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 92,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 93,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 94,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 95,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 96,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 97,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 98,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 99,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 100,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 101,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 102,
+   "scorer": "task_completion",
+   "root": "retrieval_degrade",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 103,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 104,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 105,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 106,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 107,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 108,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 109,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 110,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 111,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 112,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 113,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 114,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 115,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 116,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 117,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 118,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 119,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 120,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 121,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 122,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 123,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 124,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 125,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 126,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 127,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 128,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 129,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 130,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 131,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 132,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 133,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 134,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 135,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 136,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 137,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 138,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 139,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 140,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 141,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 142,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 143,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 144,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 145,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 146,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 147,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 148,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 149,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 150,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 151,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 152,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 153,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 154,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 155,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 156,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 157,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 158,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 159,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 160,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 161,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 162,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 163,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 164,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 165,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 166,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 167,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 168,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 169,
+   "scorer": "task_completion",
+   "root": "hallucination",
+   "signature": "structural-v1:851d63e447a0d2a8"
+  },
+  {
+   "id": 170,
+   "scorer": "groundedness",
+   "root": "hallucination",
+   "signature": "structural-v1:dc9f550d0d8acee3"
+  },
+  {
+   "id": 171,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 172,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 173,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 174,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 175,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 176,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 177,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 178,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 179,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 180,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 181,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 182,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 183,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 184,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 185,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 186,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 187,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 188,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 189,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 190,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 191,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 192,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 193,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 194,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 195,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 196,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 197,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 198,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 199,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 200,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 201,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 202,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 203,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  },
+  {
+   "id": 204,
+   "scorer": "path_efficiency",
+   "root": "path_loop",
+   "signature": "structural-v1:e929af3d4b98eef9"
+  }
+ ]
+}
