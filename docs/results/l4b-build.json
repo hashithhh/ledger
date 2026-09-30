@@ -1,0 +1,148 @@
+{
+ "train": {
+  "split": "train",
+  "questions": 99,
+  "cases": 120,
+  "database": "ledger_l7_4b5da60c74",
+  "job_states": {
+   "done": 1980
+  },
+  "workload_runs": [
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-train-prompt_change",
+    "questions": 99,
+    "ingested_new": 99,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.035
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-train-tool_schema_break",
+    "questions": 99,
+    "ingested_new": 99,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.035
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-train-retrieval_degrade",
+    "questions": 99,
+    "ingested_new": 99,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.034
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-train-hallucination",
+    "questions": 99,
+    "ingested_new": 99,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.037
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-train-path_loop",
+    "questions": 99,
+    "ingested_new": 99,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.033
+   }
+  ],
+  "seconds": 48.5,
+  "file": "docs/results/l4b-pairset-train.jsonl"
+ },
+ "test": {
+  "split": "test",
+  "questions": 109,
+  "cases": 156,
+  "database": "ledger_l7_7e1b006a76",
+  "job_states": {
+   "done": 2180
+  },
+  "workload_runs": [
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-test-prompt_change",
+    "questions": 109,
+    "ingested_new": 109,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.027
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-test-tool_schema_break",
+    "questions": 109,
+    "ingested_new": 109,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.027
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-test-retrieval_degrade",
+    "questions": 109,
+    "ingested_new": 109,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.027
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-test-hallucination",
+    "questions": 109,
+    "ingested_new": 109,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.028
+   },
+   {
+    "workload": "synthetic-helpdesk",
+    "dataset": "synthetic",
+    "run_label": "l4b-test-path_loop",
+    "questions": 109,
+    "ingested_new": 109,
+    "replayed": 0,
+    "conflicts": 0,
+    "failed": 0,
+    "agent_errors": 0,
+    "agent_seconds": 0.028
+   }
+  ],
+  "seconds": 49.9,
+  "file": "docs/results/l4b-pairset-test.jsonl"
+ }
+}
