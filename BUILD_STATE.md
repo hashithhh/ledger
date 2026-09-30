@@ -75,3 +75,26 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 - 2026-09-30: 2.1, 2.2, 3.1, 3.2 done; L7 harness committed (a0dcddc), 100-trial run in progress. Note: the 3.1 commit message says 310 tests; the run showed 304.
 - 2026-09-30: L7 measured (0659234). 3.3a dedup committed (030daff); its message claims an LF fix to the L7 report writer that did not apply in that commit; applied in the next commit.
 - 2026-09-30: 2.3 (L7), 3.1-3.6, 4.1-4.9 done; L4, L5, L5b, load measured. All non-owner items DONE. STOP + final report.
+
+## Overnight run 2026-10-01 (owner prompt "OVERNIGHT RUN — Ledger")
+Hard rules: delete nothing; explicit-path commits; never edit probe frozen inputs/script/FROZEN.json, results-ledger targets,
+the five OWNER-REWRITE modules + tests, Nexus; never read probe/archive_v1/results/ scores (except A4 aggregate replicate after
+the v2 report is committed). LOAD RULE: light work only until local judge 660/660. GROQ_API_KEY lives at User scope; the Bash
+tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_API_KEY = [Environment]::GetEnvironmentVariable('GROQ_API_KEY','User')`.
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| A1 | Conditional freeze pre-checks | DONE | all 5 conditions PASS on gpt-oss-120b (no 20b switch): check exit 0, Groq json_schema HONORED; pre-check stop/stop, completion 123/95; hashes = v1 except config 7eef8084; api 7/308, local 15/660; thresholds 0 commits after 41e6f82 |
+| A2 | freeze + commit + local run 660 | DOING | frozen 2026-09-30T20:45:11Z, commit 6e182fb (FROZEN.json + config.yaml); local run started (wrapper scratchpad/run_judge.py) |
+| A3 | Groq run 308 | TODO | |
+| A4 | report + interpretation + v1/v2 replicate | TODO | |
+| A5 | identifier grep + commit report/ledger row | TODO | |
+| A6 | ADR-006 Proposed | TODO | |
+| B | ADR-013 x run-a-case options memo | DONE | docs/adr/013-run-a-case-tradeoff-options.md (Proposed): A refuse promotion, B reviewer-supplied input (recommended), C client-side inputs; key fact: a metadata-only project with any promoted case can never get a passed run (always error/exit 2) |
+| C | L4b redesign (pre-registered) | TODO | |
+| D | L4c embedding challenger | TODO | |
+| E | independent verification (tests, ruff, L7 rerun) | TODO | |
+| F1 | blind labelling tool | TODO | |
+| F2 | L2 Nexus runbook | TODO | |
+| F3 | first push + CI runbook | TODO | |
+| G | OWNER-module review checklists | TODO | |
