@@ -90,7 +90,8 @@ class LedgerClient:
                 pass
         return min(self.backoff_s * 2**attempt, self.max_backoff_s)
 
-    def request(self, method: str, path: str, **kw) -> Any:
+    def send(self, method: str, path: str, **kw) -> httpx.Response:
+        """One logical request with the retry policy above; returns the successful response."""
         attempt = 0
         while True:
             response = None
@@ -100,7 +101,7 @@ class LedgerClient:
                 error: LedgerError = LedgerError(f"{method} {path}: {type(exc).__name__}: {exc}")
             else:
                 if response.status_code < 400:
-                    return response.json()
+                    return response
                 detail = _detail(response)
                 cls = TraceConflict if response.status_code == 409 else LedgerError
                 error = cls(
@@ -113,8 +114,16 @@ class LedgerClient:
             self._sleep(self._delay(attempt, response))
             attempt += 1
 
+    def request(self, method: str, path: str, **kw) -> Any:
+        return self.send(method, path, **kw).json()
+
     def post_trace(self, payload: dict) -> dict:
         return self.request("POST", "/v1/traces", json=payload)
+
+    def ingest(self, payload: dict) -> tuple[dict, bool]:
+        """POST a trace; returns (body, replayed). replayed = the server already had this exact trace."""
+        response = self.send("POST", "/v1/traces", json=payload)
+        return response.json(), response.headers.get("Idempotent-Replay") == "true"
 
     def get_turn(self, turn_id: str) -> dict:
         return self.request("GET", f"/v1/turns/{turn_id}")
