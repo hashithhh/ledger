@@ -22,3 +22,6 @@ probe/results/*
 
 # Nexus turn export candidates (owner picks turns from here into probe/data/)
 probe/candidates/
+
+# P0 v1 archive: calls/check logs kept locally, never committed
+probe/archive_v1/results/
