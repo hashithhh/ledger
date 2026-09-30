@@ -196,7 +196,10 @@ def run_trial(conn, env, log, project_id: int, trial: int, batch: int, workers: 
     }
 
 
-def run(admin_url: str, trials: int = 100, batch: int = 20, workers: int = 2, seed: int = 1) -> dict:
+def run(
+    admin_url: str, trials: int = 100, batch: int = 20, workers: int = 2, seed: int = 1,
+    keep_database: bool = True,
+) -> dict:  # fmt: skip
     rng = random.Random(seed)  # noqa: S311 - kill timing, not security
     name, db_url = create_database(admin_url)
     judge = start_fake_judge(seed=seed)
@@ -213,6 +216,9 @@ def run(admin_url: str, trials: int = 100, batch: int = 20, workers: int = 2, se
                 per_trial.append(run_trial(conn, env, log, project_id, trial, batch, workers, rng))
     finally:
         judge.stop()
+        if not keep_database:
+            with psycopg.connect(admin_url, autocommit=True) as admin:
+                admin.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
     lost = sum(t["lost"] for t in per_trial)
     double = sum(t["double_scored"] for t in per_trial)
     return {

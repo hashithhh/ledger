@@ -49,7 +49,7 @@ def test_verdict_follows_the_vault_rule():
 
 @pytest.mark.slow
 def test_a_small_real_crash_run_loses_nothing_and_double_scores_nothing():
-    report = l7.run(admin_url(), trials=2, batch=6, workers=2, seed=7)
+    report = l7.run(admin_url(), trials=2, batch=6, workers=2, seed=7, keep_database=False)
     assert report["trials"] == 2 and len(report["per_trial"]) == 2
     assert (report["lost_total"], report["double_scored_total"]) == (0, 0)
     assert report["verdict"] == "PASS"
@@ -57,3 +57,12 @@ def test_a_small_real_crash_run_loses_nothing_and_double_scores_nothing():
     assert report["kill_method"].startswith("Popen.kill")
     for t in report["per_trial"]:
         assert t["scored"] == 6 and t["dead_jobs"] == 0
+    import psycopg
+
+    with psycopg.connect(admin_url()) as conn:  # a test run cleans up after itself; a measured run keeps it
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM pg_database WHERE datname = %s", (report["database"],)
+            ).fetchone()[0]
+            == 0
+        )
