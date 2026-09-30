@@ -20,5 +20,6 @@
 | 012 | Score identity = (turn, scorer, scorer_version); config-driven judge | Provisional |
 | 013 | Trace content stored only on per-project opt-in | Provisional (owner kept it, 2026-09-30) |
 | 014 | Client retries and the tracer's bounded send queue | Provisional |
+| 015 | Cold-start guard: first 30 scores per (project, scorer) are low_confidence | Provisional |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |
