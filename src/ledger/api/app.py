@@ -4,15 +4,23 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import psycopg
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from psycopg_pool import PoolTimeout
 
 from ledger.api import audit, ingest, regressions, stats, turns
 from ledger.config import Settings
 from ledger.db import make_pool
+
+# The review queue loads only its own bundled script and stylesheet and calls only /v1 on this origin.
+UI_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -44,6 +52,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         return await call_next(request)
 
+    @app.middleware("http")
+    async def ui_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/ui"):
+            response.headers["Content-Security-Policy"] = UI_CSP
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
     @app.get("/healthz")
     def healthz(request: Request) -> JSONResponse:
         try:
@@ -58,4 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(turns.router)
     app.include_router(regressions.router)
     app.include_router(audit.router)
+    ui = Path(settings.ui_dir)
+    if (ui / "index.html").is_file():  # the review queue (vault 3.5); absent in API-only builds
+        app.mount("/ui", StaticFiles(directory=ui, html=True), name="ui")
     return app

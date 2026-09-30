@@ -32,6 +32,8 @@ class Settings:
     # Candidate dedup: "structural" folds matching candidates as duplicates (vault 3.3); "off" only records
     # signatures. Default off: L4 measured structural precision 49% (kill threshold fired), ADR-017.
     dedup: str = "off"
+    # Built review queue (web/dist) served at /ui/ when present; the image puts it at /app/web/dist.
+    ui_dir: str = "web/dist"
     # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
     scorers: tuple[str, ...] = ("task_completion",)
     # Judge (OpenAI-compatible). Empty base_url/model = no judge: only programmatic scorers can run.
