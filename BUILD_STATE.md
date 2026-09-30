@@ -92,7 +92,7 @@ tool env lacks it -> run Groq-touching commands via PowerShell with `$env:GROQ_A
 | A6 | ADR-006 Proposed | TODO | |
 | B | ADR-013 x run-a-case options memo | DONE | docs/adr/013-run-a-case-tradeoff-options.md (Proposed): A refuse promotion, B reviewer-supplied input (recommended), C client-side inputs; key fact: a metadata-only project with any promoted case can never get a passed run (always error/exit 2) |
 | C | L4b redesign (pre-registered) | DONE | L4b test (run once): P 100% R 100% (S1 a=0.3 b=0.6; v1 baseline P 49.0%) -> PASS with the pre-registered designer-leak caveat; folding stays OFF |
-| D | L4c embedding challenger | TODO | |
+| D | L4c embedding challenger | DONE | nomic-embed-text:latest pulled (274,302,450 B per Ollama); L4c test (run once, tau 0.64): P 49.0% R 100% -> KILL (P<70%), no better than structural-v1 |
 | E | independent verification (tests, ruff, L7 rerun) | TODO | |
 | F1 | blind labelling tool | DONE | src/ledger/labelling.py (`python -m ledger.labelling`), tests/test_labelling.py 4 pass; allow-listed fields only, refuses on scorer fields / scorer output mentioning the ids, seeded shuffled order logged; nothing labelled |
 | F2 | L2 Nexus runbook | DONE | docs/runbooks/L2-nexus-run.md; adapter path (workload runner cannot call Nexus without a shim); dry run on seeded agent documented, not yet executed |
