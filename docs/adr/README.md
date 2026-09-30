@@ -24,5 +24,6 @@
 | 016 | Case threshold: a score strictly below 0.5 proposes a candidate case | Provisional |
 | 017 | Candidate dedup defaults to recording signatures only (after L4 fired) | Provisional — owner decides |
 | 018 | Flake policy: 3 attempts per case, a majority (2 of 3) must pass | Provisional |
+| 019 | Exit codes 0 pass / 1 regression / 2 judge-infra; a regression outranks an error | Provisional |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |

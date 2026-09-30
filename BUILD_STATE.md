@@ -53,7 +53,7 @@ ADR-006 exist; scorers stay behind an interface. Vault is read-only for this run
 | 3.6 | CLI thin client: ledger run / diff / promote | DONE (run/diff in 4.1-4.3) | ledger pending/show/promote/discard over the HTTP API (httpx only; key from env only; exit 0/2). `run` and `diff` need the eval-run API built in 4.1, so they land there. Vault says `ledger promote <trace_id>`; implemented as promote by case id (a promotion decides a case) |
 | 4.1 | Run a case (agent by URL or callable, same scorer, threshold) | DONE | migration 0008 eval_runs/cases/attempts; POST /v1/eval-runs (freezes promoted suite), POST .../results (attempt -> turn scored by the case scorer only, idempotent), GET (verdicts, decided once); ledger.gate pure rules; `ledger run` (agent URL or module:function, --documents, report JSON). Agent crash = failed attempt; metadata-only case = unrunnable -> error (OWNER: ADR-013 x run-a-case) |
 | 4.2 | Flake policy (provisional ADR) | DONE | ADR-018: k=3, strict majority (2/3) passes; per-run override (k, min_passes); early decision; crash = fail, unscored = error. Deterministic seeded agent cannot exercise it (L5b caveat) |
-| 4.3 | Exit-code contract 0/1/2 | TODO | |
+| 4.3 | Exit-code contract 0/1/2 | DONE | ADR-019; dead scoring job -> error (exit 2), regression outranks error (exit 1); `ledger diff A B` added (completes 3.6's run/diff) |
 | 4.4 | GitHub composite Action (built + linted; no remote) | TODO | |
 | 4.5 | L5 injected regressions ×5 kinds — RUN (deterministic/fake judge) | TODO | |
 | 4.6 | L5b false-block on unchanged agent ×20 — RUN (same caveat) | TODO | |
