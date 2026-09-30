@@ -5,6 +5,7 @@
 #   3. stop db -> GET /healthz is not 200 (503 {"db":"unreachable"})
 #   4. start db -> /healthz recovers to 200 without restarting the api
 #   5. the worker outlives the outage: still running, logged the outage and the recovery
+#   6. the review queue (built in the image) is served at /ui/ with its Content-Security-Policy
 # Leaves the stack running for inspection; tear down with `docker compose down` (CI adds -v).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -36,6 +37,10 @@ done
 body=$(curl --silent --fail --max-time 10 "$API/healthz") || fail "healthz not 200 with db up"
 [[ "$body" == *'"db":"ok"'* ]] || fail "healthz body with db up: $body"
 echo "ok: healthz 200 with db up: $body"
+
+ui_response=$(curl --silent --fail --max-time 10 --include "$API/ui/") || fail "review queue not served at /ui/"
+[[ "$ui_response" == *"default-src 'self'"* ]] || fail "review queue served without its CSP"
+echo "ok: review queue served at /ui/ with CSP"
 
 docker compose stop db >/dev/null
 wait_for_status 503 30 || fail "healthz did not turn 503 with db stopped"
