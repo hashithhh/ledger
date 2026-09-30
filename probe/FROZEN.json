@@ -1,0 +1,21 @@
+{
+  "frozen_at_utc": "2026-09-30T20:45:11Z",
+  "note": "SHA-256 of each input with CRLF normalised to LF. `run` and `report` refuse on any mismatch.",
+  "files": {
+    "config.yaml": "7eef808456a39e339c3083eef97d36cdd061d5b2037e10917efbcfc13bc9507a",
+    "thresholds.yaml": "ab6d513ca48b95743d8f22cb22025d30ce2bb5336cdfb3f4c9242afe0c2c1370",
+    "data/turns.jsonl": "23cd3b24ab4d566847167ecb025c5908650e1989842a13249260b21cbdd67d0a",
+    "data/labels.jsonl": "b036efc7203cc7f99980bd1e4dfb3d3608e6078735c295d9f251bb0cf7c0f423",
+    "LABELING.md": "b546a869c37f4b388dfaab485de24be689d01968bff81eae84e0ae7167f2bf3b",
+    "prompts/task_completion.canonical.txt": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+    "prompts/task_completion.para1.txt": "65fec65b663ad5bfdbaac7cbd6e2f89a914134b6fe9485750d39ecdeca743204",
+    "prompts/task_completion.para2.txt": "d0e622f8207a1d0e665ecbf14db4c7222e69bab5d690e88a976f5eff771eb49c",
+    "prompts/task_completion.para3.txt": "4c1b5c3f1e6d98e017f6e2b96752822b77b2817d62e903fc180f70ec1ad7007a",
+    "prompts/groundedness.canonical.txt": "44ace4444818c3b7f29f4ed88a72e17a8a7f6e320fbdd3bf010114e1530dcaad",
+    "prompts/groundedness.para1.txt": "2a922cfb249fa5bbed822fd0b1331f61ef69c3daa567b16ee1cebe8ab0a11876",
+    "prompts/groundedness.para2.txt": "b817fd76c5dca72965948b1978b02284586644d509ae9be044666a8f9bafcffb",
+    "prompts/groundedness.para3.txt": "add6251c23920db6c3378b367de044719195885ceae6fa34f6b32c3bfb5e5ae5"
+  },
+  "script_sha256": "a64fd9745dfc1067a6082fabe97935a5989c8aea7da75cefca108e1e3a6b8dff",
+  "n_turns": 15
+}
