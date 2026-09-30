@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
 from ledger.api.deps import require_identity
 from ledger.auth import Identity
-from ledger.gate import case_verdict, default_min_passes, run_state
+from ledger.gate import DEFAULT_K, case_verdict, default_min_passes, run_state
 from ledger.identity import turn_id
 from ledger.queue import enqueue
 from ledger.schema import ToolCall, ToolSpec
@@ -32,7 +32,7 @@ SUMMARY_KEY = {"pass": "passed", "fail": "failed", "error": "error", "pending": 
 
 class CreateRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    k: StrictInt = Field(default=1, ge=1, le=20)
+    k: StrictInt = Field(default=DEFAULT_K, ge=1, le=20)
     min_passes: StrictInt | None = Field(default=None, ge=1)
     label: str | None = Field(default=None, max_length=200)
     agent: str | None = Field(default=None, max_length=500)

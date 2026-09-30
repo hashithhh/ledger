@@ -16,11 +16,12 @@ errored, else passed (ADR-019: a confirmed regression outranks an infra error).
 from __future__ import annotations
 
 OUTCOMES = ("pass", "fail", "error", "pending")
+DEFAULT_K = 3  # attempts per case (ADR-018)
 
 
 def default_min_passes(k: int) -> int:
-    """All k attempts must pass (k defaults to 1). The flake policy, ADR-018, may relax this."""
-    return k
+    """Flake policy (ADR-018): a strict majority of the k attempts must pass (2 of 3)."""
+    return k // 2 + 1
 
 
 def case_verdict(outcomes: list[str], k: int, min_passes: int) -> str:
