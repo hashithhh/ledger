@@ -29,6 +29,8 @@ class Settings:
     # per-scorer overrides as "scorer=value" entries (comma-separated in LEDGER_CASE_THRESHOLDS).
     case_threshold: float = 0.5
     case_thresholds: tuple[str, ...] = ()
+    # Candidate dedup: "structural" folds matching candidates as duplicates (vault 3.3); "off" only records.
+    dedup: str = "structural"
     # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
     scorers: tuple[str, ...] = ("task_completion",)
     # Judge (OpenAI-compatible). Empty base_url/model = no judge: only programmatic scorers can run.

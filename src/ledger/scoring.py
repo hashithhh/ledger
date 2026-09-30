@@ -76,6 +76,8 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
         )
     scorers = {s.name: s for s in build_scorers(settings.scorers, judge)}
     threshold = case_thresholds(settings)  # validated at start, not per job
+    if settings.dedup not in ("structural", "off"):
+        raise ValueError(f"LEDGER_DEDUP must be 'structural' or 'off', got {settings.dedup!r}")
 
     def handler(conn, job: Job):
         scorer = scorers.get(job.scorer)
@@ -91,7 +93,16 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
             guarded = apply_cold_start(c, turn.project_id, scorer.name, result, min_samples)
             score_id = write_score(c, job.turn_id, scorer.name, scorer.version, guarded)
             if score_id is not None:  # a replayed job never proposes a second case
-                propose_case(c, turn, scorer.name, scorer.version, score_id, guarded, threshold(scorer.name))
+                propose_case(
+                    c,
+                    turn,
+                    scorer.name,
+                    scorer.version,
+                    score_id,
+                    guarded,
+                    threshold(scorer.name),
+                    settings.dedup,
+                )
 
         return persist
 
