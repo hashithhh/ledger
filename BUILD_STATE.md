@@ -188,8 +188,8 @@ and api.groq.com; LOAD RULE: while ANY judge run is in progress, light work only
 | H | paraphrase diagnostics script + exploratory ledger row | DONE | local TC para means 0.767/0.992/0.567, A-groups 30 / identical rationale 0 / identical score 30: same as owner's check; local σ on 7 synthetic: TC σ_B 0.352, GR 0.070 |
 | I1 | L1b pre-registration (probe/v3/PREREGISTRATION.md + ledger row) | DONE | prompts (arm0 byte-identical copies; arm1 4 layouts incl. inputs-first + all-caps), thresholds_v3.yaml, make_turns.py (seed l1b-turns-1), L1b row; committed before any v3 call |
 | I2 | probe/v3 file set + unit tests | DONE | ledger_judge_probe_v3.py (derived copy; original sha a64fd974 unchanged), config.yaml, data/turns.jsonl (30 l1b-* synthetic turns, disjoint from P0 by id and question text), tests 29 pass; P0 probe tests 111 pass; probe/ is ruff-excluded by repo config |
-| I3 | conditional freeze | TODO | |
-| I4 | runs (local arm 0+1, Groq arm 1) + report + ledger row + grep | TODO | |
+| I3 | conditional freeze | DONE | all 5 conditions held; frozen 2026-10-01T06:48:02Z, commit df17324 (FROZEN.json; config/turns/prompts committed earlier); Groq json_schema (nullable booleans) HONORED; pre-check 12/12 stop |
+| I4 | runs (local arm 0+1, Groq arm 1) + report + ledger row + grep | DOING | local run started (scratchpad/run_v3.py) |
 | I5 | ADR-006a Proposed | TODO | |
-| J | README + writeup honesty pass | TODO | |
+| J | README + writeup honesty pass | DONE | README: L1 measured (local FIRE TC, Groq AMBER TC, GR PASS both, labels by Claude), L4b (synthetic, designer leak), L4c FAIL, L7 re-run, "What is not shown" section; writeup: same + L1 section, limits corrected. Corrected claim + prior art still first. L1b result to be added after I4 |
 | L | ConnectionResetError source | TODO | |
