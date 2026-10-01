@@ -244,13 +244,13 @@ during a judge run poll every 5 min, < 1 GB -> stop the run cleanly + STOP note.
 |---|---|---|---|
 | D0 | Record owner decisions (status lines only: ADR-006, ADR-013b) | DONE | ADR-006: vault-copy status line + draft heading -> Accepted; ADR-013b status -> Accepted: option B; docs/adr/README.md ADR-006 status cells |
 | A1 | Resume L1b local run | **STOP** | 07:21:49Z free physical 451 MB of 15,677 (< 3 GB); top private: vmmem 4,104 MB, vmmemWSL 1,598, claude 787 + 472, mysqld 586, explorer 458, MsMpEng 429. Not started; will re-check memory before any heavy step |
-| A2 | Groq arm 1 | TODO | |
-| A3 | report + interpretation | TODO | |
-| A4 | L1b results row + identifier grep | TODO | |
-| A5 | ADR-006a Proposed | TODO | |
+| A2 | Groq arm 1 | BLOCKED | needs A1 |
+| A3 | report + interpretation | BLOCKED | needs A1/A2 |
+| A4 | L1b results row + identifier grep | BLOCKED | needs A3 |
+| A5 | ADR-006a Proposed | BLOCKED | the pre-registered decision rule needs the local arm-1 verdict |
 | B1 | ADR-013b option B implementation + tests | DOING | code + tests WRITTEN and ruff-clean, NOT RUN (free memory 296-451 MB < 3 GB): migration 0009, regressions.py (metadata-only requires input -> 409 replay_input_required; content-stored REJECTS input -> 409 replay_input_not_allowed; audit = sha256 + flag), eval_runs.py COALESCE(snapshot->>'input', replay_input), cli promote --input, web DecisionForm/api/types/App; tests/test_replay_input.py (new), web DecisionFormReplay.test.tsx (new); EDITED existing non-owner test tests/test_eval_runs.py (legacy unrunnable case now made via SQL) |
 | B2 | L5c pre-registration, run, measurement | DOING | pre-registration + harness committed (prediction 1/5: only path_loop visible in metadata; 0/20 false blocks); run blocked by memory |
-| B3 | README claims per L5c | TODO | |
+| B3 | README claims per L5c | BLOCKED | L5c not measured; README claims nothing new |
 | C | bug hunt: new review tests for the five OWNER modules | DOING | 5 NEW files written (tests/test_review_{identity,schema,ingest,queue,scorer_base}.py), ruff-clean, NOT RUN (memory < 3 GB); hypothesis not installed -> seeded random loop (seed 20261001); no existing test file edited |
 | D | scripts/owner_check.py | DONE | static checks only (pins parsed for all 11 test files; usage exit 2); not run end-to-end yet (pytest blocked by memory). Usage lines in section D below |
 
@@ -262,3 +262,21 @@ Set `LEDGER_TEST_DATABASE_URL=postgresql://ledger:ledger-test@127.0.0.1:55432/le
 - queue: `.venv/Scripts/python.exe scripts/owner_check.py queue` (tests/test_queue.py + tests/test_queue_hardening.py + tests/test_review_queue.py)
 - scorer_base: `.venv/Scripts/python.exe scripts/owner_check.py scorer_base` (tests/test_scorer_interface.py + tests/test_review_scorer_base.py)
 - everything: `.venv/Scripts/python.exe scripts/owner_check.py all`; exit code 0 only if every selected test passed.
+
+### 2026-10-01 07:50Z — RESUME request: STOPPED at the memory gate (Step 0)
+Measures: FreePhysicalMemory (Win32_OperatingSystem, the measure every earlier 3 GB check used) = 332 MB of 15,677;
+Available MBytes (perf counter: free + standby + zeroed) = 348 MB. Docker Desktop is running: vmmem 4,104 MB private,
+vmmemWSL 1,605 MB, Docker Desktop + com.docker.* processes ~650 MB. Other top private: claude 820 + 442, mysqld 586,
+MsMpEng 521, chrome 460, explorer 388. Per the owner's Step 0: no kill attempted, no run started, background memory
+poller stopped. Owner action: quit Docker Desktop, run `wsl --shutdown`, then re-issue the resume.
+
+| Chunk | Status | Evidence |
+|---|---|---|
+| D0 owner decisions (status lines) | DONE (no run needed) | 15c0323 |
+| A1-A5 L1b resume, Groq, report, row, ADR-006a | BLOCKED (memory; Docker running) | probe/v3 unchanged: 95/1,320 local calls, FROZEN df17324 |
+| B1 replay input (code + tests) | WRITTEN-NOT-RUN | d8a3aee; ruff clean only |
+| B2 L5c pre-registration + harness | WRITTEN-NOT-RUN | 617ff84 (prediction 1/5, 0/20 committed before any run) |
+| B3 README per L5c | BLOCKED | L5c not run |
+| C review tests (5 new files) | WRITTEN-NOT-RUN | 6a97987; ruff clean, parse only |
+| D owner_check.py | WRITTEN-NOT-RUN end to end | d516dae; static checks only (pins parsed for 11 files, usage exit 2) |
+| ConnectionResetError repro | NOT RUN | needs a run window with no judge running and Docker-backed L7 harness only if needed |
