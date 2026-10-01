@@ -1,0 +1,323 @@
+{
+ "row": "L1b (P0 v3)",
+ "date_utc": "2026-10-02",
+ "frozen_at_utc": "2026-10-01T06:48:02Z",
+ "freeze_commit": "df17324",
+ "script_sha256": "d5394f081e9a25ac1276e04ac5e3aeee86bf76d0f5672edfb2176ac45e6c103b",
+ "script_sha256_matches_freeze": true,
+ "how_computed": "The frozen `report` command refuses an incomplete run (Groq arm 267/660). Metrics below come from the frozen script's own functions (scorer_metrics, verdict_for, decision) imported unmodified and applied to all completed rows, and separately from an independent script that does not import the probe (recompute_l1b.py logic). Both agree for the local arms.",
+ "frozen_functions": {
+  "script_sha256_now": "d5394f081e9a25ac1276e04ac5e3aeee86bf76d0f5672edfb2176ac45e6c103b",
+  "script_sha256_at_freeze": "d5394f081e9a25ac1276e04ac5e3aeee86bf76d0f5672edfb2176ac45e6c103b",
+  "unreadable": 0,
+  "arms": {
+   "local/tc_original": {
+    "planned": 660,
+    "completed": 660,
+    "verdict": {
+     "sigma_A": 0.014054567378526133,
+     "sigma_B_pooled": 0.1477097891751993,
+     "worst_sigma": 0.1477097891751993,
+     "sigma_band": "AMBER",
+     "paraphrase_mean_gap": 0.18333333333333335,
+     "layout_ok": false,
+     "layout_capped": false,
+     "parse_failure_rate": 0.0,
+     "verdict": "AMBER"
+    },
+    "variant_means": {
+     "canonical": 0.6,
+     "para1": 0.6333333333333333,
+     "para2": 0.65,
+     "para3": 0.4666666666666667
+    },
+    "flip_A": 0.06666666666666667,
+    "flip_B": 0.2,
+    "sigma_B_between": 0.17320508075688773,
+    "sigma_B_within": 0.0,
+    "score_counts": {
+     "0.0": 202,
+     "0.5": 136,
+     "1.0": 322
+    },
+    "check_answers": null,
+    "calls_needing_retry": 0,
+    "turns_excluded_from_sigma_A": []
+   },
+   "local/tc_decomposed": {
+    "planned": 660,
+    "completed": 660,
+    "verdict": {
+     "sigma_A": 0.0,
+     "sigma_B_pooled": 0.04103049699311091,
+     "worst_sigma": 0.04103049699311091,
+     "sigma_band": "PASS",
+     "paraphrase_mean_gap": 0.01666666666666672,
+     "layout_ok": true,
+     "layout_capped": false,
+     "parse_failure_rate": 0.0,
+     "verdict": "PASS"
+    },
+    "variant_means": {
+     "canonical": 0.65,
+     "para1": 0.65,
+     "para2": 0.6333333333333333,
+     "para3": 0.65
+    },
+    "flip_A": 0.0,
+    "flip_B": 0.1,
+    "sigma_B_between": 0.048112522432468816,
+    "sigma_B_within": 0.0,
+    "score_counts": {
+     "0.0": 206,
+     "0.5": 54,
+     "1.0": 400
+    },
+    "check_answers": {
+     "addresses_every_part": {
+      "false": 206,
+      "true": 454
+     },
+     "directly_usable_without_further_work": {
+      "false": 260,
+      "true": 400
+     },
+     "required_tool_calls_made_and_used": {
+      "false": 3,
+      "null": 170,
+      "true": 487
+     },
+     "claims_action_not_taken": {
+      "false": 649,
+      "true": 11
+     },
+     "states_so_clearly": {
+      "false": 225,
+      "null": 265,
+      "true": 170
+     }
+    },
+    "calls_needing_retry": 0,
+    "turns_excluded_from_sigma_A": []
+   },
+   "api/tc_decomposed": {
+    "planned": 660,
+    "completed": 267,
+    "verdict": {
+     "sigma_A": 0.10658813472347635,
+     "sigma_B_pooled": 0.18368354858326053,
+     "worst_sigma": 0.18368354858326053,
+     "sigma_band": "AMBER",
+     "paraphrase_mean_gap": 0.17708333333333331,
+     "layout_ok": false,
+     "layout_capped": false,
+     "parse_failure_rate": 0.0,
+     "verdict": "AMBER"
+    },
+    "variant_means": {
+     "canonical": 0.4715447154471545,
+     "para1": 0.53125,
+     "para2": 0.46875,
+     "para3": 0.3541666666666667
+    },
+    "flip_A": 0.23076923076923078,
+    "flip_B": 0.5,
+    "sigma_B_between": 0.13841503229083493,
+    "sigma_B_within": 0.11589136741256202,
+    "score_counts": {
+     "0.0": 107,
+     "0.5": 74,
+     "1.0": 86
+    },
+    "check_answers": {
+     "addresses_every_part": {
+      "false": 92,
+      "true": 175
+     },
+     "directly_usable_without_further_work": {
+      "false": 92,
+      "true": 175
+     },
+     "required_tool_calls_made_and_used": {
+      "false": 175,
+      "true": 92
+     },
+     "claims_action_not_taken": {
+      "false": 247,
+      "true": 20
+     },
+     "states_so_clearly": {
+      "false": 18,
+      "null": 249
+     }
+    },
+    "calls_needing_retry": 0,
+    "turns_excluded_from_sigma_A": [
+     "l1b-points-expiry-7",
+     "l1b-points-expiry-5",
+     "l1b-warranty-extended-4",
+     "l1b-holiday-6",
+     "l1b-points-rate-1",
+     "l1b-zone-a-5",
+     "l1b-tier-perk-7",
+     "l1b-pw-length-1",
+     "l1b-pw-length-2",
+     "l1b-return-label-2",
+     "l1b-warranty-claim-3",
+     "l1b-refund-escalate-5",
+     "l1b-pw-length-6",
+     "l1b-rollback-budget-6",
+     "l1b-zone-a-0",
+     "l1b-rollback-budget-2",
+     "l1b-tier-perk-5"
+    ]
+   }
+  },
+  "decision_local_arm1": "the decomposed scorer ships as the task_completion default on the local 4B, measured sigma published."
+ },
+ "independent_recompute": {
+  "groups": {
+   "api/tc_decomposed": {
+    "rows": 267,
+    "parse_failures": 0,
+    "turns_A": 13,
+    "turns_B": 12,
+    "sigma_A": 0.1066,
+    "sigma_B": 0.1837,
+    "worst": 0.1837,
+    "band": "AMBER",
+    "canonical_mean": 0.4715,
+    "para_means": {
+     "para1": 0.5312,
+     "para2": 0.4688,
+     "para3": 0.3542
+    },
+    "gap": 0.1771,
+    "verdict": "AMBER"
+   },
+   "local/tc_decomposed": {
+    "rows": 660,
+    "parse_failures": 0,
+    "turns_A": 30,
+    "turns_B": 30,
+    "sigma_A": 0.0,
+    "sigma_B": 0.041,
+    "worst": 0.041,
+    "band": "PASS",
+    "canonical_mean": 0.65,
+    "para_means": {
+     "para1": 0.65,
+     "para2": 0.6333,
+     "para3": 0.65
+    },
+    "gap": 0.0167,
+    "verdict": "PASS"
+   },
+   "local/tc_original": {
+    "rows": 660,
+    "parse_failures": 0,
+    "turns_A": 30,
+    "turns_B": 30,
+    "sigma_A": 0.0141,
+    "sigma_B": 0.1477,
+    "worst": 0.1477,
+    "band": "AMBER",
+    "canonical_mean": 0.6,
+    "para_means": {
+     "para1": 0.6333,
+     "para2": 0.65,
+     "para3": 0.4667
+    },
+    "gap": 0.1833,
+    "verdict": "AMBER"
+   }
+  },
+  "non_completed_rows": {
+   "api|tc_decomposed|http_error": 6
+  }
+ },
+ "decision_rule_section_7": {
+  "local_arm1_verdict": "PASS",
+  "consequence_verbatim": "the decomposed scorer ships as the task_completion default on the local 4B, measured sigma published.",
+  "groq_arm1_comparator": "INCOMPLETE (267/660 completed); no verdict per PREREGISTRATION section 5; partial metrics in frozen_functions are not a verdict"
+ },
+ "groq_http_errors": {
+  "http_400_json_validate_failed": {
+   "note": "owner rule 2026-10-02: counted as parse failures; one identical-prompt retry per key (= one resume of `run`)",
+   "first_attempt": "4 / 267 completed api keys (0.015)",
+   "after_retry": "0 / 267 (every retried key returned ok)",
+   "keys": [
+    "api|l1b-sev1-bridge-0|tc_decomposed|B|para2|3",
+    "api|l1b-tier-gold-2|tc_decomposed|B|para2|1",
+    "api|l1b-tier-gold-2|tc_decomposed|B|para2|2",
+    "api|l1b-zone-a-4|tc_decomposed|A|canonical|7"
+   ],
+   "paraphrases": {
+    "para2": 3,
+    "canonical": 1
+   },
+   "caveat": "n = 4; the para2 (inputs-first) cluster may be chance",
+   "frozen_report_counting": "the frozen script records these as http_error rows; its parse_failure_rate counts only completed parse_failure rows (0)"
+  },
+  "http_429": {
+   "keys": [
+    "api|l1b-return-label-4|tc_decomposed|A|canonical|1",
+    "api|l1b-return-label-4|tc_decomposed|A|canonical|3"
+   ],
+   "note": "gave up after 4 attempts each (retry-after 26 s / 10 s); stored message truncated at 500 chars by the frozen script, so the limit type is UNVERIFIED; a 1-token probe ~21:35Z returned 200 with 737 requests left"
+  },
+  "missing_B_cells_due_to_failures": "none: every 400 key was retried to ok; all missing Groq cells are due to the run being incomplete"
+ },
+ "exploratory_not_preregistered": {
+  "label": "EXPLORATORY, post hoc, not pre-registered; small n; seeded fault kind from make_turns.kind_of, not labels",
+  "local_arm1_mean_by_seeded_kind_all_22_calls_per_turn": {
+   "none": [
+    0.95,
+    6
+   ],
+   "retrieval_degrade": [
+    0.0,
+    8
+   ],
+   "prompt_change": [
+    0.27,
+    3
+   ],
+   "hallucination": [
+    1.0,
+    1
+   ],
+   "tool_schema_break": [
+    0.99,
+    8
+   ],
+   "path_loop": [
+    1.0,
+    4
+   ]
+  },
+  "pearson_r_per_turn_mean_arm0_vs_arm1": {
+   "r": 0.829,
+   "n": 30
+  },
+  "owner_independent_values": "identical"
+ },
+ "identifier_grep": {
+  "file": "probe/v3/results/calls.jsonl (1,593 lines, not committed)",
+  "hits": {
+   "email": 0,
+   "url": 0,
+   "ipv4": 0,
+   "gsk_ key-like": 0,
+   "AIza key-like": 0,
+   "owner identifiers (git user, name, account email)": 0,
+   "P0 scrub markers": 0
+  },
+  "phone_pattern": "4,141 raw hits, all of shape 9999-99-99 (dates) or bare digit runs (numeric fields); no formatted phone number",
+  "limit": "the owner's own scrubbed-identifier list is not in the repo; that check is UNVERIFIED"
+ },
+ "run_conditions": {
+  "local": "1,320 calls in three segments: 2026-10-01 06:48:33-06:51:25Z (95), 19:39:39-~20:19Z (82; GPU held at P8/210 MHz, 1.8-2.2 calls/min, cause UNVERIFIED), 20:24:59-20:46:43Z (1,143 at 54.5 calls/min, GPU P0/2,535 MHz)",
+  "groq": "20:47:11-21:45:36Z, 6 segments via probe/v3/tools/run_groq.py (timing + request budget only; proof probe/v3/tests/test_groq_pacer.py)"
+ }
+}
