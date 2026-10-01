@@ -1,7 +1,8 @@
 # Ledger: what was built, and what the measurements say
 
-*2026-09-30. Every number here comes from a real run recorded in [`results-ledger.md`](results-ledger.md)
-with its conditions; nothing is estimated. Rows the build could not run are listed as not measured.*
+*2026-09-30, updated 2026-10-01 with the P0 judge probe and the dedup follow-ups. Every number here
+comes from a real run recorded in [`results-ledger.md`](results-ledger.md) with its conditions; nothing is
+estimated. Rows that have not been run are listed as not measured.*
 
 ## What was built
 
@@ -29,11 +30,13 @@ project opts in (the default stores metadata only).
 |---|---|---|---|
 | **L7** worker crash | **0 lost / 0 double-scored** over 100 trials, 2000 turns; 98 kills landed mid-job, 98 jobs reclaimed | PASS (target 0 / 0) | fake judge; Windows TerminateProcess as the kill; visibility timeout 2 s |
 | **L4** dedup | structural signature: **precision 49.3%, recall 100%** over 204 cases / 20706 pairs; per scorer 100% except task completion 32.7% | **FAIL — kill threshold (P < 70%) fired** | synthetic workload, one-tool agent, labels from injected ground truth, deterministic reference judge |
-| L4 embedding challenger | — | NOT MEASURED | no local embedding model |
+| **L4b** content-aware signature | **precision 100%, recall 100%** on a held-out test split (156 cases), one run | PASS (target P ≥ 90%) | synthetic; **designer leak**: the features were chosen after reading how the seeded agent injects each fault |
+| **L4c** embedding challenger | nomic-embed-text, τ 0.64: **precision 49.0%, recall 100%** | **FAIL — kill threshold fired** | same synthetic test split; τ chosen on train by F1; no better than the structural baseline |
 | **L5** injected regressions | **5/5 kinds caught**; the unchanged agent passed 204/204 | PASS (target 5/5) | suite built from the same five kinds; deterministic agent and reference judge; simulated reviewer |
 | **L5b** false blocks | **0/20 (0%)** | PASS (target ≤ 5%) | deterministic agent and judge make 0% certain; the flake policy was never exercised |
 | Load (no target) | ingest **67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms**; scoring **70.0 jobs/s** | — | compose defaults: 1 API process, 1 worker, programmatic scorers only; Ryzen 7 7735HS, Docker 16 CPUs / 7.4 GiB; one run |
-| L1 judge noise | — | NOT MEASURED | owner: needs the real judges (P0 G1 verdict and ADR-006 are still pending) |
+| **L1** judge noise, local Qwen3 4B | task completion **σ_B 0.305** (σ_A 0.000); groundedness σ_B 0.098 | **FIRE** (task completion); groundedness PASS | P0 v2: 15 turns (7 with no retrieved context); labels written by Claude; a replicate run gave σ_B 0.291 |
+| **L1** comparator, Groq gpt-oss-120b | task completion **σ_B 0.171** (σ_A 0.048); groundedness σ_B 0.067 | **AMBER** (task completion); groundedness PASS | 7 synthetic turns only (free-tier data terms); measurement only |
 | L2 Nexus workload | — | NOT MEASURED | owner: real documents; the runner ships with a synthetic workload |
 | L3 scorer validity | — | NOT MEASURED | owner: blind hand labels |
 | L6 CI wall-clock | — | NOT MEASURED | owner: needs real CI (no remote) |
@@ -45,9 +48,19 @@ normalised errors. On the seeded data that is exact for tool-call and path failu
 bugs — a prompt change, degraded retrieval and a hallucination — all fail task completion after one
 identical search call, so they collapse into one signature: 4 queue entries for 6 real failures. A false
 fold hides a distinct failure from the reviewer, so automatic folding was switched off by default (ADR-017,
-signatures are still recorded). The vault's own answer is the embedding challenger; it could not be run
-here. The dataset is favourable to this failure mode (one tool, one call per turn); real agents with
-richer tool traces may do better, but that is not measured.
+signatures are still recorded). The vault's own answer, the embedding challenger, was run afterwards
+(L4c) and fired the same kill threshold (precision 49.0%). A content-aware signature (L4b) separated the
+roots perfectly, but only on synthetic data whose fault patterns its designer had read, so it is not
+evidence for real agents. The dataset is favourable to this failure mode (one tool, one call per turn);
+real agents with richer tool traces may do better, but that is not measured.
+
+### The judge gate that fired: L1
+
+With real judges, the pre-registered L1 rule fired for the local judge on task completion. Its scores did
+not vary between repeats of the same prompt (σ_A 0.000); they moved with the prompt's layout (mean score
+0.567 to 0.992 across three paraphrases of the same rubric). Groundedness passed for both judges. The
+larger comparator was AMBER on task completion, on 7 synthetic turns. A redesigned task-completion scorer
+(yes/no checks, score computed by code) is pre-registered as L1b; its result is in the results ledger.
 
 ### What L5 and L5b do not say
 
@@ -73,10 +86,18 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 
 ## Limits that stay true
 
-- No number here involves a real LLM judge; the judge-reliability claim rests on L1 and L3, which are the
-  owner's to run.
+- Only L1 (and L1b) used real LLM judges. Their agreement numbers are against labels written by Claude,
+  not a human; L3 (blind owner labels) is not run.
 - All data is synthetic or a scripted workload; nothing is production traffic.
 - Nexus attribution manifests carry no tool calls, so tool-call correctness cannot be measured on Nexus
   traces without a change inside Nexus (not made).
 - Modules that carry the design's interview-bearing logic (trace identity, schema, ingest, queue claim,
   scorer interface) are drafts written against acceptance tests, to be rewritten by the owner.
+
+## What is not shown
+
+- That any judge meets the L1 target for task completion: the local judge fired, the comparator was AMBER.
+- That a judge agrees with a human: no owner labels exist yet (L3).
+- That dedup works on real traces: L4 and L4c failed on synthetic data; L4b passed only with a designer leak.
+- That the gate handles flaky judges or agents: L5 and L5b are deterministic by construction.
+- L2 (Nexus scripted workload), L3 and L6 (CI wall-clock): not measured. CI has never run.
