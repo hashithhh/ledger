@@ -45,11 +45,13 @@ Record the start time (UTC). You pass it as `--since` so only this run's turns a
 python -m ledger.adapters.nexus \
   --nexus-dsn "postgresql://<readonly-user>@<host>:<port>/<nexus-db>" \
   --ledger-url http://127.0.0.1:8080 --api-key-env LEDGER_API_KEY \
-  --dataset nexus-scripted-workload --since <run-start-date> --limit 1000
+  --dataset nexus-scripted-workload --since <run-start-UTC-timestamp, e.g. 2026-10-05T09:10:00Z> --limit 1000
 ```
 
-Known gap (from the adapter): Nexus manifests carry **no tool calls**, so tool-call correctness cannot
-be measured on these turns and path efficiency is low-confidence. Messages that only have failed runs
+Known gap (from the adapter): Nexus manifests carry **no tool calls**, so tool-call correctness is not
+measured on these turns and path efficiency is low-confidence. Options and the honest L2 sentence:
+`docs/notes/nexus-tool-call-gap.md`. `--since` is cast to a timestamp: pass the run's start time, not just its date,
+or earlier turns from the same day are ingested too. Messages that only have failed runs
 are skipped.
 
 ### 4. Count
@@ -85,6 +87,12 @@ python -m ledger.examples.seeded_agent --workload workloads/synthetic-helpdesk.j
 python -m ledger.workload workloads/synthetic-helpdesk.json --run-label l2-dry-1 \
   --agent-url http://127.0.0.1:9000/answer --ledger-url http://127.0.0.1:8080 --api-key-env LEDGER_API_KEY
 ```
+
+Checked 2026-10-02 without Docker: every flag above matches the CLIs' `--help` (`ledger.adapters.nexus`,
+`ledger.workload`, `ledger.examples.seeded_agent`, `admin create-project/issue-key`); the seeded agent answers
+POST on any path (so `/answer` works); the adapter converts a synthetic manifest into a trace that validates
+against the trace schema (1 turn, retrieved context kept, `tool_calls` empty). The compose-backed dry run below
+was NOT executed (Docker not started: memory gate).
 
 Expected: the runner's JSON report shows `questions: 208` and `ingested_new: 208` on the first run;
 re-running the same label replays idempotently (`replayed: 208`). If Docker is not running, start it
