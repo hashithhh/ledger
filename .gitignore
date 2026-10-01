@@ -25,3 +25,8 @@ probe/candidates/
 
 # P0 v1 archive: calls/check logs kept locally, never committed
 probe/archive_v1/results/
+
+# P0 v3 (L1b): call/check logs stay local; report files are committed
+probe/v3/results/*
+!probe/v3/results/report.md
+!probe/v3/results/report.json

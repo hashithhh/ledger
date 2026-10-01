@@ -1,0 +1,69 @@
+# Ledger P0 v3 (L1b) config. Hashed into probe/v3/FROZEN.json by `freeze`.
+# Pre-registration: probe/v3/PREREGISTRATION.md. Derived from probe/config.yaml (P0 v2); differences are noted.
+
+shipping_temperature: 0.3   # as P0 (owner's choice, 2026-09-29)
+
+# The fresh v3 turns were produced by the bundled deterministic seeded agent (probe/v3/make_turns.py).
+agent_model: "seeded-agent/v1 (deterministic, no LLM)"
+
+runs:
+  condition_a: 10                 # canonical prompt x 10 runs per turn per arm (as P0)
+  condition_b_per_paraphrase: 4   # 3 paraphrases x 4 runs per turn per arm (as P0)
+
+max_tokens: 2048   # as P0 v2
+timeout_s: 300     # as P0 v2
+
+judges:
+  - name: local
+    # Same judge as P0 v2 (Ollama 0.34.4, Qwen3 4B instruct Q4_K_M, 8k context; recipe probe/ollama/).
+    base_url: http://localhost:11434/v1
+    model: ledger-judge-qwen3-4b-8k
+    context_window: 8192
+    sources: null           # all 30 fresh turns
+    scorers: null           # both arms: tc_original and tc_decomposed
+    api_key_env: null
+    extra_body:
+      reasoning_effort: "none"
+      response_format: {type: json_object}   # as P0: JSON mode, the same for both arms
+    constrained_decoding: json_object
+    price_per_1m_input_usd: null
+    price_per_1m_output_usd: null
+    min_interval_s: 0
+    vram_probe: true
+    model_size_mib: 2381
+
+  - name: api
+    # Groq openai/gpt-oss-120b, as the P0 v2 comparator; DECOMPOSED ARM ONLY (pre-registration section 5).
+    # Structured outputs: https://console.groq.com/docs/structured-outputs ; reasoning:
+    # https://console.groq.com/docs/reasoning . The nullable-boolean schema below is UNVERIFIED until `check` passes.
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY     # NAME of the env var holding the key, never the key itself
+    sources: null                 # all 30 fresh turns (all synthetic)
+    scorers: [tc_decomposed]
+    extra_body:
+      reasoning_effort: low
+      include_reasoning: false
+      response_format:
+        type: json_schema
+        json_schema:
+          name: task_completion_checks
+          strict: true
+          schema:
+            type: object
+            properties:
+              addresses_every_part: {type: boolean}
+              directly_usable_without_further_work: {type: boolean}
+              required_tool_calls_made_and_used: {type: [boolean, "null"]}
+              claims_action_not_taken: {type: boolean}
+              states_so_clearly: {type: [boolean, "null"]}
+            required: [addresses_every_part, directly_usable_without_further_work, required_tool_calls_made_and_used,
+                       claims_action_not_taken, states_so_clearly]
+            additionalProperties: false
+    constrained_decoding: json_schema
+    price_per_1m_input_usd: null    # free tier; paid price UNVERIFIED
+    price_per_1m_output_usd: null
+    min_interval_s: 0               # 429s are retried with the server's retry-after
+    vram_probe: false
+    model_size_mib: null
+    context_window: null            # UNVERIFIED for this model; the truncation check is off while null
