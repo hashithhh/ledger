@@ -306,3 +306,12 @@ never hand-edit calls.jsonl. Times UTC.
 - calls.jsonl integrity (read-only): 177 rows, 0 unparseable, ends with newline, 0 duplicate keys, all ok
   (local tc_original 89, tc_decomposed 88), last row 2026-10-01T20:19:13Z.
 - Local arms resumed 20:24:59Z under the 1 GB watchdog (probe/.venv). Not re-frozen. Waiter re-armed every ≤105 min.
+- 20:46:43Z **local arms DONE**: tc_original 660/660 ok, tc_decomposed 660/660 ok, 0 http_error, 0 parse failures,
+  0 duplicate keys; resume segment 20:24:59–20:46:43Z at 54.5 calls/min (GPU back at P0/2,535 MHz after the restart).
+- 20:47:11Z Groq arm 1 started via a scratchpad pacing wrapper (2 s gap, 60 s token window < 7,600, ≤ 900 requests/UTC
+  day; frozen script untouched). Stops: 4× HTTP 400 `json_validate_failed` (model emitted a wrong key; owner rule:
+  count as parse failure, one identical-prompt retry per key), 1× HTTP 429 after 4 attempts at 21:34:09Z (limit type
+  UNVERIFIED: message truncated; a 1-token probe at ~21:35Z returned 200, 737 requests left). One resume at 21:35:46Z.
+- 21:3xZ **STOP (resume loop)**: Claude Code killed the background resume loop for low system memory; the runner it
+  had launched kept running (266/660 api ok at 21:35:50Z). Per the harness, the loop is not restarted unasked; when the
+  current segment ends at the next 400, the Groq arm stays incomplete until the owner asks to resume.
