@@ -5,7 +5,8 @@ Phoenix, Weave and Opik all let you add a trace to a dataset, LangSmith does it 
 and Langfuse, Promptfoo and Braintrust run CI jobs that fail on regressions. Ledger is a self-hostable
 service that makes that loop **trustworthy**: every turn is scored with a rationale and a confidence
 flag, low scores become candidate regression cases that a **human must approve with a written expected
-behaviour** (audited), and a CI gate blocks merges that reintroduce a promoted failure — while Ledger
+behaviour** (audited), and a CI gate blocks merges that reintroduce a promoted failure (shown locally on synthetic data, L5;
+never run in real CI) — while Ledger
 **publishes measurements of its own pipeline**, including the ones that fail. It is an engineering and
 measurement project, not a new product category.
 
@@ -21,7 +22,7 @@ docs.
 | Do it automatically by rule | LangSmith automation rules; Confident AI (vendor-claimed) | No |
 | Per-step / trajectory scoring | Langfuse, LangSmith, Phoenix, Braintrust, DeepEval, Promptfoo, MLflow | No |
 | CI job that fails on regression | Langfuse action, Promptfoo action, Braintrust (PR comment) | No |
-| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | Candidate — **UNVERIFIED**, and Ledger's own baseline failed its bar (L4 below) |
+| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | Candidate — **UNVERIFIED**, and Ledger's own baseline and embedding challenger failed their bar (L4, L4c below) |
 | Judge reliability published and used as a gate | Not found in the tools checked | Candidate — **UNVERIFIED**; Ledger's own L1 measurement fired its kill threshold for task completion on the local judge (below); L3 not run |
 
 ## What it does
@@ -57,8 +58,9 @@ export LEDGER_API_KEY=ldg_...
 **Content storage is off by default** (ADR-013, kept by the owner): a project created without
 `--store-content` keeps metadata only (tool names, error flags, durations, schemas). Then the LLM
 scorers do not run, case snapshots carry no question or answer, and a promoted case cannot be re-run by
-the gate (it is reported as unrunnable, exit 2). The test projects and the seeded-failure example agent
-opt in explicitly.
+the gate (it is reported as unrunnable, exit 2). ADR-013b (accepted, option B) adds a reviewer-supplied
+replay input at promotion for such projects; that code is written but its tests have not been run yet, so
+nothing here claims it works. The test projects and the seeded-failure example agent opt in explicitly.
 
 Send traces with the Python client (`pip install .` needs only `httpx`):
 
@@ -91,7 +93,8 @@ ledger diff 41 42                                # what changed between two gate
 ```
 
 In GitHub Actions: `uses: <owner>/ledger@<ref>` (see `action.yml` and `docs/examples/ledger-gate.yml`);
-failing cases are named in the check with the expected behaviour they broke.
+it is designed to name each failing case with the expected behaviour it broke. The Action is built and
+linted but has **never run on GitHub** (no remote yet; action versions UNVERIFIED).
 
 ## Measurements
 
@@ -101,22 +104,22 @@ design before any number existed and are never edited. Current status:
 
 | Row | What | Status |
 |---|---|---|
-| L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 is Proposed, not accepted |
-| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | pre-registered and frozen (`probe/v3/`); **not measured yet**: the run was stopped at 95 of 1,980 calls (low system memory) |
+| L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 accepted by the owner (2026-10-01): local judge as the groundedness default only, no measured task-completion default |
+| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | pre-registered and frozen (`probe/v3/`); **not measured yet** |
 | L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner (runner ships with a synthetic workload) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |
-| L4b | Content-aware signature, tuned on a train split, one test run | **measured: P 100%, R 100% on synthetic data, with a designer leak** (the features were chosen after reading how the seeded agent injects each fault); not evidence for real agents |
+| L4b | Content-aware signature, tuned on a train split, one test run | **measured: P 100%, R 100% on synthetic data, with a designer leak** (the features were chosen after reading how the seeded agent injects each fault); not evidence for real agents: dedup is unvalidated on real traces and folding stays off |
 | L4c | Embedding challenger (nomic-embed-text) | **measured: P 49.0%, R 100% — kill threshold fired**, no better than the structural baseline |
 | L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
 | L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
 | L6 | CI wall-clock | not run: owner, needs real CI |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s** on the compose defaults, hardware in the ledger |
-| L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job); a re-run on 2026-10-01 gave the same |
+| L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
 
 L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
 deterministic reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's
-quality; only L1 (and L1b) used real judges. The writeup: [`docs/writeup.md`](docs/writeup.md).
+quality; only L1 used real judges (L1b is not measured yet). The writeup: [`docs/writeup.md`](docs/writeup.md).
 
 ## What is not shown
 
@@ -131,7 +134,7 @@ quality; only L1 (and L1b) used real judges. The writeup: [`docs/writeup.md`](do
 - **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (CI wall-clock; CI has never run).
 - **No production traffic** anywhere in these numbers.
 - With content storage off (the default), a gate run that contains a promoted case can never pass
-  (ADR-013b, Proposed).
+  with the measured code. ADR-013b option B (accepted) addresses this; its code is written, not yet tested.
 
 ## Non-goals
 
@@ -153,7 +156,7 @@ quality; only L1 (and L1b) used real judges. The writeup: [`docs/writeup.md`](do
 | `src/ledger/cases.py`, `dedup.py`, `gate.py` | candidate cases, structural signatures, gate rules |
 | `src/ledger/client.py`, `cli.py`, `github.py`, `adapters/`, `workload.py` | client, CLI, Action output, adapters, workload runner |
 | `src/ledger/examples/seeded_agent.py` | deterministic agent with 5 switchable regressions (synthetic) |
-| `src/ledger/bench/` | L4, L5/L5b, L7 and load harnesses |
+| `src/ledger/bench/` | L4/L4b/L4c, L5/L5b/L5c, L7 and load harnesses |
 | `migrations/` | Alembic, raw SQL only |
 | `web/` | the review queue (React + TypeScript) |
 | `docs/adr/` | decisions; 009+ are provisional until measured |
