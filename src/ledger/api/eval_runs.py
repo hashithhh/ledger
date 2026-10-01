@@ -26,7 +26,7 @@ from ledger.queue import enqueue
 from ledger.schema import ToolCall, ToolSpec
 
 router = APIRouter()
-UNRUNNABLE = "no stored input to replay (metadata-only project, ADR-013)"
+UNRUNNABLE = "no stored input to replay (metadata-only project promoted without a replay input, ADR-013b)"
 SUMMARY_KEY = {"pass": "passed", "fail": "failed", "error": "error", "pending": "pending"}
 
 
@@ -115,8 +115,9 @@ def create_run(body: CreateRun, request: Request, ident: Identity = Depends(requ
         ).fetchone()[0]
         conn.execute(
             "INSERT INTO eval_run_cases (run_id, case_id, scorer, threshold, input, expected_behaviour) "
-            "SELECT %s, id, scorer, threshold, CASE WHEN (snapshot->>'content_stored')::boolean "
-            "THEN snapshot->>'input' END, expected_behaviour FROM cases "
+            # ADR-013b: the stored question, else the reviewer-supplied replay input (metadata-only cases)
+            "SELECT %s, id, scorer, threshold, COALESCE(snapshot->>'input', replay_input), "
+            "expected_behaviour FROM cases "
             "WHERE project_id = %s AND state = 'promoted'",
             (run_id, ident.project_id),
         )

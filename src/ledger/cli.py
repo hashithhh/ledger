@@ -2,7 +2,10 @@
 
     ledger pending [--json]                                   pending candidate cases
     ledger show CASE_ID                                       one case: snapshot, score, draft
-    ledger promote CASE_ID --expected TEXT --reason TEXT      promote (ADR-005: expected behaviour required)
+    ledger promote CASE_ID --expected TEXT --reason TEXT [--input TEXT]
+                                                              promote (ADR-005: expected behaviour required;
+                                                              --input: the question to replay, required for a
+                                                              case from a metadata-only project, ADR-013b)
     ledger discard CASE_ID --reason TEXT                      discard
     ledger run (--agent-url URL | --agent mod:fn) [--documents workload.json] [--k N] [--report f.json]
                                                               the CI gate: exit 0 pass, 1 regression, 2 error
@@ -39,6 +42,9 @@ def _parser() -> argparse.ArgumentParser:
     promote.add_argument("case_id", type=int)
     promote.add_argument("--expected", required=True, help="the expected behaviour (rubric) for this case")
     promote.add_argument("--reason", required=True)
+    promote.add_argument(
+        "--input", default=None, help="the question to replay (only for a case from a metadata-only project)"
+    )
     discard = sub.add_parser("discard", allow_abbrev=False)
     discard.add_argument("case_id", type=int)
     discard.add_argument("--reason", required=True)
@@ -85,6 +91,7 @@ def _print_case(c: dict) -> None:
         print(f"Answer: {snap.get('output')}")
     else:
         print("This project stores metadata only (ADR-013): no question, answer or context.")
+        print("To promote it, supply the question the gate should replay: ledger promote ID ... --input TEXT")
     print(f"Expected behaviour draft: {c['expected_behaviour_draft']}")
     if c.get("expected_behaviour"):
         print(f"Expected behaviour: {c['expected_behaviour']}")
@@ -251,6 +258,8 @@ def main(argv: list[str] | None = None) -> int:
                 return cmd_diff(client, args.run_a, args.run_b)
             elif args.cmd == "promote":
                 body = {"expected_behaviour": args.expected, "reason": args.reason}
+                if args.input is not None:
+                    body["input"] = args.input
                 c = client.request("POST", f"/v1/regressions/{args.case_id}/promote", json=body)
                 print(f"Case #{c['id']} promoted by {c['decided_by']}.")
             else:

@@ -15,8 +15,11 @@ function messageFor(status: number, detail: unknown): string {
   if (status === 401) return "The API key was rejected.";
   if (status === 404) return "Case not found (it may belong to another project).";
   if (status === 409) {
-    const state = (detail as { state?: string } | undefined)?.state ?? "unknown";
-    return `This case was already decided (${state}). Refresh the queue.`;
+    const d = detail as { error?: string; state?: string; message?: string } | undefined;
+    if (d?.error === "replay_input_required" || d?.error === "replay_input_not_allowed") {
+      return d.message ?? "This case needs a different replay input.";
+    }
+    return `This case was already decided (${d?.state ?? "unknown"}). Refresh the queue.`;
   }
   if (status === 422) return "Expected behaviour and reason must not be blank.";
   return `Request failed: HTTP ${status}.`;
@@ -51,10 +54,10 @@ export function makeApi(baseUrl: string, key: string, fetchImpl?: Fetch) {
   return {
     pending: () => call<{ items: CaseSummary[] }>("/v1/regressions/pending?limit=200"),
     get: (id: number) => call<CaseDetail>(`/v1/regressions/${id}`),
-    promote: (id: number, expected_behaviour: string, reason: string) =>
+    promote: (id: number, expected_behaviour: string, reason: string, input?: string) =>
       call<CaseDetail>(`/v1/regressions/${id}/promote`, {
         method: "POST",
-        body: JSON.stringify({ expected_behaviour, reason }),
+        body: JSON.stringify(input === undefined ? { expected_behaviour, reason } : { expected_behaviour, reason, input }),
       }),
     discard: (id: number, reason: string) =>
       call<CaseDetail>(`/v1/regressions/${id}/discard`, { method: "POST", body: JSON.stringify({ reason }) }),

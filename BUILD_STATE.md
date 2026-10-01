@@ -248,7 +248,7 @@ during a judge run poll every 5 min, < 1 GB -> stop the run cleanly + STOP note.
 | A3 | report + interpretation | TODO | |
 | A4 | L1b results row + identifier grep | TODO | |
 | A5 | ADR-006a Proposed | TODO | |
-| B1 | ADR-013b option B implementation + tests | TODO | |
+| B1 | ADR-013b option B implementation + tests | DOING | code + tests WRITTEN and ruff-clean, NOT RUN (free memory 296-451 MB < 3 GB): migration 0009, regressions.py (metadata-only requires input -> 409 replay_input_required; content-stored REJECTS input -> 409 replay_input_not_allowed; audit = sha256 + flag), eval_runs.py COALESCE(snapshot->>'input', replay_input), cli promote --input, web DecisionForm/api/types/App; tests/test_replay_input.py (new), web DecisionFormReplay.test.tsx (new); EDITED existing non-owner test tests/test_eval_runs.py (legacy unrunnable case now made via SQL) |
 | B2 | L5c pre-registration, run, measurement | TODO | |
 | B3 | README claims per L5c | TODO | |
 | C | bug hunt: new review tests for the five OWNER modules | TODO | |
