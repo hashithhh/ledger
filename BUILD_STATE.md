@@ -315,3 +315,15 @@ never hand-edit calls.jsonl. Times UTC.
 - 21:3xZ **STOP (resume loop)**: Claude Code killed the background resume loop for low system memory; the runner it
   had launched kept running (266/660 api ok at 21:35:50Z). Per the harness, the loop is not restarted unasked; when the
   current segment ends at the next 400, the Groq arm stays incomplete until the owner asks to resume.
+
+### Queued A–G (owner prompt "QUEUED INSTRUCTIONS", applied after the Groq arm ended) — status 21:5xZ
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| Groq arm 1 | 660 calls | **STOPPED / INCOMPLETE** | 267/660 ok; 6 http_error: 4× HTTP 400 json_validate_failed (3 para2, 1 canonical; each key's one retry → ok), 2× HTTP 429 after 4 attempts on l1b-return-label-4 (limit type UNVERIFIED); resume loop killed by Claude Code for low memory; not resumed unasked |
+| A | Groq tooling + proof | DONE | 6387967; probe/v3/tests/test_groq_pacer.py 9 pass, test_v3.py 29 pass; frozen script sha256 d5394f081e9a… unchanged; tools not in FROZEN.json |
+| B | L1b report + decision + row | DONE | 7df0116; frozen `report` refuses (incomplete run) → frozen script's own functions + independent recompute, identical: local ARM 1 PASS (σ_A 0.000, σ_B 0.041, gap 0.017), ARM 0 AMBER (0.014 / 0.148 / 0.183); §7 → "the decomposed scorer ships as the task_completion default on the local 4B, measured sigma published"; Groq comparator: no verdict; exploratory per-kind means + r 0.829 re-derived identical; identifier grep 0 hits (owner's own list unavailable: UNVERIFIED) |
+| C | ADR-006a | DONE (PROPOSED) | c718602 |
+| D | Honesty pass #2 | DONE | 60ced66 |
+| E | ConnectionResetError repro | DONE: VERIFIED (mechanism) | 6070a0f; 5/5 killed-client trials vs 0/5 control |
+| F | Phase 2 (Docker: pytest incl. B1 + C, eval_runs diff, owner_check, L5c, C findings) | **BLOCKED (memory)** | 21:53:12Z available 2,933 MB < 3 GB; top private: vmmem 115800 4,104 MB (no Docker running, WSL distros Stopped; which VM UNVERIFIED), MsMpEng 598, claude 724+340+187. Re-check before each Docker item |
+| G | Report | interim (this table); final report at H8 | |
