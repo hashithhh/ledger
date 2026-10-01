@@ -187,7 +187,7 @@ and api.groq.com; LOAD RULE: while ANY judge run is in progress, light work only
 |---|---|---|---|
 | H | paraphrase diagnostics script + exploratory ledger row | DONE | local TC para means 0.767/0.992/0.567, A-groups 30 / identical rationale 0 / identical score 30: same as owner's check; local σ on 7 synthetic: TC σ_B 0.352, GR 0.070 |
 | I1 | L1b pre-registration (probe/v3/PREREGISTRATION.md + ledger row) | DONE | prompts (arm0 byte-identical copies; arm1 4 layouts incl. inputs-first + all-caps), thresholds_v3.yaml, make_turns.py (seed l1b-turns-1), L1b row; committed before any v3 call |
-| I2 | probe/v3 file set + unit tests | TODO | |
+| I2 | probe/v3 file set + unit tests | DONE | ledger_judge_probe_v3.py (derived copy; original sha a64fd974 unchanged), config.yaml, data/turns.jsonl (30 l1b-* synthetic turns, disjoint from P0 by id and question text), tests 29 pass; P0 probe tests 111 pass; probe/ is ruff-excluded by repo config |
 | I3 | conditional freeze | TODO | |
 | I4 | runs (local arm 0+1, Groq arm 1) + report + ledger row + grep | TODO | |
 | I5 | ADR-006a Proposed | TODO | |
