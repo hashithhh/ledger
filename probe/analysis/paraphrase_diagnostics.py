@@ -2,13 +2,13 @@
 
     probe/.venv/Scripts/python.exe probe/analysis/paraphrase_diagnostics.py
 
-Reads probe/results/calls.jsonl and probe/data/turns.jsonl (read-only). Prints, per judge / scorer / turn subset
-(all, synthetic, owner-usage):
+Reads probe/results/calls.jsonl and probe/data/turns.jsonl (read-only). Prints, per judge / scorer /
+turn subset (all, synthetic, owner-usage):
 - the mean score per prompt variant (canonical = condition A; para1..para3 = condition B);
-- for condition-A groups (judge, turn, scorer; 10 runs each): how many groups have all-identical rationales and how
-  many have all-identical scores (counts only; the text is compared, never shown);
-- the local judge's mean per-turn sigma_A / pooled sigma_B restricted to the synthetic turns, computed with the
-  frozen probe's own functions.
+- for condition-A groups (judge, turn, scorer; 10 runs each): how many groups have all-identical
+  rationales and how many have all-identical scores (counts only; the text is compared, never shown);
+- the local judge's mean per-turn sigma_A / pooled sigma_B restricted to the synthetic turns, computed
+  with the frozen probe's own functions.
 It does not change any verdict: the pre-registered report (probe/results/report.md) is final.
 """
 
@@ -70,7 +70,9 @@ def main() -> int:
     local = [r for r in rows if r.get("judge") == "local" and r.get("status") in p.COMPLETED]
     out["local_sigma_on_synthetic_turns"] = {"turns": len(synth)}
     for scorer in p.SCORERS:
-        m = p.scorer_metrics([r for r in local if r["scorer"] == scorer], synth, loaded["labels"], scorer, loaded["th"])
+        m = p.scorer_metrics(
+            [r for r in local if r["scorer"] == scorer], synth, loaded["labels"], scorer, loaded["th"]
+        )
         out["local_sigma_on_synthetic_turns"][scorer] = {
             "sigma_A_mean": round(m["sigma_A"]["mean"], 3),
             "sigma_B_pooled_mean": round(m["sigma_B_pooled"]["mean"], 3),
