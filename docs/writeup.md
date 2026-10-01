@@ -60,7 +60,8 @@ With real judges, the pre-registered L1 rule fired for the local judge on task c
 not vary between repeats of the same prompt (σ_A 0.000); they moved with the prompt's layout (mean score
 0.567 to 0.992 across three paraphrases of the same rubric). Groundedness passed for both judges. The
 larger comparator was AMBER on task completion, on 7 synthetic turns. A redesigned task-completion scorer
-(yes/no checks, score computed by code) is pre-registered as L1b; its result is in the results ledger.
+(yes/no checks, score computed by code) is pre-registered and frozen as L1b; it has not been measured yet
+(its run was stopped at 95 of 1,980 calls when the machine ran low on memory).
 
 ### What L5 and L5b do not say
 
