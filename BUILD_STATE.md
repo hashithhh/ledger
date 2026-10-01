@@ -234,3 +234,22 @@ Free physical memory 1,419 MB (1,197 MB a minute later) of 15,677 MB. Largest pr
 (Hyper-V utility VM, consistent with Docker Desktop's WSL2 backend), vmmemWSL 1,565 MB, claude 799 + 487 MB,
 mysqld 586 MB, explorer 458 MB, MsMpEng 448 MB, dwm 438 MB. Ollama is idle (78 MB; model not loaded).
 Run NOT started; probe/v3 state unchanged (95/1,320 local calls, FROZEN df17324). No other process was stopped.
+
+## Overnight run 3 (2026-10-01, owner prompt "OVERNIGHT RUN 3 — Ledger")
+Start commit: 1f9a02f. Owner decisions 2026-10-01: ADR-006 ACCEPTED as drafted; ADR-013b = OPTION B (accepted).
+MEMORY RULE: report free memory + top consumers before any heavy step; < 3 GB free -> no Docker/pytest/judge run;
+during a judge run poll every 5 min, < 1 GB -> stop the run cleanly + STOP note. LOAD RULE as before.
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| D0 | Record owner decisions (status lines only: ADR-006, ADR-013b) | DONE | ADR-006: vault-copy status line + draft heading -> Accepted; ADR-013b status -> Accepted: option B; docs/adr/README.md ADR-006 status cells |
+| A1 | Resume L1b local run | **STOP** | 07:21:49Z free physical 451 MB of 15,677 (< 3 GB); top private: vmmem 4,104 MB, vmmemWSL 1,598, claude 787 + 472, mysqld 586, explorer 458, MsMpEng 429. Not started; will re-check memory before any heavy step |
+| A2 | Groq arm 1 | TODO | |
+| A3 | report + interpretation | TODO | |
+| A4 | L1b results row + identifier grep | TODO | |
+| A5 | ADR-006a Proposed | TODO | |
+| B1 | ADR-013b option B implementation + tests | TODO | |
+| B2 | L5c pre-registration, run, measurement | TODO | |
+| B3 | README claims per L5c | TODO | |
+| C | bug hunt: new review tests for the five OWNER modules | TODO | |
+| D | scripts/owner_check.py | TODO | |

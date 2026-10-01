@@ -1,6 +1,6 @@
 # Architecture decision records
 
-> Index copied verbatim from the vault on 2026-09-30. ADR-006 is **pending** (decided by P0) and is not written here.
+> Index copied verbatim from the vault on 2026-09-30. ADR-006 is **accepted** (owner decision 2026-10-01; see its file).
 > ADRs 009+ are written in this repo during the build and are marked **provisional** where they must be finalized after measurement.
 
 
@@ -11,7 +11,7 @@
 | 003 | Per-turn scoring, not just final-output | Accepted |
 | 004 | Thin service (Postgres + API + review queue), not a CLI | Accepted 2026-09-29 |
 | 005 | Promotion requires a human-supplied *expected behaviour* | Accepted 2026-09-29 |
-| 006 | Judge model choice | **Pending — decided by P0** |
+| 006 | Judge model choice | **Accepted (owner, 2026-10-01)** |
 | 007 | Postgres-backed queue, not Redis/Celery | Accepted 2026-09-29 |
 | 008 | Claim prior art; wedge = gated promotion + dedup + published judge reliability | Accepted 2026-09-29 |
 | 009 | Ingest idempotency (201 + replay header, 409 on conflict) and body/turn bounds | Provisional |
