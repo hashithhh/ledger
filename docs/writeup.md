@@ -90,8 +90,9 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 - Only L1 used real LLM judges (L1b is not measured yet). Their agreement numbers are against labels written by Claude,
   not a human; L3 (blind owner labels) is not run.
 - All data is synthetic or a scripted workload; nothing is production traffic.
-- Nexus attribution manifests carry no tool calls, so tool-call correctness cannot be measured on Nexus
-  traces without a change inside Nexus (not made).
+- Nexus attribution manifests carry no tool calls, so the adapter sends none and tool-call correctness is
+  not measured on Nexus traces. A read-only join to the web client's stored tool calls is possible for
+  UI-driven turns; it would cover only two fixed pipeline steps (`docs/notes/nexus-tool-call-gap.md`).
 - Modules that carry the design's interview-bearing logic (trace identity, schema, ingest, queue claim,
   scorer interface) are drafts written against acceptance tests, to be rewritten by the owner.
 
