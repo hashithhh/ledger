@@ -1,0 +1,129 @@
+{
+ "rows": 968,
+ "ok": 968,
+ "variant_means": {
+  "api/task_completion/all": {
+   "canonical": 0.979,
+   "para1": 0.786,
+   "para2": 1.0,
+   "para3": 0.839,
+   "max_paraphrase_gap": 0.214,
+   "turns": 7
+  },
+  "api/task_completion/synthetic": {
+   "canonical": 0.979,
+   "para1": 0.786,
+   "para2": 1.0,
+   "para3": 0.839,
+   "max_paraphrase_gap": 0.214,
+   "turns": 7
+  },
+  "api/groundedness/all": {
+   "canonical": 1.0,
+   "para1": 0.964,
+   "para2": 0.893,
+   "para3": 0.964,
+   "max_paraphrase_gap": 0.071,
+   "turns": 7
+  },
+  "api/groundedness/synthetic": {
+   "canonical": 1.0,
+   "para1": 0.964,
+   "para2": 0.893,
+   "para3": 0.964,
+   "max_paraphrase_gap": 0.071,
+   "turns": 7
+  },
+  "local/task_completion/all": {
+   "canonical": 0.833,
+   "para1": 0.767,
+   "para2": 0.992,
+   "para3": 0.567,
+   "max_paraphrase_gap": 0.425,
+   "turns": 15
+  },
+  "local/task_completion/synthetic": {
+   "canonical": 1.0,
+   "para1": 0.857,
+   "para2": 1.0,
+   "para3": 0.429,
+   "max_paraphrase_gap": 0.571,
+   "turns": 7
+  },
+  "local/task_completion/owner-usage": {
+   "canonical": 0.688,
+   "para1": 0.688,
+   "para2": 0.984,
+   "para3": 0.688,
+   "max_paraphrase_gap": 0.296,
+   "turns": 8
+  },
+  "local/groundedness/all": {
+   "canonical": 0.8,
+   "para1": 0.8,
+   "para2": 0.733,
+   "para3": 0.8,
+   "max_paraphrase_gap": 0.067,
+   "turns": 15
+  },
+  "local/groundedness/synthetic": {
+   "canonical": 1.0,
+   "para1": 1.0,
+   "para2": 0.857,
+   "para3": 1.0,
+   "max_paraphrase_gap": 0.143,
+   "turns": 7
+  },
+  "local/groundedness/owner-usage": {
+   "canonical": 0.625,
+   "para1": 0.625,
+   "para2": 0.625,
+   "para3": 0.625,
+   "max_paraphrase_gap": 0.0,
+   "turns": 8
+  }
+ },
+ "condition_A_groups": {
+  "api/task_completion": {
+   "groups": 7,
+   "identical_rationale": 0,
+   "identical_score": 6
+  },
+  "api/groundedness": {
+   "groups": 7,
+   "identical_rationale": 0,
+   "identical_score": 7
+  },
+  "api/all": {
+   "groups": 14,
+   "identical_rationale": 0,
+   "identical_score": 13
+  },
+  "local/task_completion": {
+   "groups": 15,
+   "identical_rationale": 0,
+   "identical_score": 15
+  },
+  "local/groundedness": {
+   "groups": 15,
+   "identical_rationale": 0,
+   "identical_score": 15
+  },
+  "local/all": {
+   "groups": 30,
+   "identical_rationale": 0,
+   "identical_score": 30
+  }
+ },
+ "local_sigma_on_synthetic_turns": {
+  "turns": 7,
+  "task_completion": {
+   "sigma_A_mean": 0.0,
+   "sigma_B_pooled_mean": 0.352
+  },
+  "groundedness": {
+   "sigma_A_mean": 0.0,
+   "sigma_B_pooled_mean": 0.07
+  }
+ }
+}
