@@ -17,7 +17,8 @@ A self-hostable service (FastAPI, Postgres, one Docker image, `docker compose up
 - makes a human promote each case with a written expected behaviour and a reason, in a small React
   review queue or the CLI, and records every decision in an append-only audit log;
 - re-runs the promoted suite against the agent in CI (`ledger run`, a GitHub composite Action) under a
-  flake policy and exits 0 (pass), 1 (regression) or 2 (judge/infra failure).
+  flake policy and exits 0 (pass), 1 (regression) or 2 (judge/infra failure). The Action is linted but has
+  never run on GitHub (no remote).
 
 Around it: a Python client with a non-blocking `@trace` decorator, an OTel GenAI adapter (semconv pinned
 and marked where unverified), a read-only Nexus adapter, a scripted-workload runner, a deterministic
@@ -28,9 +29,9 @@ project opts in (the default stores metadata only).
 
 | Row | Result | Verdict | Conditions that limit what it says |
 |---|---|---|---|
-| **L7** worker crash | **0 lost / 0 double-scored** over 100 trials, 2000 turns; 98 kills landed mid-job, 98 jobs reclaimed | PASS (target 0 / 0) | fake judge; Windows TerminateProcess as the kill; visibility timeout 2 s |
+| **L7** worker crash | **0 lost / 0 double-scored** over 100 trials, 2000 turns; 98 kills landed mid-job, 98 jobs reclaimed | PASS (target 0 / 0) | fake judge; Windows TerminateProcess as the kill; visibility timeout 2 s; a re-run on 2026-10-01 gave the same |
 | **L4** dedup | structural signature: **precision 49.3%, recall 100%** over 204 cases / 20706 pairs; per scorer 100% except task completion 32.7% | **FAIL — kill threshold (P < 70%) fired** | synthetic workload, one-tool agent, labels from injected ground truth, deterministic reference judge |
-| **L4b** content-aware signature | **precision 100%, recall 100%** on a held-out test split (156 cases), one run | PASS (target P ≥ 90%) | synthetic; **designer leak**: the features were chosen after reading how the seeded agent injects each fault |
+| **L4b** content-aware signature | **precision 100%, recall 100%** on a held-out test split (156 cases), one run | PASS (target P ≥ 90%) | synthetic; **designer leak**: the features were chosen after reading how the seeded agent injects each fault; dedup unvalidated on real traces, folding stays OFF |
 | **L4c** embedding challenger | nomic-embed-text, τ 0.64: **precision 49.0%, recall 100%** | **FAIL — kill threshold fired** | same synthetic test split; τ chosen on train by F1; no better than the structural baseline |
 | **L5** injected regressions | **5/5 kinds caught**; the unchanged agent passed 204/204 | PASS (target 5/5) | suite built from the same five kinds; deterministic agent and reference judge; simulated reviewer |
 | **L5b** false blocks | **0/20 (0%)** | PASS (target ≤ 5%) | deterministic agent and judge make 0% certain; the flake policy was never exercised |
@@ -60,8 +61,7 @@ With real judges, the pre-registered L1 rule fired for the local judge on task c
 not vary between repeats of the same prompt (σ_A 0.000); they moved with the prompt's layout (mean score
 0.567 to 0.992 across three paraphrases of the same rubric). Groundedness passed for both judges. The
 larger comparator was AMBER on task completion, on 7 synthetic turns. A redesigned task-completion scorer
-(yes/no checks, score computed by code) is pre-registered and frozen as L1b; it has not been measured yet
-(its run was stopped at 95 of 1,980 calls when the machine ran low on memory).
+(yes/no checks, score computed by code) is pre-registered and frozen as L1b; it has not been measured yet.
 
 ### What L5 and L5b do not say
 
@@ -87,7 +87,7 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 
 ## Limits that stay true
 
-- Only L1 (and L1b) used real LLM judges. Their agreement numbers are against labels written by Claude,
+- Only L1 used real LLM judges (L1b is not measured yet). Their agreement numbers are against labels written by Claude,
   not a human; L3 (blind owner labels) is not run.
 - All data is synthetic or a scripted workload; nothing is production traffic.
 - Nexus attribution manifests carry no tool calls, so tool-call correctness cannot be measured on Nexus
