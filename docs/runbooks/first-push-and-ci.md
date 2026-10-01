@@ -9,10 +9,10 @@ run on GitHub. Nothing below has been executed.
 2. Nothing sensitive is tracked:
    ```bash
    git ls-files | grep -Ei '(^|/)\.env$|secret|\.pem$|\.key$'          # expect no output
-   git ls-files probe/results probe/archive_v1                          # expect only report.md/json, FROZEN files, README
+   git ls-files probe/results probe/v3/results probe/archive_v1         # expect only report.md/json, FROZEN files, README
    ```
-   `probe/results/calls.jsonl`, `probe/results/check.jsonl` and `probe/archive_v1/results/` are
-   gitignored and must stay untracked.
+   `probe/results/calls.jsonl`, `probe/results/check.jsonl`, `probe/v3/results/calls.jsonl`,
+   `probe/v3/results/check.jsonl` and `probe/archive_v1/results/` are gitignored and must stay untracked.
 3. **History scan for the identifiers scrubbed from P0 data.** History was rewritten on 2026-09-30;
    re-check every object before it leaves the machine (the pattern list lives with you, not in the
    repo):
@@ -36,13 +36,25 @@ git tag v0 && git push origin v0     # the example workflow references <owner>/l
 
 | Job | Must show | Local reference |
 |---|---|---|
-| `lint-and-test` | Postgres service healthy; `ruff check` + `ruff format --check` clean; `check-jsonschema` and `actionlint` clean; `pytest -m "not slow"` passes | the pass/fail/skip counts in `BUILD_STATE.md` (overnight chunk E) |
-| `web` | `npm ci`, lint, Vitest, `vite build` all pass | web test counts in `BUILD_STATE.md` |
+| `lint-and-test` | Postgres service healthy; `ruff check` + `ruff format --check` clean; `check-jsonschema` and `actionlint` clean; `pytest -m "not slow"` passes | **no valid local reference yet**: chunk E's 413 passed was the FULL suite including the 3 `slow` tests (CI excludes them), and tests added after E (B1 `tests/test_replay_input.py`, the five `tests/test_review_*.py`) have not been run. Take the reference from the next local `pytest -m "not slow"` run |
+| `web` | `npm ci`, lint (= `tsc --noEmit`), Vitest, `vite build` all pass | chunk E: 18/18 Vitest in 5 files, before B1 added `DecisionFormReplay.test.tsx` (not run yet) |
 | `image-and-compose-smoke` | `scripts/compose_smoke.sh` passes: healthz 200 → 503 (db stopped) → 200, worker survives the db restart | passed locally on Docker Desktop 29.8.1 |
 
-If a count differs from the local one, write both down; do not edit the tests to match.
+If a count differs from the local one, write both down; do not edit the tests to match. CI's Postgres is a
+plain `postgres:16-alpine` service on 5432; the local test DB (`ledger-test-pg`, 127.0.0.1:55432) runs with
+fsync off on tmpfs, so CI timings are not comparable with local ones.
 
-**UNVERIFIED action versions** (written from memory during the unattended build; confirm each on its
+**Local dry run (2026-10-02, no Docker, nothing pushed):** all three YAML files parse;
+`check-jsonschema` (vendor.github-actions on `action.yml`, vendor.github-workflows on `ci.yml` and
+`docs/examples/ledger-gate.yml`) and `actionlint` are clean; `uv lock --check --offline` is consistent;
+`ruff check` and `ruff format --check src tests migrations` are clean; every referenced path exists
+(`uv.lock`, `web/package-lock.json`, `scripts/compose_smoke.sh`, `action.yml`); `--extra server`,
+`--group dev` and the `slow` marker exist in `pyproject.toml`; web scripts `lint`/`test`/`build` exist;
+Python 3.13 and Node 22 match the local versions (3.13.5, 22.16.0). NOT run locally in this dry run: the
+pytest, web and compose-smoke jobs. The jobs have no matrix.
+
+**UNVERIFIED action versions** (written from memory during the unattended build; still not checked
+against an authoritative source as of 2026-10-02, because no network lookup was made; confirm each on its
 releases page and consider pinning to a commit SHA):
 
 | File | Reference |
