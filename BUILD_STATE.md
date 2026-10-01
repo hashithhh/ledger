@@ -327,3 +327,80 @@ never hand-edit calls.jsonl. Times UTC.
 | E | ConnectionResetError repro | DONE: VERIFIED (mechanism) | 6070a0f; 5/5 killed-client trials vs 0/5 control |
 | F | Phase 2 (Docker: pytest incl. B1 + C, eval_runs diff, owner_check, L5c, C findings) | **BLOCKED (memory)** | 21:53:12Z available 2,933 MB < 3 GB; top private: vmmem 115800 4,104 MB (no Docker running, WSL distros Stopped; which VM UNVERIFIED), MsMpEng 598, claude 724+340+187. Re-check before each Docker item |
 | G | Report | interim (this table); final report at H8 | |
+
+## FINAL REPORT — overnight plan + NIGHT PLAN II (2026-10-02, ~22:05Z)
+
+### Chunk table
+| Chunk | Status | Evidence |
+|---|---|---|
+| E honesty pass #1 | DONE | 25564b7 |
+| F Nexus tool-call gap note | DONE | 0688608 + 1287ebd |
+| G CI dry run (lint steps) + runbook fix | DONE (lint run; pytest/web/compose CI jobs not run in G) | 8ca9e92 |
+| H ADR review checklist | DONE | 7ce3231 |
+| Phase 1: local arms 0 + 1 | **DONE** | 1,320/1,320 ok, 0 http_error, 0 parse failures, 0 duplicate keys |
+| Phase 1: Groq arm 1 | **STOPPED / INCOMPLETE** | 267/660 ok; 4× HTTP 400 json_validate_failed (each retried once → ok), 2× HTTP 429 (limit type UNVERIFIED); resume loop killed by Claude Code (low memory); not resumed unasked |
+| A Groq tooling + proof | DONE | 6387967; 9 proof tests pass; v3 tests 29 pass |
+| B L1b decision + ledger row | DONE | 7df0116 |
+| C ADR-006a | DONE (PROPOSED) | c718602 |
+| D honesty pass #2 | DONE | 60ced66 |
+| E (queued) ConnectionResetError repro | DONE: VERIFIED (mechanism) | 6070a0f + ledger row (this commit) |
+| F Phase 2: pytest incl. B1 + C, test_eval_runs diff, owner_check, L5c, C findings file, quit Docker | **BLOCKED (memory)** | available 2,933 MB (21:53Z), 2,746 (21:56Z), 1,980 (22:02Z) < 3 GB; Docker never started |
+| B1 replay input | WRITTEN-NOT-RUN (Python/API); **web part RUN: pass** | d8a3aee; Vitest 21/21 incl. DecisionFormReplay (H4) |
+| B2 / L5c | WRITTEN-NOT-RUN | 617ff84 (prediction 1/5, 0/20) |
+| B3 README per L5c | BLOCKED | L5c not run |
+| C review tests (5 files) | WRITTEN-NOT-RUN; **no findings exist** | 6a97987 |
+| D owner_check.py | WRITTEN-NOT-RUN end to end | d516dae |
+| H1 publish-readiness scan | DONE | 50d9e2b |
+| H2 compose smoke for real | **BLOCKED (memory; Docker)** | — |
+| H3 non-owner coverage hardening | **BLOCKED (memory; Docker/pytest)** | — |
+| H4 web tests | DONE (run, passing) | tsc --noEmit clean; Vitest 6 files / 21 tests pass (41 s) |
+| H5 ADR-vs-code drift | DONE | 93208c3 (1 drift: ADR-019 exit-2 text predates ADR-013b) |
+| H6 owner contract sheets | DONE | cb59999 |
+| H7 L3/L2 dry runs | DONE (no labels; compose dry run not executed) | e954950 |
+| H8 final full-suite re-run | **BLOCKED (memory)** | — |
+
+### Bugs fixed in non-owner modules
+None (H3 blocked; no code change tonight).
+
+### FINDINGS for owner modules
+None yet: the C review tests have not been run (Phase 2 blocked). ADR-vs-code drift (H5) is in non-owner text.
+
+### Changed outside the plan / judgement calls to overrule
+1. The Groq arm ran through a pacing wrapper (`probe/v3/tools/run_groq.py`), not the bare frozen runner; segments
+   1–4 ran without its double-400 plan filter (it skipped 0 keys whenever present).
+2. HTTP 400 handling before the owner's correction: one resume per failing key, stop on a second (none occurred).
+3. After the first HTTP 429 I sent one 1-token diagnostic request (outside calls.jsonl) and resumed once; the
+   second 429 ended the arm.
+4. The frozen `report` refuses an incomplete run, so B used the frozen script's own metric functions plus an
+   independent recompute; no `probe/v3/results/report.md` was written.
+5. ADR-006a follows the §7 PASS branch wording ("ships as the default"), not "provisional"; the owner may restrict it.
+6. Identifier grep used generic patterns + visible owner identifiers; the owner's own scrub list is not in the repo.
+7. Ledger row added for the repro (resolves the L7 re-run's UNVERIFIED source).
+
+### VAULT SYNC (verified numbers and statuses only)
+- L1b (P0 v3, frozen 2026-10-01T06:48:02Z, df17324): local qwen3-4b ARM 1 decomposed **PASS** σ_A 0.000 / σ_B 0.041 /
+  gap 0.017, 0/660 parse failures; ARM 0 original **AMBER** σ_A 0.014 / σ_B 0.148 / gap 0.183, 0/660. §7: "the decomposed
+  scorer ships as the task_completion default on the local 4B, measured sigma published." Groq ARM 1: incomplete
+  267/660, no verdict; HTTP 400 schema rejections 4/267 first attempt, 0 after retry. Caveats: 30 synthetic templated
+  turns, no labels, σ = noise not correctness, PASS weak evidence (§9). Exploratory: per-kind ARM 1 means none 0.95,
+  retrieval_degrade 0.00, prompt_change 0.27, hallucination 1.00 (n 1), tool_schema_break 0.99, path_loop 1.00; r 0.829.
+- ADR-006a: PROPOSED (owner decides). ADR-006, ADR-013b: Accepted (unchanged).
+- L7 re-run stderr traceback: VERIFIED as the fake judge server's reset on a killed client (5/5 vs 0/5).
+- Web: tsc clean; Vitest 21/21.
+- Publish scan: 0 secrets in tree or history; author email in all 103 commits; .gitignore gaps listed.
+- NOT run tonight: pytest (any), B1 API tests, C review tests, owner_check, L5c, compose smoke, coverage.
+
+### Still owner-only
+Five OWNER-REWRITE modules · L3 blind labels · L2 Nexus run · L6 / first push · Nexus wiring.
+
+### WHAT ONLY THE OWNER CAN DO NEXT (priority order)
+1. **Rotate the Groq API key now.**
+2. Free memory (vmmem 4,104 MB private with no Docker running) and re-issue Phase 2: pytest incl. B1 + C,
+   owner_check, L5c, compose smoke, coverage.
+3. Decide ADR-006a (accept as written, accept as provisional-until-L3, or reject).
+4. Decide whether to finish the Groq comparator (393 calls left; a 429 limit of unknown type stopped it).
+5. Rewrite the five OWNER modules against docs/review/owner-rewrite-contract-sheets.md, then run owner_check.
+6. L3: label ≥ 50 unseen real turns with `python -m ledger.labelling`.
+7. L2 per docs/runbooks/L2-nexus-run.md (decide on the tool-call gap note first).
+8. Before the first push: author email decision, .gitignore additions, pyproject description overclaim, step 0.3
+   identifier scan; then L6.
