@@ -280,3 +280,6 @@ poller stopped. Owner action: quit Docker Desktop, run `wsl --shutdown`, then re
 | C review tests (5 new files) | WRITTEN-NOT-RUN | 6a97987; ruff clean, parse only |
 | D owner_check.py | WRITTEN-NOT-RUN end to end | d516dae; static checks only (pins parsed for 11 files, usage exit 2) |
 | ConnectionResetError repro | NOT RUN | needs a run window with no judge running and Docker-backed L7 harness only if needed |
+
+### 2026-10-01 07:56Z — resume re-check: STOPPED again
+FreePhysicalMemory 168 MB, Available 192 MB. Docker Desktop (PIDs 182332, 184336, 184796, 185172), com.docker.backend/build, vmmem (23716, 4,104 MB) and vmmemWSL (185776, 1,601 MB) are STILL running, same PIDs as at 07:50Z. Nothing started.
