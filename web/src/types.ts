@@ -13,6 +13,8 @@ export interface CaseSummary {
   created_at: string;
   expected_behaviour?: string | null;
   decided_by?: string | null;
+  /** ADR-013b: a reviewer supplied the question to replay (metadata-only case). The text is not returned. */
+  has_replay_input?: boolean;
 }
 
 export interface ToolCall {

@@ -156,16 +156,25 @@ def test_an_empty_suite_passes_immediately(db_url):
     assert run["cases"] == [] and run["state"] == "passed"
 
 
-def test_a_case_without_stored_input_is_unrunnable_and_errors_the_run(db_url):
-    """ADR-013 x vault 4.1: a metadata-only case has no question to replay -> error, never a pass."""
+def test_a_case_without_any_input_is_unrunnable_and_errors_the_run(db_url):
+    """ADR-013 x vault 4.1, updated for ADR-013b (option B, 2026-10-01): promoting a metadata-only case now
+    REQUIRES a replay input (409 otherwise; see tests/test_replay_input.py). A promoted case that still has no
+    input at all (promoted before migration 0009) has no question to replay -> error, never a pass."""
     _, key = make_project(db_url, "meta", store_content=False, label="ci")
     h = {"Authorization": f"Bearer {key}"}
     with make_client(db_url, **SETTINGS) as client:
         client.post("/v1/traces", json={"trace_id": "p", "turns": [_turn(0, 4)]}, headers=h)
         _drain(db_url)
         (case,) = client.get("/v1/regressions/pending", headers=h).json()["items"]
-        client.post(f"/v1/regressions/{case['id']}/promote", headers=h,
-                    json={"expected_behaviour": "FAKE", "reason": "FAKE"})  # fmt: skip
+        r = client.post(f"/v1/regressions/{case['id']}/promote", headers=h,
+                        json={"expected_behaviour": "FAKE", "reason": "FAKE"})  # fmt: skip
+        assert r.status_code == 409 and r.json()["detail"]["error"] == "replay_input_required"
+        with psycopg.connect(db_url) as conn:  # a legacy promotion, as made before migration 0009
+            conn.execute(
+                "UPDATE cases SET state = 'promoted', expected_behaviour = 'FAKE', decided_by = 'ci', "
+                "decided_at = now(), decision_reason = 'FAKE: legacy' WHERE id = %s",
+                (case["id"],),
+            )
         run = client.post("/v1/eval-runs", json={"k": 1}, headers=h).json()
         assert run["cases"][0]["runnable"] is False and run["cases"][0]["input"] is None
         got = client.get(f"/v1/eval-runs/{run['id']}", headers=h).json()

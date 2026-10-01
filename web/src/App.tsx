@@ -114,7 +114,10 @@ export function App() {
               key={selected.id}
               draft={selected.expected_behaviour_draft}
               busy={busy}
-              onPromote={(expected, reason) => decide(() => api.promote(selected.id, expected, reason), "promoted")}
+              needsReplayInput={!selected.snapshot.content_stored}
+              onPromote={(expected, reason, replayInput) =>
+                decide(() => api.promote(selected.id, expected, reason, replayInput), "promoted")
+              }
               onDiscard={(reason) => decide(() => api.discard(selected.id, reason), "discarded")}
             />
           </div>
