@@ -252,4 +252,13 @@ during a judge run poll every 5 min, < 1 GB -> stop the run cleanly + STOP note.
 | B2 | L5c pre-registration, run, measurement | DOING | pre-registration + harness committed (prediction 1/5: only path_loop visible in metadata; 0/20 false blocks); run blocked by memory |
 | B3 | README claims per L5c | TODO | |
 | C | bug hunt: new review tests for the five OWNER modules | DOING | 5 NEW files written (tests/test_review_{identity,schema,ingest,queue,scorer_base}.py), ruff-clean, NOT RUN (memory < 3 GB); hypothesis not installed -> seeded random loop (seed 20261001); no existing test file edited |
-| D | scripts/owner_check.py | TODO | |
+| D | scripts/owner_check.py | DONE | static checks only (pins parsed for all 11 test files; usage exit 2); not run end-to-end yet (pytest blocked by memory). Usage lines in section D below |
+
+### D. Owner loop: scripts/owner_check.py (one line per module)
+Set `LEDGER_TEST_DATABASE_URL=postgresql://ledger:ledger-test@127.0.0.1:55432/ledger_test` (`docker start ledger-test-pg`) first.
+- identity: `.venv/Scripts/python.exe scripts/owner_check.py identity` (tests/test_identity.py + tests/test_review_identity.py)
+- schema: `.venv/Scripts/python.exe scripts/owner_check.py schema` (tests/test_trace_schema.py + tests/test_review_schema.py)
+- ingest: `.venv/Scripts/python.exe scripts/owner_check.py ingest` (tests/test_ingest.py + tests/test_review_ingest.py)
+- queue: `.venv/Scripts/python.exe scripts/owner_check.py queue` (tests/test_queue.py + tests/test_queue_hardening.py + tests/test_review_queue.py)
+- scorer_base: `.venv/Scripts/python.exe scripts/owner_check.py scorer_base` (tests/test_scorer_interface.py + tests/test_review_scorer_base.py)
+- everything: `.venv/Scripts/python.exe scripts/owner_check.py all`; exit code 0 only if every selected test passed.
