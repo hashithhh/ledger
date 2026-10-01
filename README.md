@@ -105,7 +105,7 @@ design before any number existed and are never edited. Current status:
 | Row | What | Status |
 |---|---|---|
 | L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 accepted by the owner (2026-10-01): local judge as the groundedness default only, no measured task-completion default |
-| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | pre-registered and frozen (`probe/v3/`); **not measured yet** |
+| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) is Proposed, not accepted, and not built in the service |
 | L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner (runner ships with a synthetic workload) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |
@@ -119,12 +119,13 @@ design before any number existed and are never edited. Current status:
 
 L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
 deterministic reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's
-quality; only L1 used real judges (L1b is not measured yet). The writeup: [`docs/writeup.md`](docs/writeup.md).
+quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs/writeup.md).
 
 ## What is not shown
 
-- **No measured default judge for task completion.** The local judge fired L1's kill threshold on task
-  completion; the larger comparator was AMBER, not PASS, and saw only 7 synthetic turns.
+- **No shipped default judge for task completion.** The local judge fired L1's kill threshold with the original
+  prompts; a decomposed scorer passed L1b's noise target on 30 synthetic turns (weak evidence, no labels) and is
+  only proposed (ADR-006a), not built. Whether any task-completion score is *correct* is unmeasured (L3).
 - **No human agreement.** The P0 labels were written by Claude (owner override); L3 (blind owner labels)
   is not run.
 - **No dedup validation on real traces.** L4 and L4c failed on synthetic data; L4b passed only on
