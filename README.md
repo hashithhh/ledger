@@ -102,7 +102,7 @@ design before any number existed and are never edited. Current status:
 | Row | What | Status |
 |---|---|---|
 | L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 is Proposed, not accepted |
-| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | pre-registered (`probe/v3/PREREGISTRATION.md`); result recorded in the results ledger |
+| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | pre-registered and frozen (`probe/v3/`); **not measured yet**: the run was stopped at 95 of 1,980 calls (low system memory) |
 | L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner (runner ships with a synthetic workload) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |

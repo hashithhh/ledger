@@ -189,7 +189,42 @@ and api.groq.com; LOAD RULE: while ANY judge run is in progress, light work only
 | I1 | L1b pre-registration (probe/v3/PREREGISTRATION.md + ledger row) | DONE | prompts (arm0 byte-identical copies; arm1 4 layouts incl. inputs-first + all-caps), thresholds_v3.yaml, make_turns.py (seed l1b-turns-1), L1b row; committed before any v3 call |
 | I2 | probe/v3 file set + unit tests | DONE | ledger_judge_probe_v3.py (derived copy; original sha a64fd974 unchanged), config.yaml, data/turns.jsonl (30 l1b-* synthetic turns, disjoint from P0 by id and question text), tests 29 pass; P0 probe tests 111 pass; probe/ is ruff-excluded by repo config |
 | I3 | conditional freeze | DONE | all 5 conditions held; frozen 2026-10-01T06:48:02Z, commit df17324 (FROZEN.json; config/turns/prompts committed earlier); Groq json_schema (nullable booleans) HONORED; pre-check 12/12 stop |
-| I4 | runs (local arm 0+1, Groq arm 1) + report + ledger row + grep | DOING | local run started (scratchpad/run_v3.py) |
-| I5 | ADR-006a Proposed | TODO | |
+| I4 | runs (local arm 0+1, Groq arm 1) + report + ledger row + grep | **STOPPED** | STOP: Claude Code killed the local run (system critically low on memory: 475 MB free of 15.7 GB at 06:51Z) with 95/1,320 local calls recorded (all ok); instructed not to restart it unasked. Resumable: nothing lost, FROZEN unchanged. Groq arm not started; no report; no ledger row |
+| I5 | ADR-006a Proposed | **STOPPED** | depends on the L1b result (I4); not drafted |
 | J | README + writeup honesty pass | DONE | README: L1 measured (local FIRE TC, Groq AMBER TC, GR PASS both, labels by Claude), L4b (synthetic, designer leak), L4c FAIL, L7 re-run, "What is not shown" section; writeup: same + L1 section, limits corrected. Corrected claim + prior art still first. L1b result to be added after I4 |
-| L | ConnectionResetError source | TODO | |
+| L | ConnectionResetError source | **STOPPED** | heavy work not started under memory pressure; light evidence gathered: the re-run's workers log is empty (0 bytes), so the traceback came from the harness process; hypothesis + ready repro script (scratchpad/repro_reset.py) in the final report; cause UNVERIFIED |
+
+## FINAL REPORT — overnight run 2 (2026-10-01)
+
+### Chunk status
+H DONE · I1 DONE · I2 DONE · I3 DONE · **I4 STOPPED** (local run killed by Claude Code for low system memory at 95/1,320 calls; not restarted, as instructed by the harness) · **I5 STOPPED** (needs I4) · J DONE · **L STOPPED** (heavy; not started under memory pressure; light evidence only).
+
+### Numbers measured (conditions in docs/results-ledger.md where a row exists)
+- H (exploratory, verdict unchanged; ledger row): local task_completion mean per variant canonical 0.833, para1 0.767, para2 0.992, para3 0.567 (gap 0.425); 7 synthetic turns 1.000 / 0.857 / 1.000 / 0.429 (gap 0.571); 8 owner-usage 0.688 / 0.688 / 0.984 / 0.688 (gap 0.296); Groq TC 0.979 / 0.786 / 1.000 / 0.839 (gap 0.214); groundedness gaps local 0.067, Groq 0.071. Condition-A groups: local 30, identical rationale 0, identical score 30; Groq 14 / 0 / 13. Local σ on the 7 synthetic turns: TC σ_A 0.000, σ_B 0.352; GR 0.000 / 0.070. Matches the owner's check exactly.
+- I2: 30 fresh turns (seed l1b-turns-1), all synthetic, ids l1b-*, 0 id overlap and 0 question-text overlap with the 15 P0 turns; behaviour mix (recomputed, not stored): retrieval_degrade 8, tool_schema_break 8, none 6, path_loop 4, prompt_change 3, hallucination 1. v3 unit tests 29 pass; P0 probe tests 111 pass (original script sha a64fd974 unchanged).
+- I3 check (2026-10-01 ~06:4xZ): local 200/stop, cold load 68.6 s, JSON mode honoured (JSON only), GPU +3,784 MiB; Groq 200/stop 0.73 s, json_schema with nullable booleans HONORED, headers 8,000 tokens/min, 1,000 requests, 999 remaining after the first call. Pre-check on the longest fresh turn (l1b-points-rate-4, 3,323 chars): 12/12 finish stop; local prompts 677–818 tokens, completions 47–87; Groq prompts 945–1,007, completions 158–219 (101–158 reasoning). Frozen 2026-10-01T06:48:02Z (df17324).
+- I4: 95/1,320 local calls recorded (51 tc_original, 44 tc_decomposed), all status ok, 06:48:33Z–06:51:25Z. **No σ or verdict is computed or claimed from a partial run.**
+- L: the L7 re-run's workers log (ledger_l7_4615bb55e5-workers.log) is 0 bytes.
+
+### Judgement calls to overrule
+1. With the specified five fields, "off-topic" (0.0) vs "misses a part / vague" (0.5) is decided by code as: 0.0 iff not addresses_every_part AND not directly_usable (or claims_action_not_taken); states_so_clearly = true gives 1.0 even if other checks are false; states_so_clearly = false falls through.
+2. Arm 1 elicits no rationale or low_confidence (recorded as false, not used); the score's rationale is generated from the checks.
+3. The layout gap uses para1..para3 only (not the canonical mean, which is reported); a missing gap blocks PASS.
+4. One verdict per (judge, arm); no judge-level combination across arms.
+5. You pre-registered only the FIRE consequence; the AMBER ("provisional default until L3") and PASS branches, and "INVALID treated as FIRE", are mine.
+6. Turn behaviours are assigned by hash, so the mix is uneven (one hallucination turn); the behaviour is not stored in the turns file.
+7. Groq: nullable booleans as JSON-schema type arrays (accepted by `check`); the 900/day cap is enforced in my wrapper by counting attempts per UTC day.
+8. probe/ is excluded from ruff by the repo config; v3 follows the original script's style (long lines) rather than the repo's lint.
+9. README/writeup: L1b is stated as "not measured yet"; no Docker or other process was stopped to free memory.
+
+### Unverified
+Groq's request window (999 remaining despite ~316 calls on 2026-09-30); Groq data terms and paid price; how much of tonight's memory pressure came from Docker Desktop (WSL2), Ollama, or other processes; the ConnectionResetError source (hypothesis below).
+
+**L hypothesis (UNVERIFIED):** in the L7 harness the fake judge is a `ThreadingHTTPServer` in the harness process; when a worker is killed (TerminateProcess) while the server is in its 50–150 ms reply delay, the server's `wfile.write` hits a reset socket and `socketserver.handle_error` prints the "----" / ConnectionResetError traceback to the harness's stderr. Supporting evidence: the workers' log is empty, and the traceback was followed by a dashed line (socketserver's format). Harmless to the measurement if true (the job is reclaimed; 0 lost / 0 double-scored). Repro ready: `.venv/Scripts/python.exe <scratchpad>/repro_reset.py` (5 control + 5 killed-client trials, counts tracebacks only; owner modules untouched). Not run.
+
+### What you must do next, in order
+1. Free memory (475 MB was free at 06:51Z): e.g. quit Docker Desktop if not needed (it was started for run 1), and other large apps.
+2. Resume L1b (resumable, frozen inputs unchanged; nothing to delete): from `probe/v3/`: `../.venv/Scripts/python.exe ledger_judge_probe_v3.py run --judge local` (1,225 local calls left, ~37 min), then with GROQ_API_KEY in the environment `... run --judge api` (660 calls, about 6–7/min at ~1,160 tokens per call, so ≈ 1.5–2 h), then `... report`.
+3. Then: print the v3 report, append the L1b results row, identifier grep on probe/v3/results/calls.jsonl, draft ADR-006a from the pre-registered decision rule (or ask me to).
+4. Run the L repro when memory allows, or ask me to.
+5. Earlier items still open: accept/change ADR-006 and ADR-013b; L2, L3, L6; the OWNER-module rewrites.
