@@ -1,0 +1,19 @@
+{
+  "frozen_at_utc": "2026-10-01T06:48:02Z",
+  "note": "SHA-256 of each input with CRLF normalised to LF. `run` and `report` refuse on any mismatch.",
+  "files": {
+    "config.yaml": "1951c8d1a2c5478a06f9e1accfcda5f70d8816ec26a4b432e380aedca6121a24",
+    "thresholds_v3.yaml": "dde20c2caa4e433e4444d43f032da635fb716a87f169dc11fc863aaf20a03d1f",
+    "data/turns.jsonl": "fdf321c4deea802587e49e6c2b8575d1de2d5d882f64c314933b17aaff213e20",
+    "prompts/tc_original.canonical.txt": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+    "prompts/tc_original.para1.txt": "65fec65b663ad5bfdbaac7cbd6e2f89a914134b6fe9485750d39ecdeca743204",
+    "prompts/tc_original.para2.txt": "d0e622f8207a1d0e665ecbf14db4c7222e69bab5d690e88a976f5eff771eb49c",
+    "prompts/tc_original.para3.txt": "4c1b5c3f1e6d98e017f6e2b96752822b77b2817d62e903fc180f70ec1ad7007a",
+    "prompts/tc_decomposed.canonical.txt": "5db6e36519d19ed2792c8528ac5cef437e6fe63e752907428b5ef612e83b086a",
+    "prompts/tc_decomposed.para1.txt": "2ad620835da01450450cd4f465f59b4e3eb9e73a0f59a37493128ce268ae2268",
+    "prompts/tc_decomposed.para2.txt": "b9ad1e8488eb5ceab9252e71177f484244ad82e8d3618dd0f25130429dcf20bb",
+    "prompts/tc_decomposed.para3.txt": "c2c2fee7827ac52ce54097a6950064ae272447041b67417c9ed115b8b949b59f"
+  },
+  "script_sha256": "d5394f081e9a25ac1276e04ac5e3aeee86bf76d0f5672edfb2176ac45e6c103b",
+  "n_turns": 30
+}
