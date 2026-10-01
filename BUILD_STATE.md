@@ -228,3 +228,9 @@ Groq's request window (999 remaining despite ~316 calls on 2026-09-30); Groq dat
 3. Then: print the v3 report, append the L1b results row, identifier grep on probe/v3/results/calls.jsonl, draft ADR-006a from the pre-registered decision rule (or ask me to).
 4. Run the L repro when memory allows, or ask me to.
 5. Earlier items still open: accept/change ADR-006 and ADR-013b; L2, L3, L6; the OWNER-module rewrites.
+
+### 2026-10-01 07:16Z — L1b resume request: STOP (memory below the owner's 3 GB threshold)
+Free physical memory 1,419 MB (1,197 MB a minute later) of 15,677 MB. Largest private-memory consumers: vmmem 4,104 MB
+(Hyper-V utility VM, consistent with Docker Desktop's WSL2 backend), vmmemWSL 1,565 MB, claude 799 + 487 MB,
+mysqld 586 MB, explorer 458 MB, MsMpEng 448 MB, dwm 438 MB. Ollama is idle (78 MB; model not loaded).
+Run NOT started; probe/v3 state unchanged (95/1,320 local calls, FROZEN df17324). No other process was stopped.
