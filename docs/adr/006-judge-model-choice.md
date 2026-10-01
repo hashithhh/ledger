@@ -4,11 +4,11 @@
 
 ## ADR-006 — Judge model choice
 
-**Status: pending.** Decided by the P0 probe, on measured σ and cost, not preference. Candidates, **compared side by side in P0**: a free/cheap API tier (limits unverified) and a local ~8B Q4 model on the 6 GB card. Chosen on measured σ, agreement with the owner's blind P0 labels, and cost. Constraints: judge ≠ the agent's own model where possible (self-preference bias); the interface stays pluggable; the prompt must not leak model-specific assumptions (open question below).
+**Status: Accepted (owner decision 2026-10-01: the draft below, as drafted).** Decided by the P0 probe, on measured σ and cost, not preference. Candidates, **compared side by side in P0**: a free/cheap API tier (limits unverified) and a local ~8B Q4 model on the 6 GB card. Chosen on measured σ, agreement with the owner's blind P0 labels, and cost. Constraints: judge ≠ the agent's own model where possible (self-preference bias); the interface stays pluggable; the prompt must not leak model-specific assumptions (open question below).
 
 ---
 
-## Proposed draft (2026-10-01, from P0 v2) — Status: **Proposed**, not accepted
+## Proposed draft (2026-10-01, from P0 v2) — Status: **Accepted** (owner decision 2026-10-01, as drafted)
 
 Evidence: `probe/results/report.md` (P0 v2, frozen 2026-09-30T20:45:11Z, commit 6e182fb; report commit a5e5a1d),
 `docs/results/p0-v1-v2-local-replicate.json`, and the L1 rows in `docs/results-ledger.md`.

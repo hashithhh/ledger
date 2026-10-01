@@ -1,6 +1,6 @@
 # ADR-013b: Content storage off by default × "run a case" — options
 
-**Status: Proposed** (overnight run, 2026-10-01). Decision left to the owner. Nothing here is implemented.
+**Status: Accepted: option B** (owner decision 2026-10-01; memo drafted in the overnight run of 2026-10-01).
 Companion to [ADR-013](013-content-storage-is-opt-in.md) (content storage is opt-in; owner kept it off by default).
 
 ## The conflict, as the code stands
