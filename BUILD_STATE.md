@@ -283,3 +283,6 @@ poller stopped. Owner action: quit Docker Desktop, run `wsl --shutdown`, then re
 
 ### 2026-10-01 07:56Z — resume re-check: STOPPED again
 FreePhysicalMemory 168 MB, Available 192 MB. Docker Desktop (PIDs 182332, 184336, 184796, 185172), com.docker.backend/build, vmmem (23716, 4,104 MB) and vmmemWSL (185776, 1,601 MB) are STILL running, same PIDs as at 07:50Z. Nothing started.
+
+### 2026-10-01 08:06Z — resume re-check #2: STOPPED
+Free 379 MB, Available 228 MB. Still running, same PIDs, started 2026-10-01 02:33 IST: Docker Desktop.exe x4 + com.docker.backend x2 (session 1, user hashithhh); vmmemWSL 185776 (1,602 MB); vmmem 23716 (4,104 MB, started 01:58 IST). `wsl -l -v`: docker-desktop Running, Ubuntu Stopped. Nothing started.
