@@ -1,0 +1,27 @@
+# Ledger P0 v3 (L1b) — pre-registered thresholds.
+# Written 2026-10-01, before any v3 judge call. Hashed into probe/v3/FROZEN.json.
+# Same L1 values as the P0 thresholds.yaml (target 0.10, kill 0.25, ddof 1, parse ceiling 0.10),
+# plus the layout check. NEVER edit after a v3 number exists; a change becomes L1c.
+
+version: 3
+source: "probe/v3/PREREGISTRATION.md (row L1b in docs/results-ledger.md)"
+
+L1:
+  target_sigma: 0.10
+  kill_sigma: 0.25
+  headline_statistic: mean_per_turn_sigma_A
+  second_check: mean_per_turn_sigma_B_pooled
+  # One verdict per (judge, arm): worst of {sigma_A, sigma_B pooled}. Arms are alternatives, never combined.
+  verdict_rule: worst_of_sigma_A_and_sigma_B_per_judge_and_arm
+  sigma_ddof: 1
+  # A (judge, arm) whose parse-failure rate (after one retry) exceeds this is INVALID.
+  max_parse_failure_rate: 0.10
+
+layout_check:
+  # max(paraphrase mean) - min(paraphrase mean) over para1..para3, each mean over every condition-B call of
+  # that paraphrase for the (judge, arm). Above this, the verdict is capped at AMBER (a PASS becomes AMBER;
+  # AMBER, FIRE and INVALID are unchanged).
+  max_paraphrase_mean_gap: 0.15
+
+# A score >= this counts as "pass" (verdict-flip rates only). No labels exist for the v3 turns.
+pass_threshold: 0.5
