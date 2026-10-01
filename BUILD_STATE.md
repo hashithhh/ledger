@@ -251,5 +251,5 @@ during a judge run poll every 5 min, < 1 GB -> stop the run cleanly + STOP note.
 | B1 | ADR-013b option B implementation + tests | DOING | code + tests WRITTEN and ruff-clean, NOT RUN (free memory 296-451 MB < 3 GB): migration 0009, regressions.py (metadata-only requires input -> 409 replay_input_required; content-stored REJECTS input -> 409 replay_input_not_allowed; audit = sha256 + flag), eval_runs.py COALESCE(snapshot->>'input', replay_input), cli promote --input, web DecisionForm/api/types/App; tests/test_replay_input.py (new), web DecisionFormReplay.test.tsx (new); EDITED existing non-owner test tests/test_eval_runs.py (legacy unrunnable case now made via SQL) |
 | B2 | L5c pre-registration, run, measurement | DOING | pre-registration + harness committed (prediction 1/5: only path_loop visible in metadata; 0/20 false blocks); run blocked by memory |
 | B3 | README claims per L5c | TODO | |
-| C | bug hunt: new review tests for the five OWNER modules | TODO | |
+| C | bug hunt: new review tests for the five OWNER modules | DOING | 5 NEW files written (tests/test_review_{identity,schema,ingest,queue,scorer_base}.py), ruff-clean, NOT RUN (memory < 3 GB); hypothesis not installed -> seeded random loop (seed 20261001); no existing test file edited |
 | D | scripts/owner_check.py | TODO | |
