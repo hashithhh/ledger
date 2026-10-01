@@ -286,3 +286,23 @@ FreePhysicalMemory 168 MB, Available 192 MB. Docker Desktop (PIDs 182332, 184336
 
 ### 2026-10-01 08:06Z — resume re-check #2: STOPPED
 Free 379 MB, Available 228 MB. Still running, same PIDs, started 2026-10-01 02:33 IST: Docker Desktop.exe x4 + com.docker.backend x2 (session 1, user hashithhh); vmmemWSL 185776 (1,602 MB); vmmem 23716 (4,104 MB, started 01:58 IST). `wsl -l -v`: docker-desktop Running, Ubuntu Stopped. Nothing started.
+
+## Overnight plan (2026-10-01 evening → 2026-10-02; owner prompts "Fresh session…", "OVERNIGHT PLAN", restart resume)
+Rules as before, plus: never change system power settings; never start Docker until both judge runs are finished;
+never hand-edit calls.jsonl. Times UTC.
+
+| ID | Item | Status | Evidence |
+|---|---|---|---|
+| S0 | Memory gate 19:3xZ | PASS | available 3,227 MB / free 3,248 MB; no Docker; vmmem 41556 (642 MB, parent vmwp.exe; owner needs elevation: UNVERIFIED); both WSL distros Stopped |
+| P1-local | L1b local arms 0+1 (1,320 calls) | **DOING** | 19:39Z resume (watchdog 1 GB, probe/.venv; the repo-root .venv has no numpy, first launch failed at import, 0 rows written); measured **1.8–2.2 calls/min** (p50 latency 25–31 s vs 1.0 s on 2026-10-01 06:48Z; same 47 completion tokens; 2.2 vs 56.6 tok/s). GPU held at P8 / 210 MHz / ~5.8 W, throttle reasons 0x24 (SW power cap + SW thermal) at 36–37 °C; model fully in VRAM. Owner switched Windows to Best performance at ~20:00Z: no change by 20:11Z. Cause UNVERIFIED. Killed by a PC restart at ~20:19Z with **177 local rows** (89 arm 0, 88 arm 1, all ok) |
+| E | Honesty pass README/writeup | DONE | 25564b7 |
+| F | Nexus adapter tool-call gap note | DONE | 0688608 (its message claims a writeup edit that only landed in 1287ebd) + 1287ebd; `docs/notes/nexus-tool-call-gap.md` |
+| G | CI dry run (lint steps only) + runbook fix | DONE (lint run; pytest/web/compose jobs NOT run) | 8ca9e92 |
+| H | ADR review checklist | DONE | 7ce3231; `docs/review/adr-review-checklist.md` |
+
+### 2026-10-02 restart resume (20:2xZ)
+- Step 0: free 3,970 MB, available 3,967 MB; no Docker; vmmem 24992 (638 MB, started 01:53:20 IST); WSL distros
+  Stopped; GPU idle before the run: P5, 810 MHz, 5.74 W, power.limit N/A, throttle 0x01 (idle).
+- calls.jsonl integrity (read-only): 177 rows, 0 unparseable, ends with newline, 0 duplicate keys, all ok
+  (local tc_original 89, tc_decomposed 88), last row 2026-10-01T20:19:13Z.
+- Local arms resumed 20:24:59Z under the 1 GB watchdog (probe/.venv). Not re-frozen. Waiter re-armed every ≤105 min.
