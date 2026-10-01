@@ -38,6 +38,7 @@ project opts in (the default stores metadata only).
 | Load (no target) | ingest **67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms**; scoring **70.0 jobs/s** | — | compose defaults: 1 API process, 1 worker, programmatic scorers only; Ryzen 7 7735HS, Docker 16 CPUs / 7.4 GiB; one run |
 | **L1** judge noise, local Qwen3 4B | task completion **σ_B 0.305** (σ_A 0.000); groundedness σ_B 0.098 | **FIRE** (task completion); groundedness PASS | P0 v2: 15 turns (7 with no retrieved context); labels written by Claude; a replicate run gave σ_B 0.291 |
 | **L1** comparator, Groq gpt-oss-120b | task completion **σ_B 0.171** (σ_A 0.048); groundedness σ_B 0.067 | **AMBER** (task completion); groundedness PASS | 7 synthetic turns only (free-tier data terms); measurement only |
+| **L1b** decomposed task completion, local Qwen3 4B | **σ_A 0.000, σ_B 0.041, paraphrase gap 0.017**; original prompts on the same turns σ_B 0.148, gap 0.183 (AMBER) | **PASS** (decomposed arm) | 30 synthetic templated turns, no labels; σ is noise, not correctness; PASS is weak evidence (PREREGISTRATION §9); Groq comparator incomplete (267/660), no verdict |
 | L2 Nexus workload | — | NOT MEASURED | owner: real documents; the runner ships with a synthetic workload |
 | L3 scorer validity | — | NOT MEASURED | owner: blind hand labels |
 | L6 CI wall-clock | — | NOT MEASURED | owner: needs real CI (no remote) |
@@ -61,7 +62,12 @@ With real judges, the pre-registered L1 rule fired for the local judge on task c
 not vary between repeats of the same prompt (σ_A 0.000); they moved with the prompt's layout (mean score
 0.567 to 0.992 across three paraphrases of the same rubric). Groundedness passed for both judges. The
 larger comparator was AMBER on task completion, on 7 synthetic turns. A redesigned task-completion scorer
-(yes/no checks, score computed by code) is pre-registered and frozen as L1b; it has not been measured yet.
+(yes/no checks, score computed by code) was pre-registered and frozen as L1b and then measured on 30 fresh
+synthetic turns: on the local judge it PASSED the noise target (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017), while
+the original prompts on the same turns were AMBER (σ_B 0.148, gap 0.183). The same turns made the original prompts
+look better than in P0 (FIRE there), so they are easier turns, and PASS is weak evidence; there are no labels, and σ
+measures noise, not correctness. The Groq comparator did not finish (267 of 660 calls), so it has no verdict. The
+pre-registered consequence (the decomposed scorer as the local default) is drafted as ADR-006a, Proposed.
 
 ### What L5 and L5b do not say
 
@@ -87,7 +93,7 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 
 ## Limits that stay true
 
-- Only L1 used real LLM judges (L1b is not measured yet). Their agreement numbers are against labels written by Claude,
+- Only L1 and L1b used real LLM judges. Their agreement numbers are against labels written by Claude,
   not a human; L3 (blind owner labels) is not run.
 - All data is synthetic or a scripted workload; nothing is production traffic.
 - Nexus attribution manifests carry no tool calls, so the adapter sends none and tool-call correctness is
@@ -98,7 +104,8 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 
 ## What is not shown
 
-- That any judge meets the L1 target for task completion: the local judge fired, the comparator was AMBER.
+- That any task-completion judge is correct, or stable on real traces: the decomposed scorer met the noise target
+  only on 30 synthetic turns with no labels (L1b); the original prompts fired in P0.
 - That a judge agrees with a human: no owner labels exist yet (L3).
 - That dedup works on real traces: L4 and L4c failed on synthetic data; L4b passed only with a designer leak.
 - That the gate handles flaky judges or agents: L5 and L5b are deterministic by construction.
