@@ -178,3 +178,18 @@ Groq data terms and the paid price; the gpt-oss-120b "80 GB GPU" self-hosting fi
 
 ### 7. Forbidden files
 `git diff --stat 470646d HEAD --` over probe/thresholds.yaml, probe/prompts/, probe/data/turns.jsonl, probe/data/labels.jsonl, probe/LABELING.md, probe/ledger_judge_probe.py, probe/archive_v1/, the five OWNER modules and their six test files: **empty**. docs/results-ledger.md: 12 lines added, 0 deleted. probe/FROZEN.json: created once by `freeze` (6e182fb), not edited after. calls.jsonl not committed.
+
+## Overnight run 2 (2026-10-01, owner prompt "OVERNIGHT RUN 2 — Ledger")
+Start commit: e2916c9. Hard rules as run 1, plus: probe/results/ and ADR-006 text are frozen; network only localhost (Ollama)
+and api.groq.com; LOAD RULE: while ANY judge run is in progress, light work only (no pytest, no docker).
+
+| ID | Item | Status | Notes |
+|---|---|---|---|
+| H | paraphrase diagnostics script + exploratory ledger row | DONE | local TC para means 0.767/0.992/0.567, A-groups 30 / identical rationale 0 / identical score 30: same as owner's check; local σ on 7 synthetic: TC σ_B 0.352, GR 0.070 |
+| I1 | L1b pre-registration (probe/v3/PREREGISTRATION.md + ledger row) | DOING | |
+| I2 | probe/v3 file set + unit tests | TODO | |
+| I3 | conditional freeze | TODO | |
+| I4 | runs (local arm 0+1, Groq arm 1) + report + ledger row + grep | TODO | |
+| I5 | ADR-006a Proposed | TODO | |
+| J | README + writeup honesty pass | TODO | |
+| L | ConnectionResetError source | TODO | |
