@@ -53,15 +53,25 @@ fsync off on tmpfs, so CI timings are not comparable with local ones.
 Python 3.13 and Node 22 match the local versions (3.13.5, 22.16.0). NOT run locally in this dry run: the
 pytest, web and compose-smoke jobs. The jobs have no matrix.
 
-**UNVERIFIED action versions** (written from memory during the unattended build; still not checked
-against an authoritative source as of 2026-10-02, because no network lookup was made; confirm each on its
-releases page and consider pinning to a commit SHA):
+**Action versions — checked 2026-10-02 against primary sources** (`git ls-remote --tags` on each action's repo,
+the GitHub releases API, each tag's `action.yml`, and GitHub's changelog). The references were **not changed**:
 
-| File | Reference |
-|---|---|
-| `.github/workflows/ci.yml` | `actions/checkout@v4`, `actions/setup-python@v5`, `actions/setup-node@v4` |
-| `action.yml` | `actions/setup-python@v5` |
-| `docs/examples/ledger-gate.yml` | `actions/checkout@v4`, `actions/setup-python@v5`, `OWNER/ledger@v0` (placeholder: replace with `<owner>/ledger@v0`) |
+| Reference (where) | Tag exists? | Runtime (`runs.using`) | Latest major (release, date) |
+|---|---|---|---|
+| `actions/checkout@v4` (ci.yml ×3, ledger-gate.yml) | yes (11d5960a) | node20 | **v7** (v7.0.1, 2026-07-20; tag 3d3c42e5) |
+| `actions/setup-python@v5` (ci.yml, action.yml, ledger-gate.yml) | yes (a26af69b) | node20 | **v7** (v7.0.0, 2026-07-20; tag 5fda3b95) |
+| `actions/setup-node@v4` (ci.yml) | yes (49933ea5) | node20 | **v7** (v7.0.0, 2026-07-14; tag 82076278) |
+| `OWNER/ledger@v0` (ledger-gate.yml) | placeholder: replace with `<owner>/ledger@v0` after the first push and tag | — | — |
+
+GitHub retired Node 20 on Actions runners on 2026-09-23
+(https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions): runners now run
+JavaScript actions on Node 24 and users should "update to the latest versions of those actions that support Node 24".
+The node20 tags above therefore still exist but run on a runtime they were not released for (whether they still
+work: UNVERIFIED, no CI run). **Recommendation: bump all three to `@v7`** (all node24). Breaking changes in v5–v7 that
+could touch this repo, from the release notes: runner ≥ 2.327.1 (GitHub-hosted: fine); setup-python v7 removed the
+`pip-install` input and EOL Pythons (we pass only `python-version: "3.13"`); setup-node v5 auto-caches when
+`package.json` has `packageManager` (web/package.json has none). Pinning to the commit SHAs above is optional
+hardening (supply-chain safety, at the cost of manual updates); not done.
 
 Also UNVERIFIED: the service image `postgres:16-alpine` tag and runner image `ubuntu-latest` contents.
 
