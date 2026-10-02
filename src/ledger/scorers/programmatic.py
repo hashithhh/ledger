@@ -6,7 +6,8 @@ from __future__ import annotations
 import json
 
 from jsonschema import Draft202012Validator
-from jsonschema.exceptions import SchemaError
+from jsonschema.exceptions import SchemaError, UnknownType
+from referencing.exceptions import Unresolvable
 
 from ledger.scorers.base import Score, Scorer, TurnView
 
@@ -46,6 +47,8 @@ class ToolCallCorrectnessScorer(Scorer):
                         issues.append(f"arguments invalid ({errors[0].message})")
                 except SchemaError:
                     issues.append("declared schema is itself invalid")
+                except (UnknownType, Unresolvable):  # unknown type / $ref that cannot be resolved
+                    issues.append("declared schema cannot be used (unknown type or unresolvable $ref)")
             if issues:
                 problems.append(f"call {i} '{call['name']}': {', '.join(issues)}")
             else:
