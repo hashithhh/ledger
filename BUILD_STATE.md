@@ -435,3 +435,17 @@ tail; L5c not stopped: one-shot measurement, VM capped). Radeon Software and Wha
 | 7 C findings collated | DONE | bb96051 docs/review/c-review-findings.md |
 | 8 final suite | **RUN: 12 failed / 530 passed / 0 skipped** (329.7 s) | the 12 = owner C findings (schema 9, ingest-auth policy 3) |
 | Docker / WSL | quit; `wsl --shutdown` done | available 3,164 MB at 05:25:57Z |
+
+## RUN 4 (owner prompt "Role and context … unblocks the first push"), 2026-10-02 06:55Z– (12:25 IST–)
+Start: available 1,325 MB; working tree had the owner's .gitignore + pyproject edits; stale `.git/index.lock`
+(0 bytes, 06:52Z) removed after confirming no git process; untracked `Claude outputs/` (owner's) left alone.
+
+| Task | Status | Evidence |
+|---|---|---|
+| 1 hygiene commit | DONE | fc01ec1 (owner's edits as-is; no tracked file newly ignored; history/authorship untouched) |
+| 2 CI reference: web | **DONE (run)** | `tsc --noEmit` clean; Vitest **6 files / 21 tests passed** (11.2 s); `vite build` OK (227.30 kB JS, 71.14 kB gzip); `npm ci` not re-run (existing node_modules) |
+| 2 CI reference: `pytest -m "not slow"` | **BLOCKED (memory)** | available 683 → 1,020 → 438 MB; a 4,104 MB Hyper-V VM (`vmmem` 423804, started 12:11:36 IST, 49 s after the Claude desktop app; survives `wsl --shutdown`, so not WSL; owner UNVERIFIED without admin) + WhatsApp web views ~1.26 GB. Docker (capped VM + Desktop ≈ 2.7 GB) not started. No L6 pytest reference recorded yet |
+| 3 action versions | DONE (verified, unchanged) | 413cf80; all tags exist; node20 majors vs v7 (node24) latest; Node 20 retired on runners 2026-09-23 (GitHub changelog); bump to @v7 recommended, not applied |
+| 4 Groq diagnosis | DONE: **stopped, no call made** | the 429 = TPD 200K (Groq docs: gpt-oss-120b 30 RPM / 1K RPD / 8K TPM / 200K TPD); uncached tokens used 203,071 of 246,591 (43,520 cached); RPD/TPM headers had headroom; 393 calls need ≈ 299K uncached → ≥ 2 days, ≤ ~262/day; window type (rolling vs fixed) UNVERIFIED. Still 267/660, incomplete |
+| 5 ADR-006a provisional-until-L3 + Nexus brief | DONE | 4602078 (ADR stays PROPOSED); docs/notes/nexus-gap-decision-brief.md |
+| 6 records | DONE (this entry + ledger row) | |
