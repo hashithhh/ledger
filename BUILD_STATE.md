@@ -287,7 +287,7 @@ FreePhysicalMemory 168 MB, Available 192 MB. Docker Desktop (PIDs 182332, 184336
 ### 2026-10-01 08:06Z — resume re-check #2: STOPPED
 Free 379 MB, Available 228 MB. Still running, same PIDs, started 2026-10-01 02:33 IST: Docker Desktop.exe x4 + com.docker.backend x2 (session 1, user hashithhh); vmmemWSL 185776 (1,602 MB); vmmem 23716 (4,104 MB, started 01:58 IST). `wsl -l -v`: docker-desktop Running, Ubuntu Stopped. Nothing started.
 
-## Overnight plan (2026-10-01 evening → 2026-10-02; owner prompts "Fresh session…", "OVERNIGHT PLAN", restart resume)
+## Overnight plan (2026-10-01 19:3xZ → 22:0xZ, = 2026-10-02 01:0x–03:3x IST; owner prompts "Fresh session…", "OVERNIGHT PLAN", restart resume)
 Rules as before, plus: never change system power settings; never start Docker until both judge runs are finished;
 never hand-edit calls.jsonl. Times UTC.
 
@@ -300,7 +300,7 @@ never hand-edit calls.jsonl. Times UTC.
 | G | CI dry run (lint steps only) + runbook fix | DONE (lint run; pytest/web/compose jobs NOT run) | 8ca9e92 |
 | H | ADR review checklist | DONE | 7ce3231; `docs/review/adr-review-checklist.md` |
 
-### 2026-10-02 restart resume (20:2xZ)
+### 2026-10-01 20:2xZ restart resume (= 2026-10-02 01:5x IST)
 - Step 0: free 3,970 MB, available 3,967 MB; no Docker; vmmem 24992 (638 MB, started 01:53:20 IST); WSL distros
   Stopped; GPU idle before the run: P5, 810 MHz, 5.74 W, power.limit N/A, throttle 0x01 (idle).
 - calls.jsonl integrity (read-only): 177 rows, 0 unparseable, ends with newline, 0 duplicate keys, all ok
@@ -328,7 +328,7 @@ never hand-edit calls.jsonl. Times UTC.
 | F | Phase 2 (Docker: pytest incl. B1 + C, eval_runs diff, owner_check, L5c, C findings) | **BLOCKED (memory)** | 21:53:12Z available 2,933 MB < 3 GB; top private: vmmem 115800 4,104 MB (no Docker running, WSL distros Stopped; which VM UNVERIFIED), MsMpEng 598, claude 724+340+187. Re-check before each Docker item |
 | G | Report | interim (this table); final report at H8 | |
 
-## FINAL REPORT — overnight plan + NIGHT PLAN II (2026-10-02, ~22:05Z)
+## FINAL REPORT — overnight plan + NIGHT PLAN II (2026-10-01 ~22:05Z = 2026-10-02 ~03:35 IST)
 
 ### Chunk table
 | Chunk | Status | Evidence |
@@ -404,3 +404,13 @@ Five OWNER-REWRITE modules · L3 blind labels · L2 Nexus run · L6 / first push
 7. L2 per docs/runbooks/L2-nexus-run.md (decide on the tool-call gap note first).
 8. Before the first push: author email decision, .gitignore additions, pyproject description overclaim, step 0.3
    identifier scan; then L6.
+
+## PHASE 2 RE-ISSUE (2026-10-02 04:24–04:49Z = 09:54–10:19 IST)
+| Step | Status | Evidence |
+|---|---|---|
+| 0 gate | 1st check FAIL (available 1,011 MB, 04:24Z; vmmem 4,104 MB private); owner freed WSL (vmmem gone) → 2,311 MB; with owner authorisation I stopped OneDrive (graceful /shutdown), ChatGPT Classic, WhatsApp, Microsoft Teams, Radeon Software, Phone Link (the last two and WhatsApp auto-restarted); MySQL80 NOT stopped (needs admin). Owner chose rule option 2 (3 GB before Docker, 1 GB floor while Docker runs) and then option C (accept 2,943 MB pre-Docker) | readings 2,982 / 2,814 / 3,011 / 2,858 / 2,943 / 2,950 MB |
+| Docker start | started 04:45:44Z; daemon up in ~5 s (29.8.1); Nexus `research-platform-postgres-1` auto-started by its restart policy (not touched) | |
+| 1 GB floor | **FAIL**: available 304 MB right after start, 449 MB at 04:48:02Z (vmmemWSL 1,957 MB + Docker Desktop/backend ≈ 780 MB) | |
+| Action | Docker Desktop quit (`docker desktop stop`) and `wsl --shutdown` at ~04:48Z → available 3,293 MB at 04:48:41Z | |
+| 1 date labels | DONE | clock times verified as real UTC against git (+05:30) timestamps; 5 labels fixed (mixed IST date + UTC time) |
+| 2–8 (pytest incl. B1+C, test_eval_runs diff, owner_check, L5c, compose smoke, coverage, collate, final suite) | **BLOCKED (memory)** | Docker + WSL need ≈ 2.7 GB; this machine has ≈ 3 GB available with the owner's apps running |

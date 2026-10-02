@@ -1,6 +1,7 @@
 {
  "row": "L1b (P0 v3)",
- "date_utc": "2026-10-02",
+ "date_utc": "2026-10-01",
+ "date_local_ist": "2026-10-02",
  "frozen_at_utc": "2026-10-01T06:48:02Z",
  "freeze_commit": "df17324",
  "script_sha256": "d5394f081e9a25ac1276e04ac5e3aeee86bf76d0f5672edfb2176ac45e6c103b",

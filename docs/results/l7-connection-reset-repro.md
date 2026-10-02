@@ -8,7 +8,7 @@
 Same server class as the L7 harness (`ledger.bench.fake_judge_server.start_fake_judge`, a `ThreadingHTTPServer`
 in the harness process); the client is a separate Python process, killed with `Popen.kill()` (TerminateProcess,
 as L7 kills workers) while the server sleeps in its reply delay. No Docker, no database, no judge; run
-2026-10-02 ~21:5xZ with the repo `.venv`, Windows 11.
+2026-10-01 ~21:5xZ (2026-10-02 ~03:2x IST) with the repo `.venv`, Windows 11.
 
 ```
 control: client completes: 5 trials -> tracebacks=0, ConnectionResetError=0, ConnectionAbortedError=0, BrokenPipeError=0, 'Exception occurred during processing'=0
