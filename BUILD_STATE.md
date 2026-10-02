@@ -509,3 +509,35 @@ no ADR accepted; Docker one step at a time with RAM reported; no time estimates.
 - `owner_check.py ingest` on the branch: **45 passed / 0 failed** (incl. the 2 slow review tests).
 - Branch `pytest -m "not slow"`: **605 passed / 0 failed / 6 deselected** (255.16 s) = main's 536 + 69 new.
 - **STOP (owner review)** per the prompt.
+
+### Resume (owner, 2026-10-03): Tasks 1–3 drafts accepted as-is on the branch; continue Tasks 4–9
+- Native Postgres had died at 2026-10-02 18:02Z (log: startup process "terminated by exception 0xC0000142", a
+  failed crash-restart under memory pressure). Restarted from the scratchpad install (detached `pg_ctl`); available
+  118 MB before. The background shell that launched it earlier was reaped by Claude Code for low memory.
+- Extra test requested by the owner (branch 23117dc): a 5000-digit integer in `metadata` and in tool `arguments`
+  → **HTTP 400** `{"detail":"There was an error parsing the body"}` in both (FastAPI body parse: Python's
+  4300-digit int limit fires before the schema), nothing written; test asserts 400 or 422; 2 passed.
+
+### Task 4 — adversarial tests for the passing owner modules (branch 0851998; owner modules NOT edited)
+New file `tests/test_review_adversarial.py`, 20 cases: **13 passed / 7 failed**. Not registered in
+`owner_check.py` (it spans three modules). First run had 2 more failures that were MY test bug (NFC/NFD project
+names are refused, but as `AdminError`, which the test did not expect); fixed the test, not counted as findings.
+
+Findings (input → expected → actual):
+- **F1 (scorers/base.py)** `Score(-0.0, "r", False)` → value +0.0 → **-0.0 kept**; persisted via `write_score`,
+  `scores.value::text` = **'-0'**.
+- **F2 (scorers/base.py)** `Score(10**400, ...)` and `Score(-10**400, ...)` → TypeError/ValueError like every other
+  bad value → **OverflowError: int too large to convert to float** (from `math.isfinite`).
+- **F3 (scorers/base.py + queue retry)** details `{"x": object()}`, `{"at": datetime}`, `{"x": nan}` through the real
+  worker (`run_once`, max_attempts 3, backoff 0) → refused at `Score` construction or dead after ONE scorer call →
+  **scorer called 3 times, job dead after attempt 3, 0 scores written**; last_error `TypeError: Object of type
+  object/datetime is not JSON serializable`, and for NaN Postgres `invalid input syntax for type json … Token "NaN"
+  is invalid` (Python's encoder writes NaN; jsonb refuses it).
+Passing (no finding): NFC and NFD "café" project names refused (DB CHECK → AdminError) and as trace ids (422
+pattern), so normalisation never reaches turn_id; max_attempts=1 through the worker: dead after one call;
+max_attempts 0 / -1 refused at enqueue (CHECK); saturation within ADR-010's bound — measured overshoot **0** at
+cap 4 with 16 concurrent 2-turn traces (2 × 201, 14 × 429; one run, so the race simply did not open, not proof it
+cannot), and a single 200-turn trace at cap 1 → 201 with 200 jobs (**overshoot 199 from one request**, inside the
+ADR's "requests × turns × scorers"); metadata-only project with LLM scorers enabled gets programmatic jobs only
+(default `("task_completion",)` → 0 jobs; all four → {tool_call_correctness, path_efficiency}); NEEDS_CONTENT equals
+the scorer classes; ints coerced to float.
