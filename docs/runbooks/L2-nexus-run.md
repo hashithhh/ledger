@@ -97,3 +97,46 @@ was NOT executed (Docker not started: memory gate).
 Expected: the runner's JSON report shows `questions: 208` and `ingested_new: 208` on the first run;
 re-running the same label replays idempotently (`replayed: 208`). If Docker is not running, start it
 first.
+
+## Dry run EXECUTED 2026-10-02 ~20:41Z (run 5, Task 6) — SYNTHETIC, does not count toward L2
+
+Run natively, not with compose (Docker was blocked by memory): Ledger API = `ledger.entrypoint api` (uvicorn)
+on a native PostgreSQL 16.2 at 127.0.0.1:55433, scorers `tool_call_correctness,path_efficiency`; projects and keys
+made with the runbook's `admin create-project … --store-content` / `admin issue-key` commands. Script and full
+output: scratchpad `t6_l2_dry.py` / `t6_result.json` (not committed).
+
+| Check | Result |
+|---|---|
+| Generator `scripts/make_synthetic_workload.py` | exit 0; output **byte-identical** to the committed `workloads/synthetic-helpdesk.json`; 208 questions, 8 documents, dataset `synthetic` |
+| Workload runner → seeded agent → Ledger, first run | `questions 208, ingested_new 208, replayed 0, conflicts 0, failed 0, agent_errors 0` (5.3 s) |
+| Same `--run-label` again | `ingested_new 0, replayed 208, conflicts 0` (idempotent) |
+| Nexus adapter on a **synthetic** Nexus-shaped DB (table shapes from `tests/test_nexus_adapter.py`): 220 runs after `--since` (216 completed, 4 failed-only) + 1 completed run 2 days older | `imported 216 traces (216 new, 0 replayed, 0 failed)`: the older run was excluded by `--since`, the failed-only runs skipped; re-run `0 new, 216 replayed` |
+| Runbook count SQL (turns per project) | `l2-dry` 208, `nexus-l2-dry` 216 |
+| Nexus turns with any tool call | **0** (the known gap; `docs/review/proposed/nexus-tool-calls-gap-decision.md`) |
+| `GET /v1/stats` with the key | 200; 416 jobs queued for `l2-dry` (208 turns × 2 scorers; no worker was running) |
+
+Not exercised: a real Nexus, real documents, compose, a worker draining the jobs, the LLM scorers.
+
+## Checklist: what the real L2 run needs from the owner
+
+1. **Nexus running** (deployed or local) with your **real documents** loaded. Note which instance and its commit
+   hash for the result row.
+2. **≥ 200 scripted questions**, kept outside this repo if personal. Ask a margin (e.g. 220): L2 counts ingested
+   turns, and messages whose runs all failed are skipped (verified in the dry run).
+3. **A way to drive Nexus's chat path** (UI or your own script). Record the **UTC start time to the second** before
+   the first question; it becomes `--since`.
+4. **A read-only Nexus DSN.** The adapter opens it with `read_only = True` and reads only `attribution_runs`,
+   `attribution_retrievals` and `attribution_claims` (never `user_id`). A role with `SELECT` on those three tables is
+   enough. Keep the password out of the command line and shell history: put it in `PGPASSWORD` or a `.pgpass` entry
+   and give `--nexus-dsn` without it.
+5. **A running Ledger.** Either `docker compose up -d --build` (needs about 2.7 GB available RAM with the WSL VM capped
+   at 2 GB, measured 2026-10-02) or the native path above. Then `admin create-project nexus-l2 --store-content` and
+   `admin issue-key nexus-l2 l2-adapter --reason …`.
+6. **Env var:** the key in `LEDGER_API_KEY` (or any name passed to `--api-key-env`). No other env var is needed by
+   the adapter. Never write the key to a file in the repo.
+7. **Decide the tool-call gap first** (recommended: option A, disclose). It changes the wording of the result row,
+   not the count.
+8. **Run** step 3's adapter command with `--dataset nexus-scripted-workload --since <start> --limit 1000`. Keep its
+   printed line (`imported N traces (…)`) and run the count SQL.
+9. **Record** the row described in "What to record". Agent model = `run_metadata.model_used`. Verdict: ≥ 200
+   PASS, < 50 kill.
