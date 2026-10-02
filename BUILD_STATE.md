@@ -541,3 +541,20 @@ cannot), and a single 200-turn trace at cap 1 → 201 with 200 jobs (**overshoot
 ADR's "requests × turns × scorers"); metadata-only project with LLM scorers enabled gets programmatic jobs only
 (default `("task_completion",)` → 0 jobs; all four → {tool_call_correctness, path_efficiency}); NEEDS_CONTENT equals
 the scorer classes; ints coerced to float.
+
+### Task 5 — proposals (all PROPOSED; nothing accepted)
+- 5a `docs/review/proposed/adr-013c-content-storage-default.md`: evaluates "default ON with a redaction hook, OFF as a
+  named degraded mode". Facts checked 2026-10-03: no redaction code exists; **no delete/retention path exists**
+  in `src/ledger` (audit_log append-only); content off ⇒ no LLM scorer jobs. Recommendation (mine): keep OFF now,
+  name the degraded mode in the README (4 undetected kinds: prompt_change, tool_schema_break, retrieval_degrade,
+  hallucination), build a client-side redaction hook + retention/delete first, then revisit. README wording for
+  both outcomes included.
+- 5b `docs/review/proposed/nexus-tool-calls-gap-decision.md`: options A–D with cost to L2 and to the CI gate;
+  re-checked that 0 tool calls ⇒ both programmatic scorers 1.0 (`programmatic.py:32,102`) ⇒ no Nexus programmatic
+  case can ever fire. Recommendation (mine): **A** (leave + disclose); no option gives a Nexus gate (no Nexus agent
+  endpoint); B is a trap.
+- 5c ADR-006a: status line unchanged (PROPOSED); new section "What L3 must show before this ADR can be accepted":
+  n ≥ 50 real unseen turns, owner's blind labels committed before scoring, ≥ 10 minority-label turns (owner sets),
+  frozen decomposed scorer, Spearman ρ with Fisher-z and bootstrap 95% CIs, Cohen's κ at the case threshold with
+  bootstrap CI + 2×2 table, decision rule (ρ ≥ 0.7 and κ ≥ 0.6 owner-set; ρ < 0.4 withdraw). Computed: at n = 50 a
+  ρ of 0.70 has CI ≈ 0.52–0.82; the lower bound reaches 0.70 only at ρ ≈ 0.82.
