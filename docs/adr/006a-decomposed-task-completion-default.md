@@ -35,6 +35,24 @@ fire.
    says the scorer is *correct*.
 5. ADR-006 (b) is unchanged: Groq is a measurement instrument only. Its L1b comparator run is incomplete.
 
+## Provisional until L3 (section added 2026-10-02 at the owner's request; status stays PROPOSED)
+
+If accepted, this default is **provisional until L3**, whatever the §7 PASS wording says. The owner asked for this
+stricter reading on 2026-10-02. It narrows the pre-registered consequence and does not change the pre-registration
+(df17324):
+
+- **What L1b measured:** prompt-layout noise only. ARM 1 PASSED (σ_A 0.000, σ_B 0.041, gap 0.017) on **30 templated
+  synthetic turns** from the deterministic seeded agent, with **no labels**. **σ is noise, not correctness**: a judge
+  can be perfectly stable and consistently wrong.
+- **What "provisional" means in practice:** README and scorer docs say "provisional default (noise measured on
+  synthetic turns; validity not yet measured)" next to the published σ. No claim of agreement with humans is made.
+- **What ends the provisional status:** L3, the owner's blind labels on ≥ 50 real turns no scorer has seen, scored
+  with this scorer. Per the results ledger: ρ ≥ 0.7 confirms the default (report the 95% CI and κ at the case
+  threshold). ρ < 0.4 means the scorer measures nothing, and the default is withdrawn. In between, the default stays
+  provisional and the owner decides.
+- **Until then:** the original task_completion prompt stays the service's implemented scorer (ADR-012). The
+  decomposed scorer is not built into `src/ledger/scorers/` until this ADR is accepted.
+
 ## What L1b does not show (do not read it as validating the judge)
 
 - σ measures **noise, not correctness**. A judge that always answers the same is perfectly stable and can be
