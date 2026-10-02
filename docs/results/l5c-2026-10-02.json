@@ -1,0 +1,433 @@
+{
+ "measurement": "L5c injected regressions caught / L5c-b false-block rate, METADATA-ONLY project",
+ "project": "store_content = false (ADR-013 default); scorers: tool_call_correctness, path_efficiency; no judge",
+ "agent": "seeded-failure example agent (deterministic, no LLM), SYNTHETIC helpdesk workload",
+ "suite": {
+  "reviewer": "simulated reviewer: every proposed case promoted with its draft as the expected behaviour and the original question (looked up from the workload by trace id) as the replay input",
+  "production_rate": 0.25,
+  "promoted_cases": 34,
+  "cases_by_root": {
+   "path_loop": {
+    "path_efficiency": 34
+   }
+  }
+ },
+ "turns_with_content_stored": 0,
+ "baseline_unchanged": {
+  "run_id": 1,
+  "state": "passed",
+  "exit_code": 0,
+  "cases": 34,
+  "summary": {
+   "passed": 34,
+   "failed": 0,
+   "error": 0,
+   "pending": 0
+  },
+  "failing_scorers": [],
+  "k": 3,
+  "min_passes": 2
+ },
+ "l5c": {
+  "runs": [
+   {
+    "kind": "prompt_change",
+    "run_id": 2,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "kind": "tool_schema_break",
+    "run_id": 3,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "kind": "retrieval_degrade",
+    "run_id": 4,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "kind": "hallucination",
+    "run_id": 5,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "kind": "path_loop",
+    "run_id": 6,
+    "state": "regressed",
+    "exit_code": 1,
+    "cases": 34,
+    "summary": {
+     "passed": 0,
+     "failed": 34,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [
+     "path_efficiency"
+    ],
+    "k": 3,
+    "min_passes": 2
+   }
+  ],
+  "caught": 1,
+  "kinds": 5,
+  "verdict": "FAIL (kill threshold < 5/5)"
+ },
+ "l5c_b": {
+  "runs": [
+   {
+    "run_id": 7,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 8,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 9,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 10,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 11,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 12,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 13,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 14,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 15,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 16,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 17,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 18,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 19,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 20,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 21,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 22,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 23,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 24,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 25,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   },
+   {
+    "run_id": 26,
+    "state": "passed",
+    "exit_code": 0,
+    "cases": 34,
+    "summary": {
+     "passed": 34,
+     "failed": 0,
+     "error": 0,
+     "pending": 0
+    },
+    "failing_scorers": [],
+    "k": 3,
+    "min_passes": 2
+   }
+  ],
+  "false_blocks": 0,
+  "rate": 0.0,
+  "verdict": "PASS"
+ },
+ "database": "ledger_l7_4e0baa5bd9",
+ "host": {
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.13.5"
+ },
+ "seconds": 153.5
+}

@@ -57,10 +57,9 @@ export LEDGER_API_KEY=ldg_...
 
 **Content storage is off by default** (ADR-013, kept by the owner): a project created without
 `--store-content` keeps metadata only (tool names, error flags, durations, schemas). Then the LLM
-scorers do not run, case snapshots carry no question or answer, and a promoted case cannot be re-run by
-the gate (it is reported as unrunnable, exit 2). ADR-013b (accepted, option B) adds a reviewer-supplied
-replay input at promotion for such projects; that code is written but its tests have not been run yet, so
-nothing here claims it works. The test projects and the seeded-failure example agent opt in explicitly.
+scorers do not run and case snapshots carry no question or answer, so promoting such a case requires a
+reviewer-supplied replay input (ADR-013b, accepted option B; without one the promotion is refused with 409); its tests pass (10 tests, full suite 2026-10-02). Measured on such a
+project (L5c): the gate caught **1 of 5** injected regression kinds, the only one visible in metadata. The test projects and the seeded-failure example agent opt in explicitly.
 
 Send traces with the Python client (`pip install .` needs only `httpx`):
 
@@ -113,6 +112,7 @@ design before any number existed and are never edited. Current status:
 | L4c | Embedding challenger (nomic-embed-text) | **measured: P 49.0%, R 100% — kill threshold fired**, no better than the structural baseline |
 | L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
 | L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
+| L5c | Gate on a metadata-only project (content off, the default) | **measured: 1/5 caught (path_loop only) — kill threshold fired**, as predicted before the run; 0/20 false blocks (certain by construction). Deterministic agent, programmatic scorers, simulated reviewer supplying the replay input |
 | L6 | CI wall-clock | not run: owner, needs real CI |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s** on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
@@ -134,8 +134,8 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
   with an LLM judge or a non-deterministic agent; the flake policy was never exercised.
 - **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (CI wall-clock; CI has never run).
 - **No production traffic** anywhere in these numbers.
-- With content storage off (the default), a gate run that contains a promoted case can never pass
-  with the measured code. ADR-013b option B (accepted) addresses this; its code is written, not yet tested.
+- With content storage off (the default), the gate only sees what metadata shows: L5c caught 1 of 5 injected
+  regression kinds (path_loop), on a deterministic agent with a simulated reviewer supplying the replay input.
 
 ## Non-goals
 
