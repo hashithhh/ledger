@@ -414,3 +414,24 @@ Five OWNER-REWRITE modules · L3 blind labels · L2 Nexus run · L6 / first push
 | Action | Docker Desktop quit (`docker desktop stop`) and `wsl --shutdown` at ~04:48Z → available 3,293 MB at 04:48:41Z | |
 | 1 date labels | DONE | clock times verified as real UTC against git (+05:30) timestamps; 5 labels fixed (mixed IST date + UTC time) |
 | 2–8 (pytest incl. B1+C, test_eval_runs diff, owner_check, L5c, compose smoke, coverage, collate, final suite) | **BLOCKED (memory)** | Docker + WSL need ≈ 2.7 GB; this machine has ≈ 3 GB available with the owner's apps running |
+
+### PHASE 2 completed after owner grant of full rights (2026-10-02 04:52–05:26Z = 10:22–10:56 IST)
+Owner: "you have all rights … complete work". Memory measures taken: Chrome closed; `%UserProfile%\.wslconfig`
+created (`[wsl2] memory=2GB, swap=4GB`; still in place, remove to restore defaults); working floor 600 MB with the
+VM capped (owner rule option 2 replaced by this cap). Lowest reading during the work: 453 MB (05:06Z, during L5c's
+tail; L5c not stopped: one-shot measurement, VM capped). Radeon Software and WhatsApp were closed again (they relaunch).
+
+| Step | Status | Evidence |
+|---|---|---|
+| 2 full pytest | **RUN: 15 failed / 503 passed / 0 skipped** (322.9 s) | all 15 failures in C review tests; B1 `test_replay_input.py` (10) and `test_eval_runs.py` pass |
+| test_eval_runs diff (d8a3aee) | explained | old setup (promote metadata-only case without input) is now a 409 under ADR-013b; test asserts the 409, creates the legacy pre-0009 state via SQL, keeps the original unrunnable → error assertions; passes |
+| Non-owner bug fixed | DONE | 84531c9: tool_call_correctness raised on unknown schema type / unresolvable or dangling $ref (3 C cases) |
+| 3 owner_check | **RUN** (exit 1, 43 s) | identity PASS 29/29 · schema FAIL 25/34 · ingest FAIL 42/45 · queue PASS 23/23 · scorer_base PASS 65/65; all frozen owner tests pass |
+| 4 L5c | **RUN once**: L5c 1/5 caught → FAIL (kill fires); L5c-b 0/20 → PASS; both = prediction | 4f0cd1b; docs/results/l5c-2026-10-02.json; 153.5 s |
+| B3 README per L5c | DONE | 4f0cd1b |
+| 5 compose smoke | **RUN: PASS** + live ingest→score→case | 68a666d; `docker compose stop` (volume kept); project `smoke-e2e-20261002` + 2 keys left in the compose DB |
+| 6 coverage | **RUN**: 82% total (3,127 stmts / 557 missed); owner modules 100% | pytest-cov 7.1.0 + coverage 7.16.2 installed into .venv only (pyproject/uv.lock unchanged) |
+| 6 new non-owner tests | DONE | fa8c000 judge client errors (15; judge.py 83→97%), e20c3f7 worker lease-lost + main (5) — no bug found |
+| 7 C findings collated | DONE | bb96051 docs/review/c-review-findings.md |
+| 8 final suite | **RUN: 12 failed / 530 passed / 0 skipped** (329.7 s) | the 12 = owner C findings (schema 9, ingest-auth policy 3) |
+| Docker / WSL | quit; `wsl --shutdown` done | available 3,164 MB at 05:25:57Z |
