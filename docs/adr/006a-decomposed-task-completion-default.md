@@ -78,3 +78,43 @@ stricter reading on 2026-10-02. It narrows the pre-registered consequence and do
 - L3 runs (ρ < 0.4 on task_completion kills the scorer regardless of σ).
 - A judge, prompt or turn set changes (a new pre-registration and fresh turns: §7 "no further redesign iteration").
 - The Groq comparator completes, if the owner wants the stronger-judge comparison.
+
+## What L3 must show before this ADR can be accepted (section added 2026-10-03, run 5; status stays PROPOSED)
+
+Proposed acceptance criteria. Items marked **(owner sets)** are choices the owner fixes and commits **before any
+labelling starts**, so the bar cannot move after the result is known.
+
+1. **Turns.** n ≥ 50 **real** turns (not synthetic, not from the seeded agent), none of them in the P0 or L1b turn
+   sets, and **no scorer output for them may exist before labelling**. `python -m ledger.labelling` refuses to start
+   otherwise. Report n, the source (Nexus or owner usage) and the date range.
+2. **Labels.** The owner's own `task_completed` labels (yes/no, criteria in `probe/LABELING.md`), made blind with
+   `python -m ledger.labelling`, one labeller. Commit the labels file, or its SHA-256, **before** the scorer runs.
+   Publish the limit: one labeller means no inter-annotator agreement. The Crucible C4 lesson applies: labels written
+   by anyone else void L3.
+3. **Balance (owner sets).** At least **10 turns of the minority label** (proposed). With fewer, κ and ρ are
+   dominated by a handful of turns. If 50 turns do not reach it, label more before scoring, and record that rule.
+4. **Scoring, pre-registered.** The decomposed scorer exactly as frozen in `probe/v3` (prompt bytes of
+   `tc_decomposed.canonical.txt`, the §3 aggregation to {0, 0.5, 1}, strict parse with one identical retry), on the
+   local `ledger-judge-qwen3-4b-8k` at shipping temperature 0.3, canonical prompt. Runs per turn **(owner sets)**:
+   proposed **1**, as the service would score. If k > 1 runs are averaged, say so. Report parse failures by turn.
+5. **Statistics, each reported with n:**
+   - **Spearman ρ** between the scorer value (0 / 0.5 / 1) and the label (0 / 1), with a **95% CI**. Report both the
+     Fisher-z interval (as the results ledger specifies) and a percentile bootstrap over turns (10,000 resamples,
+     seed fixed in the pre-registration). Both variables are heavily tied, so the Fisher-z normality assumption is
+     weak.
+   - **Cohen's κ** on pass/fail **at the case threshold** (ADR-016: value < 0.5 = fail, so 0 = fail and 0.5 or
+     1 = pass) against the label, with a **95% bootstrap CI** from the same resamples. Also report the 2×2 table,
+     raw agreement and both base rates.
+6. **Decision rule.** ρ thresholds are the results ledger's pre-registered L3 targets. The κ bar is proposed.
+   - **Accept (provisional status ends):** ρ ≥ 0.7 **and** κ ≥ **0.6 (owner sets)**, both point estimates, with the
+     CIs published next to them.
+   - **Withdraw the default:** ρ < 0.4 (the ledger's kill: "scorer measures nothing"), whatever κ is.
+   - **Otherwise** the default stays provisional and the owner decides, with the numbers published.
+   - **Read the CI honestly:** at n = 50 a measured ρ of 0.70 has a Fisher-z 95% CI of about **0.52–0.82**. For the
+     lower bound itself to reach 0.70 needs ρ ≈ **0.82** (n = 50), 0.80 (n = 80) or 0.79 (n = 100), computed
+     2026-10-03. A point estimate of 0.7 at n = 50 is therefore weak evidence; say so in the result row.
+7. **Record.** A new row in `docs/results-ledger.md` (L3) with every number above, the labeller, n, the seed and the
+   scorer/judge versions. Then the owner accepts, restricts or rejects this ADR.
+
+Not covered here: groundedness (ADR-006 already sets its default), and the Groq comparator (no decision depends on
+it).
