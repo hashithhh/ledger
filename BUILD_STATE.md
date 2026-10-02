@@ -492,3 +492,20 @@ no ADR accepted; Docker one step at a time with RAM reported; no time estimates.
   fingerprints computed on main e9308cc: unchanged); `scripts/owner_check.py` schema entry lists the new file.
 - `owner_check.py schema` on the branch: **103 passed / 0 failed** (34 earlier schema cases incl. the 9 former
   failures + 69 new). ruff check/format clean. Main is unchanged for owner modules.
+
+### Task 3 — auth policy I1 on `draft/owner-fixes` (d063e12; NOT on main)
+- Evidence (primary sources, fetched 2026-10-02): RFC 9110 §11.1 "It uses a case-insensitive token to identify the
+  authentication scheme"; RFC 9110 §5.5 "A field value does not include leading or trailing whitespace" and "a
+  recipient of CR, LF, or NUL within a field value MUST either reject the message or replace each of those
+  characters with SP"; RFC 6750 §2.1 `b64token = 1*( ALPHA / DIGIT / "-" / "." / "_" / "~" / "+" / "/" ) *"="`,
+  `credentials = "Bearer" 1*SP b64token`.
+- Implemented the owner's policy in `api/deps.py`: scheme case-insensitive (kept); token never stripped, any
+  whitespace in it → 401. Test change: only `test_wrong_scheme_is_401[bearer {k}]` (moved to
+  `test_lowercase_scheme_is_accepted`, RFC cited); the whitespace cases still assert 401, untouched.
+- **Nuance for the owner:** RFC 6750's `1*SP` makes `"Bearer  <key>"` (two spaces) grammatical; the policy rejects
+  it (stricter than the RFC). Over a real socket h11 already strips trailing whitespace and httpx refuses a newline
+  in a header, so in practice the change affects in-process clients and the double-space form. Not implemented
+  differently: an RFC-exact parser would need the `" " + key` case to expect 201, which the prompt forbids.
+- `owner_check.py ingest` on the branch: **45 passed / 0 failed** (incl. the 2 slow review tests).
+- Branch `pytest -m "not slow"`: **605 passed / 0 failed / 6 deselected** (255.16 s) = main's 536 + 69 new.
+- **STOP (owner review)** per the prompt.
