@@ -558,3 +558,11 @@ the scorer classes; ints coerced to float.
   frozen decomposed scorer, Spearman ρ with Fisher-z and bootstrap 95% CIs, Cohen's κ at the case threshold with
   bootstrap CI + 2×2 table, decision rule (ρ ≥ 0.7 and κ ≥ 0.6 owner-set; ρ < 0.4 withdraw). Computed: at n = 50 a
   ρ of 0.70 has CI ≈ 0.52–0.82; the lower bound reaches 0.70 only at ρ ≈ 0.82.
+
+### Task 6 — L2 preparation (SYNTHETIC dry run; the real Nexus run NOT done)
+Executed natively (API = uvicorn on native PG 16.2; no Docker). Generator byte-identical to the committed workload
+(208 questions); workload runner 208 new → re-run 208 replayed (0 conflicts/failures/agent errors); Nexus adapter on a
+synthetic Nexus-shaped DB: 216 imported (older run excluded by `--since`, 4 failed-only skipped) → re-run 216
+replayed; 0 Nexus turns with tool calls (known gap); `/v1/stats` 200. Probe artefact: my GET health probe of the
+seeded agent reported "not up" (it serves POST only); the runner reached it fine. Results + owner checklist appended
+to `docs/runbooks/L2-nexus-run.md`. Throwaway DBs `l2dry_*_20261002204150` left on the scratch PG cluster.
