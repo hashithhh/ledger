@@ -449,3 +449,32 @@ Start: available 1,325 MB; working tree had the owner's .gitignore + pyproject e
 | 4 Groq diagnosis | DONE: **stopped, no call made** | the 429 = TPD 200K (Groq docs: gpt-oss-120b 30 RPM / 1K RPD / 8K TPM / 200K TPD); uncached tokens used 203,071 of 246,591 (43,520 cached); RPD/TPM headers had headroom; 393 calls need ≈ 299K uncached → ≥ 2 days, ≤ ~262/day; window type (rolling vs fixed) UNVERIFIED. Still 267/660, incomplete |
 | 5 ADR-006a provisional-until-L3 + Nexus brief | DONE | 4602078 (ADR stays PROPOSED); docs/notes/nexus-gap-decision-brief.md |
 | 6 records | DONE (this entry + ledger row) | |
+
+## RUN 5 (owner prompt "Ledger, run 5: high-workload session"), 2026-10-02 17:33Z– (23:03 IST–)
+Rules: owner-module fixes only on branch `draft/owner-fixes` (never merged); no push; no history rewrite on main;
+no ADR accepted; Docker one step at a time with RAM reported; no time estimates.
+
+### Task 1 — baseline (17:33–17:47Z)
+- RAM at start: available 30 MB, free physical 131 MB of 15,677 MB; re-samples 10 / 414 / 434 MB; commit charge
+  34,037 / 42,455 MB. Top private: `vmmem` 419480 **4,104 MB** (Hyper-V VM; parent `vmwp.exe` 479784, started
+  22:56:22 IST; both WSL distros Stopped, so not WSL; owner UNVERIFIED without admin; not touched), claude
+  749/550/519, ChatGPT Classic 598, mysqld 583, MsMpEng 549, explorer 524, dwm 523, chrome 499.
+  `%UserProfile%\.wslconfig` still `memory=2GB, swap=4GB`.
+- `git status`: clean except the owner's untracked `Claude outputs/`. **Stale `.git/index.lock`** (0 bytes,
+  22:56:55 IST): no git process running (checked), removed; git works.
+- **Docker NOT started** (available ≤ 434 MB; Docker + capped VM needs ≈ 2.7 GB). Instead the test database is a
+  **native PostgreSQL 16.2** (mingw x86_64 build from the `pgserver` 0.1.4 wheel, installed in a scratchpad venv,
+  not in the repo or `.venv`), `initdb --locale=C -E UTF8`, 127.0.0.1:55433, fsync/synchronous_commit/
+  full_page_writes off, shared_buffers 16 MB. **Caveat:** CI uses `postgres:16-alpine` on Linux; counts should
+  match, timings are not comparable, locale differs (C here).
+- **`pytest -m "not slow"` on main (9a76afa): 12 failed / 524 passed / 6 deselected / 0 skipped, 262.87 s.**
+  This is the L6 local reference (with the caveat above). 524 + 12 + 6 = 542 = Phase 2's full-suite total.
+  The 12 failures are exactly the known owner findings, nothing else:
+  `test_review_ingest.py::test_mangled_keys_are_401[<lambda>0]`, `[<lambda>2]`, `::test_wrong_scheme_is_401[bearer {k}]`;
+  `test_review_schema.py::test_integer_beyond_the_database_column_is_rejected_not_500[turn_index]`,
+  `[expected_min_steps]`, `::test_nul_character_is_rejected_not_500[input]`, `[output]`, `[metadata_value]`,
+  `[tool_argument]`, `::test_non_finite_number_in_arguments_is_rejected_not_500[NaN]`, `[Infinity]`,
+  `::test_non_finite_or_negative_duration_is_a_validation_error[inf]`. 1 warning (StarletteDeprecationWarning).
+- Web (existing node_modules, `npm ci` not re-run): `tsc --noEmit` exit 0; Vitest **6 files / 21 tests passed**
+  (54.2 s); `vite build` OK (227.30 kB JS, 71.14 kB gzip).
+- No STOP: no failure outside the 12 known.
