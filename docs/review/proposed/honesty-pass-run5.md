@@ -1,7 +1,7 @@
 # Honesty pass (run 5, Task 8): claims not backed by a measured row
 
 **Status: PROPOSED, not applied (Claude, 2026-10-03).** Exact wording changes are in
-`honesty-pass-run5.patch` next to this file (`git apply --check` passes on main 746bfbe). Apply with
+`honesty-pass-run5.patch` next to this file (`git apply --check` passes on main 1fd7ba5; regenerated after the run-5 ledger rows). Apply with
 `git apply docs/review/proposed/honesty-pass-run5.patch` if accepted. Read: `README.md`, `docs/results-ledger.md`,
 `pyproject.toml` (description).
 
