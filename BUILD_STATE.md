@@ -592,3 +592,23 @@ dedup ships; judge row says "used as a gate" though **no code uses σ/reliabilit
 remote / CI never ran" text; CI on main is red (12 findings) and no deletion/retention path — both missing from
 "What is not shown"; pyproject "merge-gating CI"; the L1b ledger row's "ships as the default" not acted on
 (append-only clarification row proposed). Prior art already named first; L4/L4c/L5c failures already stated.
+
+### Task 9 — final suites (2026-10-02 ~21:06–21:23Z)
+| | main (e124454) | draft/owner-fixes (0851998) |
+|---|---|---|
+| full `pytest` (incl. slow) | **530 passed / 12 failed / 0 skipped** (420.40 s) | **626 passed / 7 failed / 0 skipped** (496.98 s) |
+| failures | the 12 known owner findings (schema 9, ingest-auth 3) | the 7 Task 4 findings (F1 ×2, F2 ×2, F3 ×3); all 12 main failures pass |
+| `pytest -m "not slow"` | 524 / 12 / 6 deselected (Task 1) | 605 / 0 / 6 deselected (Task 3, before the 22 later tests) |
+| ruff check + format | clean (110 files) | clean (112 files) |
+Branch total 633 = main 542 + 69 (schema fixes) + 2 (5000-digit) + 20 (adversarial). Test DB: native PG 16.2 (caveat in
+Task 1). Results-ledger rows appended (3, append-only): test-suite reference (not L6), L2 synthetic dry run, saturation
+overshoot (exploratory).
+
+## FINAL REPORT — run 5 (2026-10-02 17:33Z → 2026-10-03)
+- Owner modules on main: unchanged. Owner fixes + review tests: branch `draft/owner-fixes` (17bac1b, d063e12, 23117dc,
+  0851998), never merged, never pushed. Nothing pushed; no history rewritten in the real repo; no ADR accepted;
+  Nexus untouched; Docker never started this run.
+- Owner-only next steps: read/adopt `draft/owner-fixes` (and decide F1–F3); L3 blind labels (criteria now in
+  ADR-006a's last section); L2 real run (checklist in the L2 runbook); noreply address + whether to rewrite and
+  force-push (runbook §5); step 0.3 scan with your regex (runbook §6); decide ADR-013c, the Nexus gap (A recommended),
+  the honesty patch, the @v7 action bump.
