@@ -217,3 +217,21 @@ def test_422_body_keeps_the_error_shape(raw):
     assert r.status_code == 422
     (err,) = r.json()["detail"]
     assert err["type"] == "value_error" and "non-finite" in err["msg"] and err["loc"] == ["body"]
+
+
+# Pins: a 5000-digit integer (over Python's 4300-digit int conversion limit) inside free-form JSON is a client
+# error (422 or 400) and writes nothing, never a 500. Added at the owner's request (run 5, after Task 3).
+@pytest.mark.parametrize("where", ["metadata", "arguments"])
+def test_5000_digit_integer_is_a_client_error_not_500(raw, where):
+    client, h, db_url = raw
+    big = "9" * 5000  # json.dumps cannot write this int either, so the body is built as text
+    turn = (
+        f'"metadata": {{"n": {big}}}'
+        if where == "metadata"
+        else f'"tool_calls": [{{"name": "s", "arguments": {{"n": {big}}}}}]'
+    )
+    body = f'{{"trace_id": "fix-big", "turns": [{{"turn_index": 0, {turn}}}]}}'
+    r = client.post("/v1/traces", content=body.encode("ascii"), headers=h)
+    print(f"5000-digit integer in {where}: HTTP {r.status_code} {r.text[:200]}")
+    assert r.status_code in (400, 422), (r.status_code, r.text[:300])
+    assert _count(db_url, "traces") == 0
