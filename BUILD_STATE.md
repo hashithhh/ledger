@@ -566,3 +566,20 @@ synthetic Nexus-shaped DB: 216 imported (older run excluded by `--since`, 4 fail
 replayed; 0 Nexus turns with tool calls (known gap); `/v1/stats` 200. Probe artefact: my GET health probe of the
 seeded agent reported "not up" (it serves POST only); the runner reached it fine. Results + owner checklist appended
 to `docs/runbooks/L2-nexus-run.md`. Throwaway DBs `l2dry_*_20261002204150` left on the scratch PG cluster.
+
+### Task 7 — push-readiness (real repo history untouched; nothing pushed)
+- (a) On main: `.gitignore` has `.env.*` (with `.env.example` NOT ignored, checked by `git check-ignore`), `.coverage`,
+  `htmlcov/`, `web/coverage/`, `*.gguf/*.safetensors/*.bin`, `scratchpad/`; pyproject description says "candidate
+  cases with recorded signatures" (no dedup claim). PASS.
+- (b) Rewrite prepared on a throwaway clone in the scratchpad with `git-filter-repo` 2.47.0 (scratch venv) + mailmap
+  → placeholder `ID+hashithhh@users.noreply.github.com`: per-commit trees identical (main 126, draft 125), tip trees
+  equal the real repo's (f78bf7e5…, 9bc6f254…), 130/130 commits show the placeholder as author and committer, 0
+  objects contain the old address. **Owner must supply the real noreply address.** Applying it changes every
+  commit hash and needs a force push: `origin/main` (9a76afa, 120 commits) already carries the personal address.
+- (c) Step 0.3 commands (A reachable files, B identities/messages, C all objects with READ-FAIL reporting) tested
+  with a hit and a no-hit pattern; written into the runbook. One transient `fatal: unable to stream` on a 164 KB blob
+  during the first test; re-read OK, `git fsck` clean.
+- (d) `docs/runbooks/first-push-and-ci.md` updated: first push recorded; **CI run 37000555947 observed via `gh`**:
+  lint-and-test failed only at pytest with **12 failed / 524 passed / 6 deselected (52.92 s) = the local reference**;
+  web success; compose smoke skipped (needs lint-and-test). checkout@v4, setup-python@v5, setup-node@v4 were
+  "forced to run on Node.js 24" and succeeded; @v7 bump still recommended, not applied.
