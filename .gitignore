@@ -7,6 +7,8 @@ __pycache__/
 
 # Env / secrets
 .env
+.env.*
+!.env.example
 
 # Web
 web/node_modules/
@@ -30,3 +32,16 @@ probe/archive_v1/results/
 probe/v3/results/*
 !probe/v3/results/report.md
 !probe/v3/results/report.json
+
+# Coverage output
+.coverage
+htmlcov/
+web/coverage/
+
+# Local model files
+*.gguf
+*.safetensors
+*.bin
+
+# Repo-local scratch
+scratchpad/
