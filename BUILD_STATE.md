@@ -478,3 +478,17 @@ no ADR accepted; Docker one step at a time with RAM reported; no time estimates.
 - Web (existing node_modules, `npm ci` not re-run): `tsc --noEmit` exit 0; Vitest **6 files / 21 tests passed**
   (54.2 s); `vite build` OK (227.30 kB JS, 71.14 kB gzip).
 - No STOP: no failure outside the 12 known.
+
+### Task 2 — schema fixes S1–S4 on `draft/owner-fixes` (17bac1b; NOT on main)
+- Verified by running before coding: pydantic 2.13.5 `Field(ge=0, allow_inf_nan=False)` rejects inf, -inf, nan and
+  the strings "inf"/"Infinity"/"nan" (`finite_number`), keeps -0.0, accepts 1e308; plain `ge=0` rejects nan but
+  passes +inf (= S4). **FastAPI 0.142's default 422 handler echoes the input**, so a body holding NaN or a lone
+  surrogate (value or key) turned the 422 itself into a **500**; NUL rendered fine. A schema-only fix could not
+  meet "422 not 500", so the branch also adds a `RequestValidationError` handler in `api/app.py` (non-owner file;
+  same error shape, echoed values made renderable).
+- Branch changes: `schema.py` (bounds as named constants; `unstorable_value` walker over every free-form value incl.
+  dict keys, iterative; one `model_validator(mode="after")`; `canonical_sha256` raises on non-finite,
+  `allow_nan=False`); `api/app.py` handler; new `tests/test_review_schema_fixes.py` (69 cases, incl. golden
+  fingerprints computed on main e9308cc: unchanged); `scripts/owner_check.py` schema entry lists the new file.
+- `owner_check.py schema` on the branch: **103 passed / 0 failed** (34 earlier schema cases incl. the 9 former
+  failures + 69 new). ruff check/format clean. Main is unchanged for owner modules.
