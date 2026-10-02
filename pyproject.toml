@@ -1,7 +1,7 @@
 [project]
 name = "ledger-eval"
 version = "0.1.0"
-description = "Self-hostable trace-to-regression service: per-turn scores with rationale, deduplicated candidate cases, human-gated promotion, merge-gating CI."
+description = "Self-hostable trace-to-regression service: per-turn scores with rationale, candidate cases with recorded signatures, human-gated promotion, merge-gating CI."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.13"
