@@ -583,3 +583,12 @@ to `docs/runbooks/L2-nexus-run.md`. Throwaway DBs `l2dry_*_20261002204150` left 
   lint-and-test failed only at pytest with **12 failed / 524 passed / 6 deselected (52.92 s) = the local reference**;
   web success; compose smoke skipped (needs lint-and-test). checkout@v4, setup-python@v5, setup-node@v4 were
   "forced to run on Node.js 24" and succeeded; @v7 bump still recommended, not applied.
+
+### Task 8 — honesty pass (PROPOSED patch, NOT applied)
+`docs/review/proposed/honesty-pass-run5.patch` (README 26 lines, pyproject 1, results-ledger +1 appended row;
+`git apply --check` clean on main) + `honesty-pass-run5.md` (11 flags with evidence). Main flags: "trustworthy"
+(L3 unmeasured); the gate sentence omits L5c's 1/5 on the default storage; dedup row says "Candidate" though no
+dedup ships; judge row says "used as a gate" though **no code uses σ/reliability as a gate** (searched); stale "no
+remote / CI never ran" text; CI on main is red (12 findings) and no deletion/retention path — both missing from
+"What is not shown"; pyproject "merge-gating CI"; the L1b ledger row's "ships as the default" not acted on
+(append-only clarification row proposed). Prior art already named first; L4/L4c/L5c failures already stated.
