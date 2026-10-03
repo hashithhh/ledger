@@ -268,7 +268,7 @@ draft code):** the rewrite changes every hash, so rebuild `ci-preview` inside th
 as an ordinary branch (`on: push` has no branch filter, so CI runs on it):
 ```bash
 cd /c/tmp/ledger-rewrite                       # the clone from §7a, rewritten with the real noreply address
-git branch ci-preview origin/ci-preview 2>/dev/null || git branch ci-preview ci-preview   # include it in the §7a branch list
+# before filter-repo in §7a, add ci-preview to its branch loop:  for b in draft/owner-fixes docs/honesty-pass ci-preview; ...
 # step 0.3 scan (§6 / §7c) in this clone → expect no output
 git push origin ci-preview                     # private repo; never force; main is untouched by this
 gh run list --repo hashithhh/ledger --branch ci-preview --limit 1
