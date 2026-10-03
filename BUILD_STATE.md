@@ -634,3 +634,37 @@ viewed; no time estimates.
   The 12 = the known owner findings (ingest-auth 3, schema 9), identical list to run 5. No new failure → no STOP.
 - Web (existing node_modules): `tsc --noEmit` exit 0; Vitest **6 files / 21 tests passed** (44.06 s); `vite build`
   OK (227.30 kB JS, 71.14 kB gzip).
+
+### Task 2 — scorers/base.py F1–F3 on `draft/owner-fixes` (2a61a17; NOT on main) — POLICY, owner may overrule
+- Connection dropped mid-task; state then (shown to the owner): on the branch, base.py and the new test file copied in
+  full but uncommitted, no stash. Resumed with the owner's corrections.
+- `NotScorable` is defined in `scorers/base.py`, so no queue.py/worker.py change was needed (no STOP).
+  `worker.py:52` retries every exception except NotScorable; therefore **`InvalidScore(NotScorable, ValueError)`**
+  is raised for every ValueError path in `Score` (value out of range incl. huge ints, non-finite, blank rationale,
+  bad details): a deterministic Score failure dead-letters after ONE scorer call. TypeErrors stay TypeError (the
+  frozen `test_low_confidence_must_be_bool` requires TypeError) and are still retried — judgement call.
+- F1: -0.0 → +0.0. F2: ints compared before float conversion → InvalidScore (never OverflowError); bool = TypeError.
+- F3 bounds (policy): JSON with allow_nan=False; **str keys only** (json.dumps would coerce 1/True keys); no U+0000,
+  no lone surrogate (strings and keys); **depth ≤ 32**; **≤ 1 MiB (1,048,576 B) of compact UTF-8 JSON**. Justification:
+  measured largest details over the review TURNS = 126 B (programmatic), a judge-shaped details = 382 B; details are
+  copied into case snapshots and served by `/v1/turns`; 1 MiB ≈ 1/5 of the 5,000,000-byte ingest body limit; depth
+  keeps json.dumps / jsonb parsing far from recursion limits; a node-count guard stops cycles/DAG blow-ups.
+- Tests: new `tests/test_review_scorer_base_fixes.py` (**65 cases**: boundaries at and one past each bound, bad
+  types, worker path, transient errors still retry 3× to dead, jsonb round trip at both bounds, and an **end-to-end
+  production-path test**: real `build_handler` + `run_once` + queue.py on Postgres, a registered scorer returning bad
+  details → **scorer called once, job dead at attempt 1, 0 scores, last_error "NotScorable: …"**). **One existing
+  test changed, per owner instruction:** `tests/test_review_scorer_base.py::test_score_does_not_validate_details_serialisability`
+  body `assert Score(0.5, "r", False, {"x": object()}).details` → `with pytest.raises(ValueError): Score(...)`, comment
+  rewritten to say the owner endorsed F3; name kept. No other existing test touched. `owner_check.py` scorer_base entry
+  lists the new file.
+- RAM before runs: 1,648 / 1,763 MB available. Native PG 16.2 (55433).
+- **`owner_check.py scorer_base`: 130 passed / 0 failed.** **Branch full suite (incl. slow): 698 passed / 0 failed /
+  0 skipped, 378.08 s** (= run-5 branch 633 + 65 new; the 7 run-5 Task 4 findings now pass). ruff check/format clean.
+
+### Task 3 — adoption aid (docs only; no code changed)
+`docs/review/adoption/`: README + per module `<module>.md` (guarantees, contract-sheet cold questions C1–C5, five
+harder questions H1–H5) and `<module>.ANSWERS.md` (answers citing file:line on the branch at 2a61a17) for identity,
+schema, ingest, queue, scorer_base; `findings-while-writing.md` (7 findings, none fixed): turn-list order changes the
+fingerprint (→ 409); Score accepts NUL / lone surrogate in rationale; details mutable after validation; Score
+TypeErrors still retried; a >4300-digit int in a judge reply escapes `parse_judgement` (llm.py:34); tool_call_correctness
+echoes argument values into details/rationale unbounded; labelling docstring says parent dir, code searches grandparent.
