@@ -855,3 +855,20 @@ judge pre-checks). CI steps in order, locally: `uv lock --check --offline` consi
 / 0 failed / 7 deselected (250.74 s, native PG; RAM 331 MB before)**; web `npm ci` exit 0, lint pass, Vitest 6/21
 passed, build OK; compose smoke NOT run (Docker could not start). Push commands for after the email rewrite + L6
 caveat: `docs/runbooks/first-push-and-ci.md` §8. Finding: `.github/workflows/ci.yml` header comment is stale.
+
+### Task 8 — final runs (native PostgreSQL 16.2 on 55433; Docker never started this run)
+| | main (5f3474c) | draft/owner-fixes (7ef29a9) | ci-preview (780a0f7, local only) |
+|---|---|---|---|
+| full `pytest` (incl. slow) | **556 passed / 12 failed / 0 skipped** (294.22 s; RAM 776 MB before) | **723 passed / 0 failed / 0 skipped** (353.10 s; RAM 590 MB) | **743 passed / 0 failed / 0 skipped** (361.35 s; RAM 417 MB) |
+| failures | the known 12 (diffed against run 6's list: identical) | none | none |
+| `ruff check .` + `format --check src tests migrations` | pass (113 files) | pass (117 files) | pass (118 files) |
+Counts: main 556 = 530 + 20 labelling + 3 parse_reply + 3 arg-cap; draft 723 = run-6 698 + 13 judge-retry + 3 + 3 +
+6 hardening; ci-preview 743 = 723 + 20 labelling. One results-ledger row appended (run-7 test reference, not L6).
+
+## FINAL REPORT — run 7 (2026-10-04)
+Nothing pushed; no real history rewritten; no ADR accepted; Nexus untouched; nothing labelled; no score on real turns
+viewed or computed; owner modules edited only on draft/owner-fixes (base.py) with DRAFT commits; identity.py,
+queue.py, schema.py, api/ingest.py untouched. New on main: labelling hardening, parse_reply, argument cap, turn-order
+analysis, ADOPTION-ORDER.md, runbook §8. New on the branch: judge pre-checks, rationale check, deep copy (+ the two main
+fixes cherry-picked). Local-only branch ci-preview. Owner next steps: ADOPTION-ORDER.md, owner-decisions-run6.md +
+turn-order decision, L3 (runbook L2-L3 §4/§6), L2 (§2), email rewrite (§7a), scan (§7c), push, first green CI (§8).
