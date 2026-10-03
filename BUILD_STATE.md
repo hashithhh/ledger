@@ -731,3 +731,24 @@ run with a placeholder → no output; positive controls A 8 files, B 6 lines) in
 two tweaks; ADR-006a stays PROPOSED but fix owner-set L3 values now; @v7 bump; Groq left incomplete; L6 keeps the
 pre-registered gate definition; adopt draft/owner-fixes per item), each with options, recommendation, code/doc impact,
 README wording.
+
+### Task 10 — final runs (native PostgreSQL 16.2 on 55433; Docker never started this run)
+| | main (effa533) | draft/owner-fixes (2a61a17) | docs/honesty-pass (6ff3d06) |
+|---|---|---|---|
+| full `pytest` (incl. slow) | **530 passed / 12 failed / 0 skipped** (324.96 s; RAM 448 MB before) | **698 passed / 0 failed / 0 skipped** (362.21 s; RAM 859 MB before) | not run (docs-only branch) |
+| `pytest -m "not slow"` | 524 / 12 / 6 deselected (5b2ad26, Task 1) | — | 524 / 12 / 6 deselected (Task 4) |
+| failures | the known 12 (diffed against Task 1's list: identical) | none | the known 12 |
+| ruff check + format | clean (112 files) | clean (115 files) | clean (112 files) |
+Branch total 698 = run-5 branch 633 + 65 new F1–F3 tests. Results ledger: two rows appended (run-6 test reference;
+this repo's CI job timing, both labelled "not L6"). Note: `docs/honesty-pass` also appends a ledger row at the same
+place, so applying it now needs a keep-both resolution. Cleanup: dropped the two synthetic `l2dry_*_20261002204150`
+databases (ledger_test and postgres kept); native Postgres stopped; Docker not started; `wsl --shutdown` run (RAM after:
+see the final report in the owner's transcript).
+
+## FINAL REPORT — run 6 (2026-10-03 20:0xZ → 2026-10-04)
+- Nothing pushed; no history rewritten in the real repo (rewrite only on a throwaway clone); no ADR accepted; nothing
+  created or edited on GitHub; Nexus untouched; L2/L3 not run; nothing labelled; no score viewed.
+- Owner modules on main unchanged. Branch `draft/owner-fixes`: +2a61a17 (F1–F3). Branch `docs/honesty-pass`: 6ff3d06.
+- Owner-only next steps: `docs/review/proposed/owner-decisions-run6.md` (8 decisions), adoption aid
+  `docs/review/adoption/`, L2/L3 commands `docs/runbooks/L2-L3-preflight-run6.md`, rewrite/push
+  `docs/runbooks/first-push-and-ci.md` §7.
