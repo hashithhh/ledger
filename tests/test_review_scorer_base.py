@@ -85,7 +85,10 @@ def test_score_accepts_negative_zero_and_coerces_ints():
     assert isinstance(Score(1, "r", False).value, float)
 
 
-# Pins current behaviour (decision): details are not validated for JSON-serialisability at construction; a bad
-# value only fails when the worker persists it (the job then retries / dead-letters).
+# Pins (changed 2026-10-04 on draft/owner-fixes, run 6 Task 2): the owner endorsed validating details at
+# construction (F3), replacing the earlier pin "details are not validated; a bad value fails only at
+# persist and retries until dead". Unserialisable details now raise a ValueError (InvalidScore) at
+# construction. The name is kept so owner_check and earlier reports still match; the owner may rename it.
 def test_score_does_not_validate_details_serialisability():
-    assert Score(0.5, "r", False, {"x": object()}).details
+    with pytest.raises(ValueError):
+        Score(0.5, "r", False, {"x": object()})
