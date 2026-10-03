@@ -1,7 +1,7 @@
 # Adoption aid for the OWNER-REWRITE modules
 
 Run 6 Task 3 adoption aid (Claude, 2026-10-04). No code was changed to write it. Line numbers cite
-**branch `draft/owner-fixes` at 2a61a17 (run-6 Task 2)** (the version you adopt); for identity.py, queue.py,
+**branch `draft/owner-fixes` at 7ef29a9 (run 7, final)** (the version you adopt); for identity.py, queue.py,
 api/ingest.py, worker.py and scoring.py the branch and `main` are identical. Answers are in the matching
 `*.ANSWERS.md`: read those only after you have tried the questions.
 
@@ -18,5 +18,5 @@ Each question file has: what the module must guarantee and why; the five "explai
 (H1–H5). Things noticed while writing are listed, without fixes, in
 [findings-while-writing.md](findings-while-writing.md).
 
-Suggested loop per module: try the ten questions cold → read ANSWERS → run
+**Start with [ADOPTION-ORDER.md](ADOPTION-ORDER.md).** Suggested loop per module: try the ten questions cold → read ANSWERS → run
 `.venv/Scripts/python.exe scripts/owner_check.py <module>` → retype or adopt.

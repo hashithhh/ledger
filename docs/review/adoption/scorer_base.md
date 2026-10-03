@@ -1,9 +1,8 @@
 # scorers/base.py — what it must guarantee
 
-Run 6 Task 3 adoption aid (Claude, 2026-10-04). No code was changed to write it. Line numbers cite
-**branch `draft/owner-fixes` at 2a61a17 (run-6 Task 2)** (the version you adopt); for identity.py, queue.py,
-api/ingest.py, worker.py and scoring.py the branch and `main` are identical. Answers are in the matching
-`*.ANSWERS.md`: read those only after you have tried the questions.
+Run 6 Task 3 adoption aid, refreshed in run 7 Task 6 (Claude, 2026-10-04). No code was changed to write it.
+Line numbers cite **branch `draft/owner-fixes` at 7ef29a9 (run 7, final)** (the version you adopt). Answers are in the matching `*.ANSWERS.md`:
+read those only after you have tried the questions.
 
 ## Guarantees and why
 
@@ -13,14 +12,15 @@ proposal, the gate and the review UI. It must:
 - **Never exist without a reason.** A score is (value, rationale, low_confidence); a blank rationale is refused
   ("no bare numbers"). A reviewer promoting a case must be able to read why.
 - **Hold a clean value.** A finite number in [0, 1]; ints accepted as floats; bools refused (they are ints in
-  Python); **branch policy F1/F2:** -0.0 normalised to +0.0, and an out-of-range int is a `ValueError`, never an
-  `OverflowError`.
-- **Be storable as constructed.** **Branch policy F3:** `details` is validated at construction (JSON with
-  `allow_nan=False`, string keys, no NUL, no lone surrogate, ≤ 32 levels, ≤ 1 MiB compact UTF-8), so a score that
-  exists can be persisted.
-- **Fail deterministically, once.** Every `ValueError` from `Score` is an `InvalidScore`, which is also a
-  `NotScorable`: the worker dead-letters the job after one scorer call (a judge is not called again for a failure
-  retrying cannot fix). Transient errors (network, timeouts) still retry.
+  Python); **F1/F2:** -0.0 normalised to +0.0, and an out-of-range int is a `ValueError`, never an `OverflowError`.
+- **Be storable as constructed.** **F3:** `details` is validated at construction (JSON with `allow_nan=False`, string
+  keys, no NUL, no lone surrogate, ≤ 32 levels, ≤ 1 MiB compact UTF-8). **Run 7:** the rationale gets the same
+  NUL / lone-surrogate check, and `details` is deep-copied, so a validated Score cannot be changed afterwards.
+- **Fail deterministically, once — but only for deterministic scorers.** Every `ValueError` from `Score` is an
+  `InvalidScore`, which is also a `NotScorable`: the worker dead-letters the job after one scorer call. **Judge-origin
+  problems must not reach that path** (a judge may answer well next time): `llm.py` checks the rationale (→ parse
+  failure, same-prompt retry) and the reply metadata (→ `JudgeError`, job retried to its cap) BEFORE building the
+  Score. Transient errors (network, timeouts) retry as before.
 - **Let versions coexist.** The scorer's `version` is part of the score's identity, so a new prompt or judge writes
   new rows and never overwrites old ones.
 
@@ -40,7 +40,16 @@ proposal, the gate and the review UI. It must:
   Why normalise it at all (F1)?
 - H3. Why does `Score(10**400, …)` need the int compared *before* conversion to float (F2), and what did the old
   code raise?
-- H4. `InvalidScore` subclasses both `NotScorable` and `ValueError`. What does each parent buy, and what is the cost
-  of the `NotScorable` parent (think about `last_error` and about LLM scorers)?
-- H5. Name three ways a `Score` can still be constructed successfully and then fail at persist, or reach the database
-  in a state the validity contract does not describe.
+- H4. `InvalidScore` subclasses both `NotScorable` and `ValueError`. What does each parent buy, and what would break
+  if it had only one of them?
+- H5. What can still make a Score fail after construction, or be retried when it should not be? (Run 7 closed three
+  of the run-6 answers to this question; which remain?)
+- H6. A judge returns a valid judgement, but the reply's `usage` holds `NaN`. Trace the job on the branch: which line
+  decides, which exception, on which attempt does it succeed if the next reply is fine, and why must this NOT become
+  an `InvalidScore`? What happened before run 7?
+- H7. A judge's rationale contains U+0000. Why is that a *parse failure* (same-prompt retry) rather than a
+  `JudgeError`, and how do judge calls and job attempts differ between the two paths?
+- H8. Why deep-copy `details` at construction, and why is the copy guaranteed to terminate and cheap?
+- H9. `tool_call_correctness` now cuts quoted argument values to 200 characters and keeps at most 100 problems. Why
+  cap there instead of letting F3's 1 MiB bound dead-letter the job, and what stays exact?
+- H10. Which tests prove "programmatic dies once, judge retries", and through which code path do they run?
