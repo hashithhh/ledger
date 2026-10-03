@@ -74,6 +74,16 @@ def render(template: str, turn: dict) -> str:
 # ---- end verbatim ------------------------------------------------------------------------------
 
 
+def parse_reply(content) -> tuple[dict | None, str | None]:
+    """parse_judgement (the verbatim probe copy above) plus the one malformed reply it lets escape: json.loads
+    raises a plain ValueError, not JSONDecodeError, for an integer longer than Python's 4300-digit limit.
+    That is recorded as a parse failure like any other: the same-prompt retry, then JudgeError."""
+    try:
+        return parse_judgement(content)
+    except ValueError as e:
+        return None, f"invalid JSON: {e}"
+
+
 class _LLMScorer(Scorer):
     needs_content = True
     prompt_file: str
@@ -100,7 +110,7 @@ class _LLMScorer(Scorer):
         last_error = None
         for attempt in (1, 2):  # one retry on a parse failure, same prompt (as in the probe)
             reply = self._judge.complete(prompt)
-            value, last_error = parse_judgement(reply.content)
+            value, last_error = parse_reply(reply.content)
             if value is not None:
                 return Score(
                     value["score"],
