@@ -3,10 +3,11 @@
 Turning production traces into an eval dataset is not new: Langfuse, Braintrust, LangSmith, MLflow,
 Phoenix, Weave and Opik all let you add a trace to a dataset, LangSmith does it automatically by rule,
 and Langfuse, Promptfoo and Braintrust run CI jobs that fail on regressions. Ledger is a self-hostable
-service that makes that loop **trustworthy**: every turn is scored with a rationale and a confidence
-flag, low scores become candidate regression cases that a **human must approve with a written expected
-behaviour** (audited), and a CI gate blocks merges that reintroduce a promoted failure (shown locally on synthetic data, L5;
-never run in real CI) — while Ledger
+service that aims to make that loop **auditable and measured**: every score carries a rationale and a
+confidence flag, low scores become candidate regression cases that a **human must approve with a written
+expected behaviour** (audited), and a CI gate re-runs promoted cases to block a merge that reintroduces one.
+The gate is shown only locally on synthetic data: 5 of 5 injected regression kinds caught with content storage
+on (L5), **1 of 5 with the default metadata-only storage (L5c)**; it has never run in real CI. Ledger
 **publishes measurements of its own pipeline**, including the ones that fail. It is an engineering and
 measurement project, not a new product category.
 
@@ -22,8 +23,8 @@ docs.
 | Do it automatically by rule | LangSmith automation rules; Confident AI (vendor-claimed) | No |
 | Per-step / trajectory scoring | Langfuse, LangSmith, Phoenix, Braintrust, DeepEval, Promptfoo, MLflow | No |
 | CI job that fails on regression | Langfuse action, Promptfoo action, Braintrust (PR comment) | No |
-| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | Candidate — **UNVERIFIED**, and Ledger's own baseline and embedding challenger failed their bar (L4, L4c below) |
-| Judge reliability published and used as a gate | Not found in the tools checked | Candidate — **UNVERIFIED**; Ledger's own L1 measurement fired its kill threshold for task completion on the local judge (below); L3 not run |
+| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | **Not shipped.** Folding is off by default (ADR-017): the structural baseline (L4) and the embedding challenger (L4c) fired their kill threshold; only a synthetic redesign with a designer leak passed (L4b). Absence in other tools is UNVERIFIED |
+| Judge reliability published and used as a gate | Not found in the tools checked (UNVERIFIED) | **Partly.** Ledger publishes judge **noise** (σ: L1, L1b), including a fired kill threshold for task completion; judge **validity** against human labels (L3) is not measured, and no code uses either as a gate |
 
 ## What it does
 
@@ -93,7 +94,8 @@ ledger diff 41 42                                # what changed between two gate
 
 In GitHub Actions: `uses: <owner>/ledger@<ref>` (see `action.yml` and `docs/examples/ledger-gate.yml`);
 it is designed to name each failing case with the expected behaviour it broke. The Action is built and
-linted but has **never run on GitHub** (no remote yet; action versions UNVERIFIED).
+linted but has **never run on GitHub**. (This repo's own CI first ran on 2026-10-02; its Node 20 actions ran
+with a forced-Node-24 warning. That is not the gate.)
 
 ## Measurements
 
@@ -105,7 +107,7 @@ design before any number existed and are never edited. Current status:
 |---|---|---|
 | L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 accepted by the owner (2026-10-01): local judge as the groundedness default only, no measured task-completion default |
 | L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) is Proposed, not accepted, and not built in the service |
-| L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner (runner ships with a synthetic workload) |
+| L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner. A synthetic dry run of the workload runner and the Nexus adapter passed on 2026-10-02 (not counted) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |
 | L4b | Content-aware signature, tuned on a train split, one test run | **measured: P 100%, R 100% on synthetic data, with a designer leak** (the features were chosen after reading how the seeded agent injects each fault); not evidence for real agents: dedup is unvalidated on real traces and folding stays off |
@@ -113,7 +115,7 @@ design before any number existed and are never edited. Current status:
 | L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
 | L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
 | L5c | Gate on a metadata-only project (content off, the default) | **measured: 1/5 caught (path_loop only) — kill threshold fired**, as predicted before the run; 0/20 false blocks (certain by construction). Deterministic agent, programmatic scorers, simulated reviewer supplying the replay input |
-| L6 | CI wall-clock | not run: owner, needs real CI |
+| L6 | CI wall-clock of the gate | not run: the gate has never run in CI (this repo's own CI is a different job) |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s** on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
 
@@ -132,7 +134,11 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
   synthetic data with a designer leak.
 - **L5 and L5b are deterministic by construction.** They show the gate's mechanics, not its behaviour
   with an LLM judge or a non-deterministic agent; the flake policy was never exercised.
-- **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (CI wall-clock; CI has never run).
+- **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (the gate's wall-clock in CI; the gate
+  has never run in CI).
+- **CI on `main` is red.** 12 review tests fail on known findings in the owner-rewrite modules (schema bounds and
+  storability, bearer-token parsing). Fixes are drafted on an unmerged branch for the owner to review.
+- **No deletion or retention.** Content stored for an opted-in project is kept until removed by hand in SQL.
 - **No production traffic** anywhere in these numbers.
 - With content storage off (the default), the gate only sees what metadata shows: L5c caught 1 of 5 injected
   regression kinds (path_loop), on a deterministic agent with a simulated reviewer supplying the replay input.
