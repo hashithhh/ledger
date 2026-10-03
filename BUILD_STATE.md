@@ -813,3 +813,27 @@ dies at attempt 1. New `tests/test_judge_retry_semantics.py` (13 cases). queue.p
     (iii) 5000-digit in envelope once, then valid    -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
     NUL rationale once, then valid                   -> {"judge_calls": 2, "state": "done", "attempts": 1, "scores": 1, "parse_attempts": "2", "last_error": ""}
     usage NaN always                                 -> {"judge_calls": 3, "state": "dead", "attempts": 3, "scores": 0, "parse_attempts": null, "last_error": "JudgeError: judge reply cannot be stored: details['usage']['total_tokens']: non-finite number (nan) is not valid JSON"}
+
+### Task 4 — draft-branch hardening (branch 7ef29a9; argument cap also on main db86ef3)
+- 4a (branch) `Score`: rationale with U+0000 / lone surrogate → `InvalidScore` (programmatic: dead at attempt 1,
+  tested on the production path); judge origin pre-checked in llm.py (Task 3) → parse failure, stays retryable.
+- 4b (branch) `details` deep-copied after validation; test mutates the caller's dict (nested list/dict, new NaN key)
+  and the Score is unchanged. **Judgement call:** one assertion in my own run-6 draft test
+  `test_review_scorer_base_fixes.py::test_details_exactly_at_the_size_bound_are_accepted` changed `details is ok` →
+  `details == ok` (identity cannot hold once details are copied). No owner or original review test touched.
+- 4c (main db86ef3 → branch 0b83907) `tool_call_correctness`: jsonschema message quoted into details/rationale cut to
+  **200 chars** + marker `…[truncated N chars]`; **≤ 100 problems** kept in details + `problems_omitted`. Worst case
+  ≈ 46 KB/score (100 × (200-char name + 200-char message + ~60)), far under the 1 MiB F3 bound; 200 chars keep the
+  schema keyword and value start a reviewer reads. Value and scorer version (`prog-tool_call_correctness/v1`) unchanged
+  — judgement call (diagnostic text only). 3 tests (2 MB argument; 125 bad calls; unchanged small case).
+- 4d RAM 713 MB before owner_check / 661 MB before the suite; native PG. **`owner_check.py scorer_base`: 149 passed /
+  0 failed** (owner_check now also lists the hardening and judge-retry files). **Branch full suite (incl. slow):
+  723 passed / 0 failed / 0 skipped (342.19 s)** = 698 + 13 judge-retry + 3 parse_reply + 3 arg-cap + 6 hardening.
+
+### Task 5 — turn order (report only; no code changed)
+`docs/review/turn-order-analysis-run7.md`. Reproduced end to end (TestClient, throwaway DB): `[0,1]` → 201; same → 201
+replay; `[1,0]` → **409 trace_conflict**; an out-of-order first send replays when resent identically. Neither the
+contract sheet (key order only), ADR-009 ("any key order") nor any test pins list order; one run-5 golden fingerprint
+payload is out of index order. Recommendation **B** (sort by turn_index inside canonical_sha256; re-pin one golden
+digest; only replays of old out-of-order traces are affected and cannot be re-fingerprinted — raw payloads are not
+stored). One-line statements for A and B in the doc.
