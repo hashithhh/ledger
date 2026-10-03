@@ -752,3 +752,14 @@ see the final report in the owner's transcript).
 - Owner-only next steps: `docs/review/proposed/owner-decisions-run6.md` (8 decisions), adoption aid
   `docs/review/adoption/`, L2/L3 commands `docs/runbooks/L2-L3-preflight-run6.md`, rewrite/push
   `docs/runbooks/first-push-and-ci.md` §7.
+
+## RUN 7 (owner prompt "Ledger, run 7 (final of the night)"), 2026-10-03 ~21:15Z– (2026-10-04 IST)
+Rules as run 6; non-owner fixes (labelling, llm.py, programmatic.py, worker.py, docs) allowed on main with tests.
+
+### Task 1 — baseline
+RAM available 703 MB (`vmmem` 4,104 MB still present); Docker not started; native PostgreSQL 16.2 restarted from the
+run-5 scratchpad install (55433). `git status`: clean except `Claude outputs/`; branches main 51fa0d8 (16 ahead of
+origin), draft/owner-fixes 2a61a17, docs/honesty-pass 6ff3d06; no stash. **`pytest -m "not slow"` on main 51fa0d8:
+12 failed / 524 passed / 6 deselected (199.60 s)**; failure list identical to run 6. No STOP.
+Read-first check: no contradiction. Note: `parse_judgement` in llm.py is a declared verbatim copy of the probe's
+(parity-tested on fixed inputs), so the Task 3 parse fix wraps it instead of editing it.
