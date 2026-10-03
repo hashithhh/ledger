@@ -716,3 +716,12 @@ Nexus not running (3000/8000/5432 not listening; Nexus at b5ee7f2, untouched); `
 off); compose default scorers = the two programmatic ones. Gap option A: count unaffected; both tool scorers report
 placeholder 1.0/low-confidence on every Nexus turn → "not measured on Nexus". Ordered checklist + what to record:
 `docs/runbooks/L2-L3-preflight-run6.md` §2. New ordering constraint: draw L3 turns from before L2's `--since`.
+
+### Task 8 — email and push readiness (nothing pushed; real history untouched)
+Repo **PRIVATE**, 0 forks, 0 PRs, remote branches: main only, no tags (read-only `gh`). Throwaway-clone rewrite
+refreshed in the run-6 scratchpad (main 133 / draft 126 / honesty 133 commits; 139 distinct): per-commit trees identical
+on all three branches, tip trees equal the real repo's, 278 author/committer fields → placeholder only, **0/664 objects
+contain the old address**. Primary source (GitHub docs "Removing sensitive data…", fetched 2026-10-04): old commits stay
+reachable by SHA in cached views / PRs / forks until GitHub Support GCs; **no period stated → retention UNVERIFIED**.
+Command sequences for private (7a, force-push or delete+recreate) and public (7b) and the step-0.3 scan (7c: A and B
+run with a placeholder → no output; positive controls A 8 files, B 6 lines) in `docs/runbooks/first-push-and-ci.md` §7.
