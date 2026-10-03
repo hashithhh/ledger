@@ -11,6 +11,21 @@ from referencing.exceptions import Unresolvable
 
 from ledger.scorers.base import Score, Scorer, TurnView
 
+# jsonschema error messages quote the offending argument value, so one oversized argument used to be
+# copied whole into details["problems"] and the rationale (both stored, copied into case snapshots and
+# served by /v1/turns). Bounds (run 7): each quoted message is cut to MAX_MESSAGE_CHARS with an explicit
+# marker, and at most MAX_PROBLEMS problems are kept in details (the number omitted is recorded). Worst
+# case per score is then about MAX_PROBLEMS x (200-char tool name + 200-char message + ~60 chars) ~= 46 KB,
+# far below the 1 MiB details bound on draft/owner-fixes, so a turn with huge arguments is scored instead
+# of failing. 200 characters keep the start of every message (the schema keyword and the start of the
+# value), which is what a reviewer reads.
+MAX_MESSAGE_CHARS = 200
+MAX_PROBLEMS = 100
+
+
+def _clip(text: str, limit: int = MAX_MESSAGE_CHARS) -> str:
+    return text if len(text) <= limit else f"{text[:limit]}…[truncated {len(text) - limit} chars]"
+
 
 def _calls(turn: TurnView) -> list[dict]:
     if turn.content_stored and turn.tool_calls is not None:
@@ -44,7 +59,7 @@ class ToolCallCorrectnessScorer(Scorer):
                 try:
                     errors = sorted(Draft202012Validator(schema).iter_errors(call["arguments"]), key=str)
                     if errors:
-                        issues.append(f"arguments invalid ({errors[0].message})")
+                        issues.append(f"arguments invalid ({_clip(errors[0].message)})")
                 except SchemaError:
                     issues.append("declared schema is itself invalid")
                 except (UnknownType, Unresolvable):  # unknown type / $ref that cannot be resolved
@@ -67,7 +82,14 @@ class ToolCallCorrectnessScorer(Scorer):
             ok / len(calls),
             rationale,
             bool(notes),
-            {"n_calls": len(calls), "n_correct": ok, "problems": problems},
+            {
+                "n_calls": len(calls),
+                "n_correct": ok,
+                "problems": problems[:MAX_PROBLEMS],
+                **(
+                    {"problems_omitted": len(problems) - MAX_PROBLEMS} if len(problems) > MAX_PROBLEMS else {}
+                ),
+            },
         )
 
 
