@@ -612,3 +612,25 @@ overshoot (exploratory).
   ADR-006a's last section); L2 real run (checklist in the L2 runbook); noreply address + whether to rewrite and
   force-push (runbook §5); step 0.3 scan with your regex (runbook §6); decide ADR-013c, the Nexus gap (A recommended),
   the honesty patch, the @v7 action bump.
+
+## RUN 6 (owner prompt "Ledger, run 6: high-workload session"), 2026-10-03 20:0xZ– (2026-10-04 01:3x IST–)
+Rules: owner modules edited only on `draft/owner-fixes` (never merged); no push / force-push / history rewrite;
+no ADR accepted; nothing created or edited on GitHub (read-only `gh` only); no L2/L3 run, no labels, no scores
+viewed; no time estimates.
+
+### Task 1 — baseline
+- RAM at start: available **375 MB** of 15,677 MB (re-samples 612, 468, 462). Top private: `vmmem` 55708
+  **4,104 MB** (the same Hyper-V VM as runs 4-5; both WSL distros Stopped), WhatsApp 924, chrome 919, dwm 908,
+  claude 687/546, ChatGPT Classic 623, mysqld 587. `.wslconfig` still `memory=2GB, swap=4GB`.
+  **Docker not started** (needs ≈ 2.7 GB available). Test DB = **native PostgreSQL 16.2** from the run-5 scratchpad
+  install (127.0.0.1:55433; it was down: clean shutdown 2026-10-02 21:25Z; restarted with detached `pg_ctl`).
+- `git status`: clean except the owner's untracked `Claude outputs/`. Branches: `main` (5b2ad26, **10 ahead of
+  `origin/main`**), `draft/owner-fixes` (0851998, never pushed); remote `origin` =
+  `https://github.com/hashithhh/ledger.git`.
+- `gh` (authenticated as hashithhh, read-only queries): `gh repo view` → **`"visibility":"PRIVATE","isPrivate":true`**,
+  `pushedAt` 2026-10-02T11:21:14Z, default branch `main`. `gh run list --limit 5` → one run only: 37000555947
+  (ci, main, push, completed **failure**, 1m24s, 2026-10-02T11:21:29Z).
+- **`pytest -m "not slow"` on main 5b2ad26 (native PG): 12 failed / 524 passed / 6 deselected, 201.10 s**, 1 warning.
+  The 12 = the known owner findings (ingest-auth 3, schema 9), identical list to run 5. No new failure → no STOP.
+- Web (existing node_modules): `tsc --noEmit` exit 0; Vitest **6 files / 21 tests passed** (44.06 s); `vite build`
+  OK (227.30 kB JS, 71.14 kB gzip).
