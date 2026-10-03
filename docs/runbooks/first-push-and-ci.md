@@ -245,3 +245,35 @@ git grep -I -l -E "$PAT" $(git rev-list --all) -- . | sed -E 's/^[0-9a-f]{40}://
 git log --all --format='%H%n%an <%ae>%n%cn <%ce>%n%B' | grep -n -E "$PAT"                            # B
 ```
 (and command C from section 6 for unreachable objects; expect no output from all three).
+
+## 8. Green-CI preview without pushing (run 7, 2026-10-04): branch `ci-preview` (LOCAL ONLY)
+
+`ci-preview` = `main` (f07de5a) + `draft/owner-fixes` (7ef29a9) merged locally (merge 780a0f7; one conflict in
+`scorers/llm.py`, resolved to the draft version, which is main's change plus the judge pre-checks). It exists only to
+preview CI; **it is not the adoption path** (see `docs/review/adoption/ADOPTION-ORDER.md`). Each CI step, run locally
+in CI's order on `ci-preview`:
+
+| Job / step | Local result |
+|---|---|
+| `uv sync --frozen --extra server --group dev` | not run (would rewrite the shared `.venv`); `uv lock --check --offline` → consistent (46 packages) |
+| `ruff check .` + `ruff format --check src tests migrations` | pass (118 files) |
+| `check-jsonschema` (action.yml; workflows + examples) | pass ×2 |
+| `actionlint .github/workflows/*.yml docs/examples/*.yml` | pass |
+| `pytest -q -m "not slow"` | **736 passed / 0 failed / 7 deselected** (250.74 s; native PG 16.2, not `postgres:16-alpine`) |
+| web: `npm ci` / `npm run lint` / `npm test` / `npm run build` | pass / pass / 6 files, 21 tests passed / built (227.30 kB JS) |
+| `image-and-compose-smoke` (`scripts/compose_smoke.sh`) | **not run**: Docker could not start (available RAM ≤ 713 MB) |
+
+**To get a real green CI run (owner; only AFTER the email rewrite in §7a, and after adopting or deciding to push the
+draft code):** the rewrite changes every hash, so rebuild `ci-preview` inside the rewritten clone, scan, then push it
+as an ordinary branch (`on: push` has no branch filter, so CI runs on it):
+```bash
+cd /c/tmp/ledger-rewrite                       # the clone from §7a, rewritten with the real noreply address
+git branch ci-preview origin/ci-preview 2>/dev/null || git branch ci-preview ci-preview   # include it in the §7a branch list
+# step 0.3 scan (§6 / §7c) in this clone → expect no output
+git push origin ci-preview                     # private repo; never force; main is untouched by this
+gh run list --repo hashithhh/ledger --branch ci-preview --limit 1
+gh run view <run-id> --repo hashithhh/ledger --json jobs --jq '.jobs[] | {name, conclusion, startedAt, completedAt}'
+```
+**L6 caveat:** this would be the repo's first green CI run, on one GitHub-hosted runner, n = 1. It times **this repo's
+own CI**, not L6 (the gate's wall-clock in an agent repo's CI, pre-registered); record it as a reference only. Note the
+stale header comment in `.github/workflows/ci.yml` ("This workflow has never run: the repo has no remote").

@@ -847,3 +847,11 @@ judge rationale → parse failure; deep copy; argument cap; which tests prove it
 status table (5 CLOSED, 2 OPEN). New `ADOPTION-ORDER.md` (schema → ingest/auth → identity → queue → scorer_base;
 commands; "adopted" = retyped + answers without the ANSWERS file + owner_check + not-slow suite). Stale
 `programmatic.py:32,102` citations on main fixed to `:47,124` (nexus gap decision, L2/L3 preflight).
+
+### Task 7 — green-CI preview without pushing (branch `ci-preview` 780a0f7, LOCAL ONLY, never pushed)
+`ci-preview` = main f07de5a + draft/owner-fixes 7ef29a9 (merge; llm.py conflict → draft version = main's parse_reply +
+judge pre-checks). CI steps in order, locally: `uv lock --check --offline` consistent (uv sync not run: shared .venv);
+`ruff check .` + format pass (118 files); check-jsonschema ×2 pass; actionlint pass; **`pytest -m "not slow"` 736 passed
+/ 0 failed / 7 deselected (250.74 s, native PG; RAM 331 MB before)**; web `npm ci` exit 0, lint pass, Vitest 6/21
+passed, build OK; compose smoke NOT run (Docker could not start). Push commands for after the email rewrite + L6
+caveat: `docs/runbooks/first-push-and-ci.md` §8. Finding: `.github/workflows/ci.yml` header comment is stale.
