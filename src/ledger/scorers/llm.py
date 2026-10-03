@@ -14,7 +14,7 @@ import math
 import re
 from pathlib import Path
 
-from ledger.scorers.base import NotScorable, Score, Scorer, TurnView
+from ledger.scorers.base import NotScorable, Score, Scorer, TurnView, details_problem
 from ledger.scorers.judge import JudgeClient, JudgeError
 
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
@@ -111,22 +111,27 @@ class _LLMScorer(Scorer):
         for attempt in (1, 2):  # one retry on a parse failure, same prompt (as in the probe)
             reply = self._judge.complete(prompt)
             value, last_error = parse_reply(reply.content)
+            # DRAFT (Claude, draft/owner-fixes, run 7): judge-origin problems are checked here, BEFORE
+            # Score is built, so they stay retryable. Score raises InvalidScore (a NotScorable: dead after one
+            # call) for anything invalid, which is right for a deterministic programmatic scorer but wrong for
+            # a judge that may answer well next time. An unstorable rationale is a parse failure (same-prompt
+            # retry); unstorable reply metadata is a JudgeError (the queue retries the job up to its cap).
+            if value is not None and (problem := details_problem({"rationale": value["rationale"]})):
+                value, last_error = None, f"rationale cannot be stored ({problem})"
             if value is not None:
-                return Score(
-                    value["score"],
-                    value["rationale"],
-                    value["low_confidence"],
-                    details={
-                        "judge_model": self._judge.config.model,
-                        "model_reported": reply.model_reported,
-                        "prompt_sha256": self.prompt_sha,
-                        "temperature": self._judge.config.temperature,
-                        "finish_reason": reply.finish_reason,
-                        "usage": reply.usage,
-                        "latency_s": reply.latency_s,
-                        "parse_attempts": attempt,
-                    },
-                )
+                details = {
+                    "judge_model": self._judge.config.model,
+                    "model_reported": reply.model_reported,
+                    "prompt_sha256": self.prompt_sha,
+                    "temperature": self._judge.config.temperature,
+                    "finish_reason": reply.finish_reason,
+                    "usage": reply.usage,
+                    "latency_s": reply.latency_s,
+                    "parse_attempts": attempt,
+                }
+                if problem := details_problem(details):
+                    raise JudgeError(f"judge reply cannot be stored: {problem}")
+                return Score(value["score"], value["rationale"], value["low_confidence"], details=details)
         raise JudgeError(f"judge output failed strict parse twice: {last_error}")
 
 

@@ -116,11 +116,20 @@ def test_mangled_keys_are_401(raw, mangle):
 
 
 # Pins: other auth schemes and a missing header are 401.
-@pytest.mark.parametrize("header", [None, "Basic abc", "Bearer", "bearer {k}", "Token {k}"])
+# DRAFT (Claude, draft/owner-fixes, I1): "bearer {k}" moved out of this list. RFC 9110 section 11.1 makes the
+# auth scheme case-insensitive, so a lowercase scheme with a valid key is accepted (next test).
+@pytest.mark.parametrize("header", [None, "Basic abc", "Bearer", "Token {k}"])
 def test_wrong_scheme_is_401(raw, header):
     client, key, _ = raw
     headers = {} if header is None else {"Authorization": header.format(k=key)}
     assert client.post("/v1/traces", json=_body("auth2"), headers=headers).status_code == 401
+
+
+# Pins: the scheme is case-insensitive (RFC 9110 section 11.1); the key itself is still matched exactly.
+def test_lowercase_scheme_is_accepted(raw):
+    client, key, _ = raw
+    r = client.post("/v1/traces", json=_body("auth3"), headers={"Authorization": f"bearer {key}"})
+    assert r.status_code == 201, (r.status_code, r.text[:200])
 
 
 # Pins: a body over the limit is 413 and writes nothing; a body just under it is accepted.
