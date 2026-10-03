@@ -787,3 +787,29 @@ existing `tests/test_labelling.py` cases unchanged: **24 passed** (native PG). P
 Leak re-audit via the CLI on a synthetic fixture: L-1..L-6 all CLOSED (test ids in the final report).
 `docs/results-ledger.md` line 44: `|Δσ|` escaped to `\|Δσ\|` (rendering only; row now 6 cells = header; no row in
 the file mismatches its table header). `docs/runbooks/L2-L3-preflight-run6.md` §6: new L3 command.
+
+### Task 3 — judge retry semantics (main 417b710; branch 11fc03d cherry-pick + b-commit below)
+Scripted fake judge served over real HTTP; production path (`build_handler` + `run_once` + queue.py) on native PG;
+max_attempts 3, backoff 0; one fresh DB per scenario. **Before (draft/owner-fixes 2a61a17):**
+    (i) out-of-range once, then valid                -> {"judge_calls": 2, "state": "done", "attempts": 1, "scores": 1, "parse_attempts": "2", "last_error": ""}
+    (ii) usage NaN once, then valid                  -> {"judge_calls": 1, "state": "dead", "attempts": 1, "scores": 0, "parse_attempts": null, "last_error": "NotScorable: details['usage']['total_tokens']: non-finite number (nan) is not valid JSON"}
+    (ii) model NUL once, then valid                  -> {"judge_calls": 1, "state": "dead", "attempts": 1, "scores": 0, "parse_attempts": null, "last_error": "NotScorable: details['model_reported']: contains U+0000 (NUL), which cannot be stored"}
+    (iii) 5000-digit in judgement once, then valid   -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
+    (iii) 5000-digit in judgement always             -> {"judge_calls": 3, "state": "dead", "attempts": 3, "scores": 0, "parse_attempts": null, "last_error": "ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5001 digits; use sys.set_int_max_st"}
+    (iii) 5000-digit in envelope once, then valid    -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
+    NUL rationale once, then valid                   -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
+    usage NaN always                                 -> {"judge_calls": 1, "state": "dead", "attempts": 1, "scores": 0, "parse_attempts": null, "last_error": "NotScorable: details['usage']['total_tokens']: non-finite number (nan) is not valid JSON"}
+Finding confirmed: unstorable judge-reply metadata reached Score as InvalidScore → NotScorable → **dead at attempt 1**;
+a >4300-digit integer escaped `parse_judgement` as a raw ValueError (job-level retry, not a parse failure).
+**Fixes:** main 417b710 — `parse_reply` wraps the verbatim `parse_judgement` and records the over-long-int ValueError
+as a parse failure (parity tests untouched; 3 new tests). Branch — llm.py checks the rationale (→ parse failure, same-
+prompt retry) and the details (→ `JudgeError`, job retried to its cap) BEFORE `Score`; programmatic InvalidScore still
+dies at attempt 1. New `tests/test_judge_retry_semantics.py` (13 cases). queue.py unchanged → no STOP. **After:**
+    (i) out-of-range once, then valid                -> {"judge_calls": 2, "state": "done", "attempts": 1, "scores": 1, "parse_attempts": "2", "last_error": ""}
+    (ii) usage NaN once, then valid                  -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
+    (ii) model NUL once, then valid                  -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
+    (iii) 5000-digit in judgement once, then valid   -> {"judge_calls": 2, "state": "done", "attempts": 1, "scores": 1, "parse_attempts": "2", "last_error": ""}
+    (iii) 5000-digit in judgement always             -> {"judge_calls": 6, "state": "dead", "attempts": 3, "scores": 0, "parse_attempts": null, "last_error": "JudgeError: judge output failed strict parse twice: invalid JSON: Exceeds the limit (4300 digits) for integer string con"}
+    (iii) 5000-digit in envelope once, then valid    -> {"judge_calls": 2, "state": "done", "attempts": 2, "scores": 1, "parse_attempts": "1", "last_error": ""}
+    NUL rationale once, then valid                   -> {"judge_calls": 2, "state": "done", "attempts": 1, "scores": 1, "parse_attempts": "2", "last_error": ""}
+    usage NaN always                                 -> {"judge_calls": 3, "state": "dead", "attempts": 3, "scores": 0, "parse_attempts": null, "last_error": "JudgeError: judge reply cannot be stored: details['usage']['total_tokens']: non-finite number (nan) is not valid JSON"}
