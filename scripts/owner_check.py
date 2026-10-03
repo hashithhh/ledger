@@ -28,7 +28,7 @@ MODULES = {
     "queue": ("src/ledger/queue.py", ["tests/test_queue.py", "tests/test_queue_hardening.py"],
               ["tests/test_review_queue.py"]),
     "scorer_base": ("src/ledger/scorers/base.py", ["tests/test_scorer_interface.py"],
-                    ["tests/test_review_scorer_base.py"]),
+                    ["tests/test_review_scorer_base.py", "tests/test_review_scorer_base_fixes.py"]),
 }  # fmt: skip
 
 
