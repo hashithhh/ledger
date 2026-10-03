@@ -147,3 +147,15 @@ Findings (input → expected → actual; not fixed):
   (e.g. during L2) are not detected. Mitigation is procedural (section 1, "Interaction with L3").
 - **L-5 An empty turns file** → exit 0, "0 label(s) written". Harmless; a refusal would be clearer.
 - **L-6 Docstring says "parent directory", code searches the grandparent** (`labelling.py:59`).
+
+## 6. Run 7 update (2026-10-04): the labelling tool was hardened; the L3 command changes
+
+`python -m ledger.labelling` now refuses unless it can check Ledger's database for existing scores. Use:
+```bash
+export LEDGER_DATABASE_URL='postgresql://<read-only-user>@127.0.0.1:5433/ledger'   # password via PGPASSWORD
+python -m ledger.labelling --turns probe/candidates/l3_turns.jsonl --labels probe/candidates/l3_labels.jsonl
+# only if these turns were never sent to any Ledger:  ... --skip-ledger-check
+```
+It now also writes `probe/candidates/l3_labels.jsonl.keys.jsonl` (opaque key → id). **Do not open that file or the
+labels file until labelling is done**; the screen shows only `key=k…`, never the id. Leaks L-1..L-6 from section 5 are
+closed (tests in `tests/test_labelling_blind.py`; BUILD_STATE run 7 Task 2).
