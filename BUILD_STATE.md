@@ -668,3 +668,51 @@ schema, ingest, queue, scorer_base; `findings-while-writing.md` (7 findings, non
 fingerprint (→ 409); Score accepts NUL / lone surrogate in rationale; details mutable after validation; Score
 TypeErrors still retried; a >4300-digit int in a judge reply escapes `parse_judgement` (llm.py:34); tool_call_correctness
 echoes argument values into details/rationale unbounded; labelling docstring says parent dir, code searches grandparent.
+
+### Task 4 — honesty patch on branch `docs/honesty-pass` (6ff3d06; NOT merged)
+- Branch from main 2235f29; `git apply --check` clean; applied unchanged. Diff stat: README.md 26 (+16/−10),
+  docs/results-ledger.md +1 (appended row), pyproject.toml 2 (+1/−1): 3 files, 18 insertions, 11 deletions.
+- Checks: ruff check/format clean; pyproject parses; README + results-ledger relative links resolve; README tables
+  column-consistent. Pre-existing on main (not the patch): results-ledger line 44 renders 2 extra cells (unescaped
+  `|Δσ|`; append-only ledger, so finding only). Re-verified 2026-10-04: no code uses σ/reliability as a gate; no
+  delete/retention path in `src/ledger`.
+- RAM 1,512 MB; native PG. **`pytest -m "not slow"`: 12 failed / 524 passed / 6 deselected (221.83 s)** = main.
+- Claims I now think the patch gets wrong or leaves loose: (1) README intro still says the gate exists "to block a
+  merge", while the pyproject line was softened to "a CI gate command"; blocking needs the user's branch protection and
+  was never exercised — tighten to "exits non-zero so a required check can block a merge". (2) Its L6 wording ("the
+  gate has never run in CI") is right per the pre-registration, but conflicts with the run-6 prompt calling this
+  repo's CI timing "the first L6 measurement" (see Task 5) — owner to settle the definition. Otherwise all 11 still hold.
+
+### Task 5 — CI timing from run 37000555947 (read-only `gh run view --json`; step times have 1-s resolution)
+| Job | Conclusion | Wall-clock | Notes |
+|---|---|---|---|
+| `lint-and-test` | failure | **78 s** (11:21:34–11:22:52Z) | containers 10 s, pip install uv 3 s, `uv sync` 2 s, ruff 0 s, action/workflow lint 2 s, **pytest -m "not slow" 55 s** (failed: 12/524/6, the known findings) |
+| `web` | success | **25 s** (11:21:33–11:21:58Z) | `npm ci` 4 s, lint 1 s, Vitest 12 s, build 1 s |
+| `image-and-compose-smoke` | skipped | 0 s | `needs: lint-and-test` |
+| **Run total** | failure | **84 s** (created 11:21:29Z → updated 11:22:53Z; `gh run list` shows 1m24s); job time summed 103 s (jobs ran in parallel) | attempt 1, head 9a76afa |
+Caveats: one run; GitHub-hosted `ubuntu-latest`; counts 524/12/6 matched local; the compose-smoke job never ran, so a
+green run will be longer (UNVERIFIED by how much). **Definition conflict, flagged:** the prompt asks for this as "the
+first L6 measurement", but L6 is pre-registered as the **gate's** wall-clock (`ledger run` over a promoted suite in an
+agent repo's CI; results ledger + runbook §3; target < 5 min, kill > 15 min). Recorded here as requested, labelled as
+this repo's own CI; **not added to the results ledger as L6** pending the owner's call.
+
+### Task 6 — L3 readiness (nothing labelled; no score viewed or computed)
+- `python -m ledger.labelling` verified end to end on a SYNTHETIC fixture (scratchpad): 3 labels written with
+  id/task_completed/grounded/order/seed/labelled_at_utc; top-level source/_meta/expected/kind hidden; refuses (exit 2)
+  on scorer output in `results/calls.jsonl` and on a top-level `rationale`. No repo tool computes or shows L3 scores.
+- Leaks/findings (not fixed): L-1 nested `score`/`verdict`/`label` inside tool_calls / context items are printed; L-2 id
+  printed verbatim; L-3 scorer output under an unrecognised filename (e.g. `judgements.jsonl`) not detected without
+  `--check`; L-4 scores in Ledger's Postgres invisible to the check; L-5 empty turns file → exit 0; L-6 docstring
+  "parent" vs code "grandparent".
+- Pool (counts only): P0 `probe/data` 15 (owner-usage 8, synthetic 7) — all scored in P0; L1b `probe/v3/data` 30
+  synthetic — scored; `probe/candidates/` has no export; no Ledger DB running; Nexus not running (no DSN). **0 unseen
+  real turns exist locally → 50 blind labels cannot be drawn today**; they need a fresh Nexus export minus the 15 P0
+  ids. Exact commands + label location (`probe/candidates/l3_labels.jsonl`, gitignored → commit its SHA-256):
+  `docs/runbooks/L2-L3-preflight-run6.md` §3–5.
+
+### Task 7 — L2 preflight (L2 NOT run)
+Nexus not running (3000/8000/5432 not listening; Nexus at b5ee7f2, untouched); `PGPASSWORD`, `LEDGER_API_KEY`,
+`NEXUS_EXPORT_DSN` unset (presence checked only), no pgpass; no Ledger instance running (8080 not listening; Docker
+off); compose default scorers = the two programmatic ones. Gap option A: count unaffected; both tool scorers report
+placeholder 1.0/low-confidence on every Nexus turn → "not measured on Nexus". Ordered checklist + what to record:
+`docs/runbooks/L2-L3-preflight-run6.md` §2. New ordering constraint: draw L3 turns from before L2's `--since`.
