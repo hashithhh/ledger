@@ -145,7 +145,7 @@ def test_unstorable_details_are_refused_at_construction(kind):
 def test_details_exactly_at_the_size_bound_are_accepted():
     ok = {"x": "a" * (MAX_DETAILS_BYTES - 8)}
     assert _compact_size(ok) == MAX_DETAILS_BYTES
-    assert Score(0.5, R, False, ok).details is ok
+    assert Score(0.5, R, False, ok).details == ok  # run 7: == (details are now deep-copied)
     multibyte = {"x": "é" * ((MAX_DETAILS_BYTES - 8) // 2)}
     assert _compact_size(multibyte) <= MAX_DETAILS_BYTES
     Score(0.5, R, False, multibyte)

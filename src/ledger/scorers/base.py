@@ -11,6 +11,7 @@ retypes it:
 - F2: an int outside [0, 1] raises ValueError before any float conversion (a huge int used to escape as
   OverflowError from math.isfinite); bool stays a TypeError.
 - F3: `details` is validated at construction.
+- Run 7: the rationale gets the same NUL / lone-surrogate check; details are deep-copied at construction.
 Every ValueError raised by Score is an InvalidScore, which is a ValueError AND a NotScorable: the worker
 dead-letters the job after one scorer call instead of retrying a deterministic failure (worker.py's existing
 NotScorable branch; queue.py and worker.py are unchanged). TypeErrors stay plain TypeError (the frozen
@@ -19,6 +20,7 @@ test_low_confidence_must_be_bool requires TypeError), so a wrongly-typed Score i
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 from abc import ABC, abstractmethod
@@ -132,10 +134,17 @@ class Score:
             raise TypeError("rationale must be a string")
         if not self.rationale.strip():
             raise InvalidScore("rationale must be non-empty: no bare numbers")
+        if problem := _string_problem(self.rationale):
+            # Run 7: the same storability rule as details (Postgres text cannot hold U+0000). Judge replies
+            # are checked in llm.py before Score is built, so a judge's bad rationale stays retryable.
+            raise InvalidScore(f"rationale {problem}")
         if not isinstance(self.low_confidence, bool):
             raise TypeError("low_confidence must be a bool")
         if problem := details_problem(self.details):
             raise InvalidScore(problem)
+        # Run 7: keep a private copy, so mutating the caller's dict afterwards cannot change a validated Score
+        # (a frozen dataclass still holds a mutable dict). Validation bounded depth, so the copy terminates.
+        object.__setattr__(self, "details", copy.deepcopy(self.details))
 
 
 @dataclass(frozen=True)
