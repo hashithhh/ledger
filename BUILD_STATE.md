@@ -763,3 +763,27 @@ origin), draft/owner-fixes 2a61a17, docs/honesty-pass 6ff3d06; no stash. **`pyte
 12 failed / 524 passed / 6 deselected (199.60 s)**; failure list identical to run 6. No STOP.
 Read-first check: no contradiction. Note: `parse_judgement` in llm.py is a declared verbatim copy of the probe's
 (parity-tested on fixed inputs), so the Task 3 parse fix wraps it instead of editing it.
+
+### Task 2 — labelling tool integrity (main; non-owner)
+`src/ledger/labelling.py` rewritten (same CLI + labels format; new flags `--search-root`, `--ledger-dsn-env`,
+`--skip-ledger-check`, `--allow-scorer-fields`); new `tests/test_labelling_blind.py` (20 cases, synthetic) + the 4
+existing `tests/test_labelling.py` cases unchanged: **24 passed** (native PG). Policy choices:
+- (a) STRIP_KEYS (score(s), verdict(s), label(s), expected*, regression(_kind), judgement/judgment(s), rationale,
+  low_confidence, fault(_kind), injected/injection, task_completed, grounded; any depth, case/`_`/`-` ignored) are
+  stripped from shown fields; summary prints counts only ("stripped from N", "flagged N", "rejected N"). Top-level
+  scorer/label/case fields → whole file refused unless `--allow-scorer-fields` (then stripped).
+- (b) ids never shown; key `k` + 10 hex of sha256(seed, id), stable per seed; map in `<labels>.keys.jsonl`. **Hidden:**
+  id, source, `_meta` (run_id, message_id, attribution_status, created_at, model_used, n_retrievals,
+  tool_calls_recorded), every non-shown top-level field, nested STRIP_KEYS. **Flagged (count):** shown text naming
+  path_loop / prompt_change / tool_schema_break / retrieval_degrade / hallucination / FAKE_SCORE / inject, or embedding
+  a `"score":`-like JSON field. Tool-call names and arguments stay visible (content). The labels file still records
+  real ids (format kept so existing tests pass) — do not open it while labelling.
+- (c) scorer output detected by content in any file under the search root (JSON doc / JSON lines / text line with a
+  score word + an id); bounded scan (MAX_FILES 20,000, files ≤ 50 MB, skips .git/node_modules/.venv/caches/binary).
+- (d) read-only query (`default_transaction_read_only=on`) for scores on trace ids = id, `nexus-<_meta.message_id>`, or
+  a 64-hex turn id; unset DSN or unreachable DB → refused unless `--skip-ledger-check`.
+- (e) empty / fully-rejected (no question and no answer left) → exit 2. (f) docstring now says GRANDPARENT (kept: it
+  reaches probe/results for probe/candidates files); drive root and home refused.
+Leak re-audit via the CLI on a synthetic fixture: L-1..L-6 all CLOSED (test ids in the final report).
+`docs/results-ledger.md` line 44: `|Δσ|` escaped to `\|Δσ\|` (rendering only; row now 6 cells = header; no row in
+the file mismatches its table header). `docs/runbooks/L2-L3-preflight-run6.md` §6: new L3 command.
