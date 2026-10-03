@@ -1,7 +1,7 @@
 # Findings noticed while writing the adoption aid (findings only, no fixes)
 
 Run 6 Task 3 adoption aid (Claude, 2026-10-04). No code was changed to write it. Line numbers cite
-**branch `draft/owner-fixes` at 2a61a17 (run-6 Task 2)** (the version you adopt); for identity.py, queue.py,
+**branch `draft/owner-fixes` at 7ef29a9 (run 7, final)** (the version you adopt); for identity.py, queue.py,
 api/ingest.py, worker.py and scoring.py the branch and `main` are identical. Answers are in the matching
 `*.ANSWERS.md`: read those only after you have tried the questions.
 
@@ -35,3 +35,17 @@ Each: input → expected → actual, with how it was checked. None was fixed. Ow
 7. **(non-owner: labelling.py) Docstring vs code on where scorer output is searched.** Docstring: "under the turns
    file's parent directory". Code: `turns_path.resolve().parent.parent` (`labelling.py:59`), i.e. the grandparent.
    Wider than documented (safer), but the doc is wrong. Task 6 has more on labelling.
+
+## Status after run 7 (2026-10-04)
+
+| # | Status | Where |
+|---|---|---|
+| 1 turn order → 409 | OPEN (analysis + recommendation B) | `docs/review/turn-order-analysis-run7.md` |
+| 2 rationale NUL / surrogate | CLOSED on the branch | `base.py:137-140`; judge origin pre-checked in `llm.py:119-120` |
+| 3 details mutable after validation | CLOSED on the branch | `base.py:147` (deep copy) |
+| 4 TypeErrors still retried | OPEN (frozen test requires TypeError) | `base.py:122,134,142` |
+| 5 >4300-digit int escapes parse_judgement | CLOSED on main and the branch | `llm.py:77-84` (`parse_reply`) |
+| 6 tool_call_correctness echoes arguments | CLOSED on main and the branch | `programmatic.py:14-27,62,85-91` |
+| 7 labelling docstring parent vs grandparent | CLOSED on main | `src/ledger/labelling.py` docstring says GRANDPARENT; test `test_search_root_is_the_grandparent_and_never_home_or_a_drive_root` |
+
+Line numbers in items 1-7 above this table refer to the run-6 code and are kept as written.

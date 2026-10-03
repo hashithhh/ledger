@@ -18,7 +18,7 @@ computed on any turn. Base procedures: [`L2-nexus-run.md`](L2-nexus-run.md) (L2)
 ### What the `tool_calls = []` gap means for this run (option A: leave and disclose)
 - The L2 number (ingested turns ≥ 200) is **unaffected**.
 - Every Nexus turn gets `tool_call_correctness = 1.0` and `path_efficiency = 1.0`, both `low_confidence = true`
-  (`programmatic.py:32,102`). These are placeholders: exclude them from every table, and write "not measured on
+  (`programmatic.py:47,124; lines as of run 7`). These are placeholders: exclude them from every table, and write "not measured on
   Nexus" for both scorers. No programmatic case can ever be proposed from a Nexus turn.
 - With the compose default (programmatic scorers only), the L2 run produces **no meaningful score at all**; that
   is fine, because L2 counts turns.

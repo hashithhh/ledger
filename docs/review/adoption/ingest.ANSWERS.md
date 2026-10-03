@@ -1,7 +1,7 @@
 # api/ingest.py — answers
 
 Run 6 Task 3 adoption aid (Claude, 2026-10-04). No code was changed to write it. Line numbers cite
-**branch `draft/owner-fixes` at 2a61a17 (run-6 Task 2)** (the version you adopt); for identity.py, queue.py,
+**branch `draft/owner-fixes` at 7ef29a9 (run 7, final)** (the version you adopt); for identity.py, queue.py,
 api/ingest.py, worker.py and scoring.py the branch and `main` are identical. Answers are in the matching
 `*.ANSWERS.md`: read those only after you have tried the questions.
 

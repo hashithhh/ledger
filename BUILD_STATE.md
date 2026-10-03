@@ -837,3 +837,13 @@ contract sheet (key order only), ADR-009 ("any key order") nor any test pins lis
 payload is out of index order. Recommendation **B** (sort by turn_index inside canonical_sha256; re-pin one golden
 digest; only replays of old out-of-order traces are affected and cannot be re-fingerprinted — raw payloads are not
 stored). One-line statements for A and B in the doc.
+
+### Task 6 — adoption aid refresh (docs only)
+All `docs/review/adoption/*` headers now cite **draft/owner-fixes 7ef29a9**. Between 2a61a17 and 7ef29a9 only
+`scorers/base.py`, `scorers/llm.py`, `scorers/programmatic.py` changed (`git diff --stat`), so identity/schema/ingest/
+queue citations still hold; `scorer_base.md` / `.ANSWERS.md` rewritten with new line numbers (checked against the
+branch) and H4–H10 (why InvalidScore is both NotScorable and ValueError; judge metadata → JudgeError → attempt 2;
+judge rationale → parse failure; deep copy; argument cap; which tests prove it). `findings-while-writing.md` gained a
+status table (5 CLOSED, 2 OPEN). New `ADOPTION-ORDER.md` (schema → ingest/auth → identity → queue → scorer_base;
+commands; "adopted" = retyped + answers without the ANSWERS file + owner_check + not-slow suite). Stale
+`programmatic.py:32,102` citations on main fixed to `:47,124` (nexus gap decision, L2/L3 preflight).

@@ -8,7 +8,7 @@ analysis: `docs/notes/nexus-tool-call-gap.md` (read-only investigation of Nexus 
 
 - `src/ledger/adapters/nexus.py` sends `"tool_calls": []` and marks `"tool_calls_available": False` in metadata.
 - With no calls, both programmatic scorers return **1.0, low_confidence = true**
-  (`src/ledger/scorers/programmatic.py:32` "No tool calls were made, so no call could be wrong."; `:102` "No tool
+  (`src/ledger/scorers/programmatic.py:47` "No tool calls were made, so no call could be wrong."; `:124` "No tool
   calls were made: the shortest possible path."). A 1.0 is never below the 0.5 case threshold (ADR-016), so a Nexus
   turn can **never** produce a programmatic regression case.
 - Nexus has no endpoint that the gate or the workload runner can call (L2 runbook, step 2). That is a separate gap
