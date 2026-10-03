@@ -181,3 +181,67 @@ T=$(mktemp); git cat-file --batch-all-objects --batch-check='%(objectname) %(obj
 `git grep -I` skips binary files; C does not. During testing, one run of the original loop printed `fatal: unable
 to stream` for one blob; the blob read fine on retry and `git fsck` was clean (transient, during low memory), which is
 why C now reports READ-FAIL instead of hiding it. Run the same commands in the rewritten clone before any force push.
+
+## 7. Email rewrite and push: refreshed and decided by visibility (run 6, 2026-10-04; nothing applied or pushed)
+
+**Visibility (read-only `gh`, 2026-10-03 20:1xZ): `hashithhh/ledger` is PRIVATE** (`isPrivate: true`), 0 forks, 0 pull
+requests, remote branches: `main` only, no tags, last push 2026-10-02T11:21:14Z (9a76afa).
+
+**Refreshed rewrite (throwaway clone in the run-6 scratchpad, `git-filter-repo` 2.47.0 from the run-5 scratch venv,
+mailmap → placeholder `ID+hashithhh@users.noreply.github.com` standing in for `<ID>+<user>@users.noreply.github.com`):**
+branches main (133 commits, at e848856), draft/owner-fixes (126), docs/honesty-pass (133); 139 distinct commits. Before:
+278 author/committer fields carried the personal address. After: **per-commit tree hashes identical on all three
+branches**, tip trees equal the real repo's (main 1cdf6d6, draft f89e2ca, honesty 071932e), the only author/committer
+address is the placeholder (278 fields), **0 of 664 objects (blobs, commits) contain the old address**, so no file
+content carries it. The real repo was not touched. Main has moved since; **re-run the rewrite on a fresh clone at the
+moment you apply it.**
+
+**Primary source on retention** (docs.github.com, "Removing sensitive data from a repository", fetched 2026-10-04):
+after a rewrite and force push, old commits stay reachable "directly via their SHA-1 hashes in cached views on
+GitHub", "through any pull requests that reference them" and in clones/forks; GitHub Support can "run a garbage
+collection on the server" and "remove cached views". **No time period is stated: how long old commits stay reachable
+without a Support request is UNVERIFIED.** The page does not distinguish private from public repositories and does not
+suggest deleting and recreating the repo.
+
+### 7a. Private (the current case): rewrite + force-push, before any public flip
+```bash
+NEW='<ID>+hashithhh@users.noreply.github.com'            # GitHub → Settings → Emails; you supply it
+OLD="$(git -C /d/PROJECTS/Ledger log -1 --format=%ae main)"
+rm -rf /c/tmp/ledger-rewrite && git clone --no-local /d/PROJECTS/Ledger /c/tmp/ledger-rewrite && cd /c/tmp/ledger-rewrite
+for b in draft/owner-fixes docs/honesty-pass; do git branch $b origin/$b; done   # only the branches you keep
+for b in main draft/owner-fixes docs/honesty-pass; do git log --reverse --format=%T $b > /c/tmp/before_${b//\//_}.txt; done
+printf 'hashithhh <%s> <%s>\n' "$NEW" "$OLD" > /c/tmp/ledger.mailmap
+git filter-repo --mailmap /c/tmp/ledger.mailmap --force
+for b in main draft/owner-fixes docs/honesty-pass; do git log --reverse --format=%T $b | cmp - /c/tmp/before_${b//\//_}.txt && echo "$b trees identical"; done
+git log --all --format='%ae%n%ce' | sort | uniq -c            # expect only $NEW
+# step 0.3 scan IN THE CLONE with your regex (section 6 commands A, B, C), expect no output
+git remote add origin https://github.com/hashithhh/ledger.git
+git push --force origin main                                   # only main is on GitHub today; push other branches only if you want them there
+# then make the working repo match (or re-clone from GitHub): back up D:\PROJECTS\Ledger first
+git config --global user.email "$NEW"                          # future commits
+```
+Cleaner alternative for a private repo with 0 forks and 0 PRs: delete the GitHub repo, recreate it empty and private,
+then push the rewritten `main` (no old SHAs remain on GitHub at all; cost: the one CI run's history and settings are
+lost). Either way, optionally ask GitHub Support to garbage-collect if you used force-push. Hashes cited in
+BUILD_STATE, the results ledger and commit messages stop resolving after the rewrite (trees and content are unchanged).
+
+### 7b. If the repo is (or becomes) public before the rewrite
+Everything in 7a, plus: (1) treat the address as **already disclosed**: anyone who cloned or viewed it keeps it, so the
+rewrite limits future exposure only; (2) ask GitHub Support to remove cached views and run GC (the doc's only stated
+mechanism), since no retention period is documented; (3) in GitHub settings enable "Keep my email addresses private"
+and "Block command line pushes that expose my email"; (4) rotate any credential that ever appeared in any commit —
+decide with the step-0.3 scan (commands A–C) and a secret scan over all history; my run found no such file in this
+task, but I did not run a secret scanner (UNVERIFIED); (5) re-check forks and PRs (`gh api repos/hashithhh/ledger
+--jq .forks_count`; `gh pr list --state all`) because forks keep the old commits. Recommended order: rewrite →
+force-push (or recreate) → scan the GitHub copy by cloning it fresh → only then flip to public.
+
+### 7c. Step 0.3 scan: commands A and B run on the real repo (2026-10-04, read-only)
+With the placeholder pattern `PLACEHOLDER-IDENTIFIER-REGEX-RUN6`: A and B printed nothing. Positive controls (to prove
+the commands work): A with `FAKE (rationale|judge unreachable)` → 8 files; B with `DRAFT \(Claude\) - owner must review`
+→ 6 lines. **Your command** (Git Bash, repo root; then repeat in the rewritten clone before pushing):
+```bash
+PAT='<your identifier regex>'
+git grep -I -l -E "$PAT" $(git rev-list --all) -- . | sed -E 's/^[0-9a-f]{40}://' | sort -u          # A
+git log --all --format='%H%n%an <%ae>%n%cn <%ce>%n%B' | grep -n -E "$PAT"                            # B
+```
+(and command C from section 6 for unreachable objects; expect no output from all three).
