@@ -725,3 +725,9 @@ contain the old address**. Primary source (GitHub docs "Removing sensitive data�
 reachable by SHA in cached views / PRs / forks until GitHub Support GCs; **no period stated → retention UNVERIFIED**.
 Command sequences for private (7a, force-push or delete+recreate) and public (7b) and the step-0.3 scan (7c: A and B
 run with a placeholder → no output; positive controls A 8 files, B 6 lines) in `docs/runbooks/first-push-and-ci.md` §7.
+
+### Task 9 — decision sheet (PROPOSED; nothing accepted)
+`docs/review/proposed/owner-decisions-run6.md`: 8 rows (content default keep OFF; Nexus gap A; apply honesty patch with
+two tweaks; ADR-006a stays PROPOSED but fix owner-set L3 values now; @v7 bump; Groq left incomplete; L6 keeps the
+pre-registered gate definition; adopt draft/owner-fixes per item), each with options, recommendation, code/doc impact,
+README wording.
