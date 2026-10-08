@@ -872,3 +872,20 @@ queue.py, schema.py, api/ingest.py untouched. New on main: labelling hardening, 
 analysis, ADOPTION-ORDER.md, runbook §8. New on the branch: judge pre-checks, rationale check, deep copy (+ the two main
 fixes cherry-picked). Local-only branch ci-preview. Owner next steps: ADOPTION-ORDER.md, owner-decisions-run6.md +
 turn-order decision, L3 (runbook L2-L3 §4/§6), L2 (§2), email rewrite (§7a), scan (§7c), push, first green CI (§8).
+
+## Completion session — 2026-10-08
+
+Owner requested completion and granted full access after being told that the owner-module fixes
+were prepared separately. Integrated ci-preview (prepared fixes, not a claim of personal rewriting).
+Main before changes: 12 failed / 550 passed / 6 deselected, 163.43 s; isolated ci-preview full suite:
+743 passed, 291.24 s. Updated full suite: **768 passed / 0 failed**, 285.24 s, including slow tests.
+
+New work: scorer-version pinning in eval-run snapshots (migration 0010, ADR-020; reproduced false
+pass before fixing); frozen L1b decomposed scorer as explicit opt-in with 72-combination parity
+(ADR-021; ADR-006a default remains proposed); synthetic real-Action CI exercise; verified v7
+checkout/setup-python/setup-node updates; README honesty corrections and current architecture/progress.
+
+Web 21/21 + build; Ruff/format; workflow schema/actionlint; uv lock offline; Compose config; wheel
+build/assets; frozen L1b hash verification all pass. Native PostgreSQL 16.2, isolated scratch cluster,
+loopback 55433, locale C, durability defaults, 16 MB buffers. No real judge call or owner label.
+Hosted CI pending at this checkpoint. See docs/progress.md for current blockers.
