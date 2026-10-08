@@ -1,11 +1,14 @@
 """The Action's synthetic fixture is prepared over HTTP against a real worker."""
 
+import runpy
+
 import pytest
-from conftest import _app, live_server, make_project
+from conftest import ROOT, _app, live_server, make_project
 from test_cli_run import Worker
 
 from ledger import cli
-from scripts.prepare_ci_gate import prepare
+
+prepare = runpy.run_path(str(ROOT / "scripts/prepare_ci_gate.py"))["prepare"]
 
 
 def test_ci_fixture_drives_pass_and_regression_and_refuses_reuse(db_url, monkeypatch, tmp_path):
