@@ -8,8 +8,10 @@ GET  /v1/eval-runs/{id}               per-attempt scores, per-case verdicts, run
 
 import psycopg
 import pytest
-from conftest import make_client, make_project
+from alembic import command
+from conftest import alembic_cfg, make_client, make_project
 
+from ledger.cli import EXIT_FOR_STATE
 from ledger.config import Settings
 from ledger.db import make_pool
 from ledger.scoring import build_handler
@@ -180,3 +182,103 @@ def test_a_case_without_any_input_is_unrunnable_and_errors_the_run(db_url):
         got = client.get(f"/v1/eval-runs/{run['id']}", headers=h).json()
     assert got["state"] == "error" and got["cases"][0]["verdict"] == "error"
     assert "no stored input" in got["cases"][0]["reason"]
+
+
+def test_changed_scorer_version_cannot_silently_pass_a_gate(suite):
+    client, headers, _, db_url = suite
+    run = client.post("/v1/eval-runs", json={"k": 1}, headers=headers).json()
+    for case in run["cases"]:
+        assert (
+            client.post(
+                f"/v1/eval-runs/{run['id']}/results",
+                json=_attempt(case["case_id"], 1, 1),
+                headers=headers,
+            ).status_code
+            == 201
+        )
+    _drain(db_url)
+    # Simulate a worker deployed with different logic before the run is read.
+    with psycopg.connect(db_url) as conn:
+        conn.execute(
+            "UPDATE scores SET scorer_version = 'prog-path_efficiency/v2' "
+            "WHERE turn_id IN (SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
+            (run["id"],),
+        )
+    result = client.get(f"/v1/eval-runs/{run['id']}", headers=headers).json()
+    assert result["state"] == "error"
+    assert EXIT_FOR_STATE[result["state"]] == 2
+    assert all(case["attempts"][0]["passed"] is None for case in result["cases"])
+
+
+def test_run_freezes_scorer_version_and_worker_refuses_a_different_version(suite):
+    client, headers, _, db_url = suite
+    with psycopg.connect(db_url) as conn:
+        conn.execute("UPDATE cases SET scorer_version = 'prog-path_efficiency/retired'")
+    run = client.post("/v1/eval-runs", json={"k": 1}, headers=headers).json()
+    assert all(case["scorer_version"] == "prog-path_efficiency/retired" for case in run["cases"])
+    # Editing the source case cannot change a frozen run.
+    with psycopg.connect(db_url) as conn:
+        conn.execute("UPDATE cases SET scorer_version = 'prog-path_efficiency/v1'")
+    for case in run["cases"]:
+        assert (
+            client.post(
+                f"/v1/eval-runs/{run['id']}/results",
+                json=_attempt(case["case_id"], 1, 1),
+                headers=headers,
+            ).status_code
+            == 201
+        )
+    _drain(db_url)
+    result = client.get(f"/v1/eval-runs/{run['id']}", headers=headers).json()
+    assert result["state"] == "error"
+    assert EXIT_FOR_STATE[result["state"]] == 2
+    assert all(case["scorer_version"] == "prog-path_efficiency/retired" for case in result["cases"])
+    with psycopg.connect(db_url) as conn:
+        assert (
+            conn.execute(
+                "SELECT count(*) FROM scores WHERE turn_id IN "
+                "(SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
+                (run["id"],),
+            ).fetchone()[0]
+            == 0
+        )
+        jobs = conn.execute(
+            "SELECT state, attempts, last_error FROM jobs WHERE turn_id IN "
+            "(SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
+            (run["id"],),
+        ).fetchall()
+    assert all(state == "dead" and attempts == 1 and "version" in error for state, attempts, error in jobs)
+
+
+def test_migration_0010_backfills_existing_runs_and_roundtrips(suite):
+    client, headers, _, db_url = suite
+    run = client.post("/v1/eval-runs", json={"k": 1}, headers=headers).json()
+    cfg = alembic_cfg(db_url)
+    command.downgrade(cfg, "0009")
+    command.upgrade(cfg, "head")
+    with psycopg.connect(db_url) as conn:
+        rows = conn.execute(
+            "SELECT scorer_version FROM eval_run_cases WHERE run_id = %s", (run["id"],)
+        ).fetchall()
+    assert rows == [("prog-path_efficiency/v1",)] * 2
+
+
+def test_matching_version_wins_over_a_newer_incompatible_score(suite):
+    client, headers, _, db_url = suite
+    run = client.post("/v1/eval-runs", json={"k": 1}, headers=headers).json()
+    for case in run["cases"]:
+        client.post(
+            f"/v1/eval-runs/{run['id']}/results", json=_attempt(case["case_id"], 1, 1), headers=headers
+        )
+    _drain(db_url)
+    with psycopg.connect(db_url) as conn:
+        conn.execute(
+            "INSERT INTO scores (turn_id, scorer, scorer_version, value, rationale, low_confidence) "
+            "SELECT turn_id, scorer, 'prog-path_efficiency/v2', 0, 'FAKE changed scorer', false "
+            "FROM scores WHERE turn_id IN "
+            "(SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
+            (run["id"],),
+        )
+    result = client.get(f"/v1/eval-runs/{run['id']}", headers=headers).json()
+    assert result["state"] == "passed"
+    assert all(case["attempts"][0]["scorer_version"] == "prog-path_efficiency/v1" for case in result["cases"])

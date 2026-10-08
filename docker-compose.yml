@@ -10,10 +10,12 @@ x-app: &app
     # Programmatic scorers only by default: no judge is configured and projects are metadata-only
     # (ADR-013). Add task_completion,groundedness once LEDGER_JUDGE_* is set.
     LEDGER_SCORERS: ${LEDGER_SCORERS:-tool_call_correctness,path_efficiency}
+    LEDGER_TASK_COMPLETION_MODE: ${LEDGER_TASK_COMPLETION_MODE:-original}
     LEDGER_JUDGE_BASE_URL: ${LEDGER_JUDGE_BASE_URL:-}
     LEDGER_JUDGE_MODEL: ${LEDGER_JUDGE_MODEL:-}
     LEDGER_JUDGE_API_KEY_ENV: ${LEDGER_JUDGE_API_KEY_ENV:-}
     LEDGER_JUDGE_TEMPERATURE: ${LEDGER_JUDGE_TEMPERATURE:-}
+    LEDGER_JUDGE_MAX_TOKENS: ${LEDGER_JUDGE_MAX_TOKENS:-1024}
     LEDGER_JUDGE_EXTRA_BODY: ${LEDGER_JUDGE_EXTRA_BODY:-}
     LEDGER_AGENT_MODEL: ${LEDGER_AGENT_MODEL:-}
 

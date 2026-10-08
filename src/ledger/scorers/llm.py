@@ -95,6 +95,9 @@ class _LLMScorer(Scorer):
         self.prompt_sha = sha
         self.version = f"llm-{self.name}/v1/prompt-{sha[:12]}/judge-{judge.config.model}"
 
+    def _parse(self, content):
+        return parse_reply(content)
+
     def score(self, turn: TurnView) -> Score:
         if not turn.content_stored:
             raise NotScorable(f"{self.name} needs content; this project stores metadata only")
@@ -110,7 +113,7 @@ class _LLMScorer(Scorer):
         last_error = None
         for attempt in (1, 2):  # one retry on a parse failure, same prompt (as in the probe)
             reply = self._judge.complete(prompt)
-            value, last_error = parse_reply(reply.content)
+            value, last_error = self._parse(reply.content)
             # DRAFT (Claude, draft/owner-fixes, run 7): judge-origin problems are checked here, BEFORE
             # Score is built, so they stay retryable. Score raises InvalidScore (a NotScorable: dead after one
             # call) for anything invalid, which is right for a deterministic programmatic scorer but wrong for
@@ -129,6 +132,8 @@ class _LLMScorer(Scorer):
                     "latency_s": reply.latency_s,
                     "parse_attempts": attempt,
                 }
+                if "checks" in value:
+                    details["checks"] = value["checks"]
                 if problem := details_problem(details):
                     raise JudgeError(f"judge reply cannot be stored: {problem}")
                 return Score(value["score"], value["rationale"], value["low_confidence"], details=details)

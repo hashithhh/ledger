@@ -36,6 +36,8 @@ class Settings:
     ui_dir: str = "web/dist"
     # Scorers enqueued for every ingested turn (comma-separated in LEDGER_SCORERS).
     scorers: tuple[str, ...] = ("task_completion",)
+    # L1b decomposition is opt-in until blind human-label validation (ADR-006a).
+    task_completion_mode: str = "original"
     # Judge (OpenAI-compatible). Empty base_url/model = no judge: only programmatic scorers can run.
     # Temperature has no default on purpose (strings here; parsed by JudgeConfig.from_settings).
     judge_base_url: str = ""
