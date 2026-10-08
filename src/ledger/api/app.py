@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 import psycopg
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg_pool import PoolTimeout
@@ -21,6 +25,19 @@ UI_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; "
     "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
+
+
+def _renderable(value: Any) -> Any:
+    """`value` with non-finite floats as their repr and strings made UTF-8 encodable (backslash escapes)."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return repr(value)
+    if isinstance(value, str):
+        return value.encode("utf-8", "backslashreplace").decode("utf-8")
+    if isinstance(value, dict):
+        return {_renderable(k): _renderable(v) for k, v in value.items()}
+    if isinstance(value, list | tuple):
+        return [_renderable(v) for v in value]
+    return value
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -38,6 +55,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             pool.close()
 
     app = FastAPI(title="Ledger", version="0.1.0", lifespan=lifespan)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+        # DRAFT (Claude, draft/owner-fixes): FastAPI's default handler echoes each error's input, and a body
+        # holding NaN/Infinity or a lone surrogate (which the schema now rejects) cannot be rendered as JSON,
+        # so the 422 itself became a 500. Same shape as the default, with those values made renderable.
+        return JSONResponse({"detail": _renderable(jsonable_encoder(exc.errors()))}, status_code=422)
 
     @app.middleware("http")
     async def bound_request_body(request: Request, call_next):

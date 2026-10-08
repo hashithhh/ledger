@@ -22,12 +22,14 @@ ROOT = Path(__file__).resolve().parents[1]
 MODULES = {
     # module: (source file, frozen acceptance tests, review tests added 2026-10-01)
     "identity": ("src/ledger/identity.py", ["tests/test_identity.py"], ["tests/test_review_identity.py"]),
-    "schema": ("src/ledger/schema.py", ["tests/test_trace_schema.py"], ["tests/test_review_schema.py"]),
+    "schema": ("src/ledger/schema.py", ["tests/test_trace_schema.py"],
+               ["tests/test_review_schema.py", "tests/test_review_schema_fixes.py"]),
     "ingest": ("src/ledger/api/ingest.py", ["tests/test_ingest.py"], ["tests/test_review_ingest.py"]),
     "queue": ("src/ledger/queue.py", ["tests/test_queue.py", "tests/test_queue_hardening.py"],
               ["tests/test_review_queue.py"]),
     "scorer_base": ("src/ledger/scorers/base.py", ["tests/test_scorer_interface.py"],
-                    ["tests/test_review_scorer_base.py"]),
+                    ["tests/test_review_scorer_base.py", "tests/test_review_scorer_base_fixes.py",
+                     "tests/test_review_scorer_base_hardening.py", "tests/test_judge_retry_semantics.py"]),
 }  # fmt: skip
 
 
