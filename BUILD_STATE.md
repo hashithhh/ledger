@@ -889,3 +889,18 @@ Web 21/21 + build; Ruff/format; workflow schema/actionlint; uv lock offline; Com
 build/assets; frozen L1b hash verification all pass. Native PostgreSQL 16.2, isolated scratch cluster,
 loopback 55433, locale C, durability defaults, 16 MB buffers. No real judge call or owner label.
 Hosted CI pending at this checkpoint. See docs/progress.md for current blockers.
+
+### Hosted CI and Nexus bridge — 2026-10-08 UTC / 2026-10-09 IST
+
+Private verification branch completion-20261008. First run 37824179516 found a pytest entrypoint
+import issue in the new fixture test (local python -m pytest versus CI pytest); fixed in ab888ba
+and verified with the console pytest entrypoint. Run **37824388429 PASS**: 761 passed / 7 deselected
+(75.41 s), web 21 tests/build pass, container build/Compose SMOKE PASS, actual Action unchanged
+synthetic agent 3/3 cases passed and injected path_loop 3/3 regressed. This is not L6.
+
+Read-only Nexus investigation found the existing /agents/query endpoint. Added a Ledger-side callable
+bridge with 18 contract tests; no Nexus application edits. Its response has no context/tools, explicitly
+disclosed, so it supports task-completion-only suites. Added docs/examples/nexus-ledger-gate.yml and
+copied it to Nexus/.github/workflows/ledger-gate.yml (manual; secrets/live services required).
+An existing Nexus .git/index.lock prevented staging/committing the new workflow; lock left untouched,
+all pre-existing application edits left untouched. Real L2/L3/L6 remain unmeasured.

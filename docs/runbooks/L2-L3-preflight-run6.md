@@ -1,5 +1,11 @@
 # L2 preflight and L3 readiness (run 6, 2026-10-04) — nothing was run against Nexus, nothing was labelled
 
+> Update 2026-10-09 IST: the existing synchronous Nexus query endpoint now has a Ledger-side
+> callable bridge (ledger.adapters.nexus_agent:agent). The earlier assertion that a new Nexus
+> application endpoint is necessary is superseded. The tool/context evidence gap and the need
+> for live services, real documents, and owner labels remain. See docs/runbooks/nexus-gate.md.
+
+
 Read-only checks by Claude on the owner's machine, 2026-10-03 ~20:40Z (2026-10-04 IST). No score was viewed or
 computed on any turn. Base procedures: [`L2-nexus-run.md`](L2-nexus-run.md) (L2) and ADR-006a's last section (L3).
 

@@ -10,7 +10,8 @@ confidence flag, low scores become candidate regression cases that a **human mus
 expected behaviour** (audited), and a CI gate re-runs promoted cases and exits non-zero on regressions
 so a required check can block a merge.
 The gate is shown only locally on synthetic data: 5 of 5 injected regression kinds caught with content storage
-on (L5), **1 of 5 with the default metadata-only storage (L5c)**; it has never run in real CI. Ledger
+on (L5), **1 of 5 with the default metadata-only storage (L5c)**. A synthetic three-case Action test
+also passes on GitHub; real-agent CI quality remains unmeasured. Ledger
 **publishes measurements of its own pipeline**, including the ones that fail. It is an engineering and
 measurement project, not a new product category.
 
@@ -98,6 +99,10 @@ the scorer version: old cases require their original version and return an infra
 the worker cannot supply it. See [ADR-020](docs/adr/020-pin-replay-scorer-version.md) and
 [ADR-021](docs/adr/021-opt-in-decomposed-task-completion.md).
 
+For the existing Nexus query API, use [the Ledger-side bridge](docs/runbooks/nexus-gate.md). It
+requires no Nexus application changes and supports task-completion-only suites; context/tool evidence
+is unavailable from the synchronous response.
+
 Review and gate:
 
 ```bash
@@ -109,8 +114,9 @@ ledger diff 41 42                                # what changed between two gate
 
 In GitHub Actions: `uses: <owner>/ledger@<ref>` (see `action.yml` and `docs/examples/ledger-gate.yml`);
 it is designed to name each failing case with the expected behaviour it broke. The Action is built and
-linted but has **not been exercised on GitHub in the recorded measurements**. This repo's own CI first ran
-on 2026-10-02; that lint-and-test workflow is separate from the regression gate measured by L6.
+linted and **exercised on GitHub against a synthetic three-case suite**: the unchanged agent passes,
+and an injected path loop returns regression. [The verified run](https://github.com/hashithhh/ledger/actions/runs/37824388429)
+also builds the image and checks Compose recovery. This is not a real Nexus gate or the L6 measurement.
 
 ## Measurements
 
@@ -130,7 +136,7 @@ design before any number existed and are never edited. Current status:
 | L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
 | L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
 | L5c | Gate on a metadata-only project (content off, the default) | **measured: 1/5 caught (path_loop only) — kill threshold fired**, as predicted before the run; 0/20 false blocks (certain by construction). Deterministic agent, programmatic scorers, simulated reviewer supplying the replay input |
-| L6 | CI wall-clock of the gate | not run: the gate has never run in CI (this repo's own CI is a different job) |
+| L6 | CI wall-clock of the gate in an agent repository | not measured: the synthetic Action exercise in this repo is separate evidence; the Nexus gate has not run |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s** on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
 
@@ -149,8 +155,8 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
   synthetic data with a designer leak.
 - **L5 and L5b are deterministic by construction.** They show the gate's mechanics, not its behaviour
   with an LLM judge or a non-deterministic agent; the flake policy was never exercised.
-- **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (the gate's wall-clock in CI; the gate
-  has never run in CI).
+- **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (gate wall-clock in the agent
+  repository). The synthetic Action test here is not Nexus dogfooding.
 - **Owner implementation fixes are integrated.** The 12 previously failing review cases are covered by the
   integrated schema and authentication fixes. Personal owner rewrites remain a separate learning requirement.
 - **No deletion or retention.** Ledger has no built-in content deletion or retention policy; operators must

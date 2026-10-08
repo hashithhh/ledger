@@ -1,4 +1,4 @@
-# Ledger progress — 2026-10-08
+# Ledger progress — 2026-10-09 IST
 
 This is the current repository snapshot. BUILD_STATE.md retains the historical session logs;
 the results ledger retains all original measurement targets and failed results.
@@ -16,7 +16,9 @@ the results ledger retains all original measurement targets and failed results.
 - [x] React: **21 passed**, production build passes.
 - [x] Ruff, formatting, lockfile, workflow/schema lint, Compose configuration and wheel build pass.
 - [x] Frozen L1b inputs/script hashes unchanged; wheel contains the new scorer and prompt.
-- [ ] Hosted CI verification: pending the verification-branch push.
+- [x] Hosted CI [37824388429](https://github.com/hashithhh/ledger/actions/runs/37824388429): all jobs pass, including actual synthetic Action pass/regression checks.
+- [x] Added the Ledger-side Nexus query bridge (18 contract tests).
+- [x] Added a manual Nexus workflow locally; live services/secrets and a reviewed suite are still required.
 
 Tests used an isolated native PostgreSQL 16.2 cluster on Windows (locale C, durability defaults,
 shared_buffers 16 MB, loopback port 55433). These timings are not L6 and are not comparable with
@@ -34,8 +36,12 @@ with 6 slow tests deselected; the prepared fix checkout separately passed all 74
 | L3 | At least 50 unseen real turns, labelled blind by the owner before scorer output. No labels created or opened this session. |
 | L5/L5b realism | Existing measurements use deterministic agents/judges. Real stochastic-agent false-block evidence is still absent. |
 | L6 | Gate wall-clock in an agent repository's CI remains unmeasured. This repo's synthetic Action test is a separate verification. |
-| Nexus workflow | Needs a usable agent callable/endpoint and accessible Ledger service; Nexus application code stays unchanged. |
+| Nexus workflow | File added locally; existing Nexus index.lock blocked committing it. Configure live services/secrets and run it. Application code is untouched. |
 | Public release | Repository remains private; historical author-email review/rewrite remains an owner publication decision. |
+
+The new [Nexus bridge/runbook](runbooks/nexus-gate.md) removes the request-format blocker without
+changing Nexus application code. The synchronous API still omits tool/context evidence; use
+task-completion-only suites with this bridge.
 
 Use [the L2/L3 runbook](runbooks/L2-L3-preflight-run6.md) for data preparation, and
 [the owner adoption sheets](review/adoption/ADOPTION-ORDER.md) for the personal learning requirement.
