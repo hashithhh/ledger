@@ -1,5 +1,5 @@
 # Example: block a pull request that reintroduces a failure promoted in Ledger.
-# Copy to .github/workflows/ in the agent's repository. Not run in this repository (no remote).
+# Copy to .github/workflows/ in the agent's repository. Requires a running Ledger service and the agent callable in the target repository.
 name: ledger-gate
 
 on:
@@ -12,8 +12,8 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install the agent-under-test
