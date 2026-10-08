@@ -1,5 +1,11 @@
 # Proposed decision: the Nexus `tool_calls = []` gap
 
+> Update 2026-10-09 IST: the existing synchronous Nexus query endpoint now has a Ledger-side
+> callable bridge (ledger.adapters.nexus_agent:agent). The earlier assertion that a new Nexus
+> application endpoint is necessary is superseded. The tool/context evidence gap and the need
+> for live services, real documents, and owner labels remain. See docs/runbooks/nexus-gate.md.
+
+
 **Status: PROPOSED (Claude, 2026-10-03, run 5 Task 5b). The owner decides.** Evidence and the full option
 analysis: `docs/notes/nexus-tool-call-gap.md` (read-only investigation of Nexus at b5ee7f2) and
 `docs/notes/nexus-gap-decision-brief.md`. Nexus is not changed by anything here.
