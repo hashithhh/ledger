@@ -25,5 +25,7 @@
 | 017 | Candidate dedup defaults to recording signatures only (after L4 fired) | Provisional — owner decides |
 | 018 | Flake policy: 3 attempts per case, a majority (2 of 3) must pass | Provisional |
 | 019 | Exit codes 0 pass / 1 regression / 2 judge-infra; a regression outranks an error | Provisional |
+| 020 | Pin scorer versions in regression-run snapshots; mismatch is exit 2 | Implemented 2026-10-08 |
+| 021 | Frozen L1b task completion as an explicit opt-in; default adoption awaits L3 | Implemented 2026-10-08 |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |

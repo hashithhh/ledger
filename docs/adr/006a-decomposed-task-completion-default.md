@@ -118,3 +118,10 @@ labelling starts**, so the bar cannot move after the result is known.
 
 Not covered here: groundedness (ADR-006 already sets its default), and the Groq comparator (no decision depends on
 it).
+
+## Implementation update — 2026-10-08
+
+The service now offers the frozen scorer as an explicit opt-in (ADR-021), including derived rationale,
+conservative null-based confidence, and parity tests. This supersedes the earlier implementation-only
+statements that it was not built. Default adoption remains PROPOSED; none of the L3 acceptance criteria
+above has been claimed as met.

@@ -87,7 +87,7 @@ def _run_row(conn, project_id: int, run_id: int) -> dict:
 
 def _run_cases(conn, run_id: int) -> list[dict]:
     rows = conn.execute(
-        "SELECT case_id, scorer, threshold, input, expected_behaviour FROM eval_run_cases "
+        "SELECT case_id, scorer, threshold, input, expected_behaviour, scorer_version FROM eval_run_cases "
         "WHERE run_id = %s ORDER BY case_id",
         (run_id,),
     ).fetchall()
@@ -98,6 +98,7 @@ def _run_cases(conn, run_id: int) -> list[dict]:
             "threshold": r[2],
             "input": r[3],
             "expected_behaviour": r[4],
+            "scorer_version": r[5],
             "runnable": r[3] is not None,
         }  # fmt: skip
         for r in rows
@@ -114,10 +115,11 @@ def create_run(body: CreateRun, request: Request, ident: Identity = Depends(requ
             (ident.project_id, body.k, min_passes, body.label, body.agent, ident.label),
         ).fetchone()[0]
         conn.execute(
-            "INSERT INTO eval_run_cases (run_id, case_id, scorer, threshold, input, expected_behaviour) "
+            "INSERT INTO eval_run_cases "
+            "(run_id, case_id, scorer, threshold, input, expected_behaviour, scorer_version) "
             # ADR-013b: the stored question, else the reviewer-supplied replay input (metadata-only cases)
             "SELECT %s, id, scorer, threshold, COALESCE(snapshot->>'input', replay_input), "
-            "expected_behaviour FROM cases "
+            "expected_behaviour, scorer_version FROM cases "
             "WHERE project_id = %s AND state = 'promoted'",
             (run_id, ident.project_id),
         )
@@ -221,7 +223,8 @@ FROM eval_run_attempts a
 JOIN eval_run_cases c ON c.run_id = a.run_id AND c.case_id = a.case_id
 LEFT JOIN LATERAL (
     SELECT value, rationale, scorer_version, low_confidence FROM scores
-    WHERE turn_id = a.turn_id AND scorer = c.scorer ORDER BY id DESC LIMIT 1
+    WHERE turn_id = a.turn_id AND scorer = c.scorer
+    ORDER BY (scorer_version = c.scorer_version) DESC, id DESC LIMIT 1
 ) s ON true
 LEFT JOIN jobs j ON j.turn_id = a.turn_id AND j.scorer = c.scorer
 WHERE a.run_id = %s
@@ -252,9 +255,11 @@ def _evaluate(run: dict, cases: list[dict], rows: list) -> tuple[str, dict]:
             case["case_id"], []
         ):
             status, outcome = _outcome(agent_error, value, case["threshold"], job_state)
+            if not agent_error and value is not None and version != case["scorer_version"]:
+                status, outcome = "scorer_version_mismatch", "error"
             outcomes.append(outcome)
             attempts.append({"attempt": attempt, "status": status, "value": value,
-                             "passed": None if value is None else value >= case["threshold"],
+                             "passed": (value >= case["threshold"]) if status == "scored" else None,
                              "rationale": rationale, "scorer_version": version, "low_confidence": low,
                              "agent_error": agent_error})  # fmt: skip
         if case["runnable"]:

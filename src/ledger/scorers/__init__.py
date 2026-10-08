@@ -14,13 +14,18 @@ NEEDS_CONTENT = {
 }
 
 
-def build_scorers(names, judge) -> list[Scorer]:
+def build_scorers(names, judge, *, task_completion_mode="original") -> list[Scorer]:
     """Instantiate the enabled scorers. LLM scorers need a judge client."""
+    from ledger.scorers.decomposed import DecomposedTaskCompletionScorer
     from ledger.scorers.llm import GroundednessScorer, TaskCompletionScorer
     from ledger.scorers.programmatic import PathEfficiencyScorer, ToolCallCorrectnessScorer
 
+    if task_completion_mode not in ("original", "decomposed"):
+        raise ValueError("LEDGER_TASK_COMPLETION_MODE must be 'original' or 'decomposed'")
     classes = {
-        "task_completion": TaskCompletionScorer,
+        "task_completion": (
+            DecomposedTaskCompletionScorer if task_completion_mode == "decomposed" else TaskCompletionScorer
+        ),
         "groundedness": GroundednessScorer,
         "tool_call_correctness": ToolCallCorrectnessScorer,
         "path_efficiency": PathEfficiencyScorer,

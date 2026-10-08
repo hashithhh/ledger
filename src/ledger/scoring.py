@@ -74,7 +74,10 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
             "judges tend to favour their own outputs",
             config.model,
         )
-    scorers = {s.name: s for s in build_scorers(settings.scorers, judge)}
+    scorers = {
+        s.name: s
+        for s in build_scorers(settings.scorers, judge, task_completion_mode=settings.task_completion_mode)
+    }
     threshold = case_thresholds(settings)  # validated at start, not per job
     if settings.dedup not in ("structural", "off"):
         raise ValueError(f"LEDGER_DEDUP must be 'structural' or 'off', got {settings.dedup!r}")
@@ -86,6 +89,19 @@ def build_handler(settings: Settings, judge_transport: httpx.BaseTransport | Non
         turn = load_turn(conn, job.turn_id)
         if scorer.needs_content and not turn.content_stored:
             raise NotScorable(f"{scorer.name} needs content; the project stores metadata only")
+        # The run snapshot, not client metadata, is authoritative for the required version.
+        if "ledger_eval_run" in (turn.metadata or {}):
+            expected = conn.execute(
+                "SELECT c.scorer_version FROM eval_run_attempts a "
+                "JOIN eval_run_cases c ON c.run_id = a.run_id AND c.case_id = a.case_id "
+                "WHERE a.turn_id = %s AND c.scorer = %s",
+                (job.turn_id, job.scorer),
+            ).fetchone()
+            if expected is not None and expected[0] != scorer.version:
+                raise NotScorable(
+                    f"scorer version mismatch: case requires {expected[0]!r}; "
+                    f"worker provides {scorer.version!r}"
+                )
         result = scorer.score(turn)  # slow (judge call): outside any transaction
         min_samples = settings.cold_start_min_samples
 
