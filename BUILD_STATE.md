@@ -888,7 +888,7 @@ checkout/setup-python/setup-node updates; README honesty corrections and current
 Web 21/21 + build; Ruff/format; workflow schema/actionlint; uv lock offline; Compose config; wheel
 build/assets; frozen L1b hash verification all pass. Native PostgreSQL 16.2, isolated scratch cluster,
 loopback 55433, locale C, durability defaults, 16 MB buffers. No real judge call or owner label.
-Hosted CI pending at this checkpoint. See docs/progress.md for current blockers.
+Hosted CI completed after this checkpoint; see the final run below and docs/progress.md.
 
 ### Hosted CI and Nexus bridge — 2026-10-08 UTC / 2026-10-09 IST
 
@@ -904,3 +904,5 @@ disclosed, so it supports task-completion-only suites. Added docs/examples/nexus
 copied it to Nexus/.github/workflows/ledger-gate.yml (manual; secrets/live services required).
 An existing Nexus .git/index.lock prevented staging/committing the new workflow; lock left untouched,
 all pre-existing application edits left untouched. Real L2/L3/L6 remain unmeasured.
+
+Final verification on main, 2026-10-09 IST: local full suite **786 passed / 0 failed** including slow tests (288.15 s). Hosted CI run [37825307927](https://github.com/hashithhh/ledger/actions/runs/37825307927) PASS: Python 779 passed / 7 deselected, web 21 passed/build, container and Compose smoke passed, and the actual Action passed the unchanged synthetic fixture and rejected the injected path_loop fixture. This remains synthetic verification, not L2/L3/L6 evidence. Ledger main is pending publication at this checkpoint.
