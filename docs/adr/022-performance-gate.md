@@ -64,6 +64,25 @@ thresholds stay unchanged; L8/L9/L10 remain NOT MEASURED.
   to exit 2; decide whether to investigate the unexplained +5.7% shift before
   L8, without prejudging it. No workload hashes, targets or kills are changed.
 
+### Amendment 3 — separate Ollama residency from whole-GPU allocation
+
+Earlier amendment lists remain auditable. This follow-up to owner commit
+`56b5270` changes classification only; status stays PROPOSED, L8/L9/L10 stay
+NOT MEASURED, and targets, kills, hashes and prompt text stay unchanged.
+
+- Restrict `residency_changed` to readable mismatches in `ollama ps` processor
+  split/reported model size against frozen expected fields, never whole-GPU memory.
+- With matching Ollama fields, an out-of-interval loaded `memory.used` is
+  SUSPECTED competing load, `vram_envelope_exceeded`/exit 2, not exit 1.
+- If both differ, use exit 1 only with a passed pre-load VRAM baseline and no
+  failed independent competing-load/validity guard; otherwise exit 2. Unreadable
+  required Ollama fields still give exit 2. Memory alone cannot trigger regression.
+- Separate L10 false-block/infra accounting and L9 per-dose Ollama bindings
+  from its memory suspicion interval; retain both timestamped evidence streams
+  and classification/precedence in the implementation contract.
+- Whether Ollama's split/size exposes silent partial offload with unchanged
+  reported fields is **UNVERIFIED**. No calibrated tolerance is invented.
+
 ## Context
 
 Ledger currently scores trace quality, proposes failed cases, requires a human
@@ -141,10 +160,12 @@ be immutable in each run snapshot, following ADR-020's scorer-version rule.
 Changing any pin or allowance requires a new reviewed contract/version; never
 rebaseline automatically after a failing candidate run.
 
-Freeze expected loaded residency with B: processor split, reported model size
-and permitted total `memory.used` interval, using the pre-registration's
-predeclared L8-derived construction. The exploratory 100% GPU/about 4,414 MiB/
-3.9 GB is not yet a registered value. Proposed interval construction takes the
+Freeze expected **Ollama** residency with B: its `ollama ps` processor split and
+reported model size. Separately freeze a whole-GPU `memory.used` suspicion
+interval using the pre-registration's unchanged L8-derived construction; it
+is not an Ollama residency field or regression bound. The exploratory
+100% GPU/about 4,414 MiB/3.9 GB is not yet a registered value.
+Proposed interval construction takes the
 minimum/maximum of comparable loaded observations from all valid L8 runs; split
 and size must be consistent or B promotion is AMBER. No candidate-driven
 tolerance expansion. Construction/sampling sensitivity and normal VRAM
@@ -186,8 +207,11 @@ functions of the measured speed or its direct consequences;
 `residency_changed` is a contract violation, not an environment failure.
 Use observable non-Ollama engine activity (>5% for two 1 s samples), frozen
 process identities, the proposed **400–900 MiB unloaded/pre-load** VRAM envelope
-and settled-idle utilization checks. Loaded-model memory is not an infrastructure
-envelope; it participates in the serving-residency contract below. Sensitivity
+and settled-idle utilization checks. Whole-GPU memory is not an Ollama
+residency field: `memory.used` outside its frozen interval with
+matching Ollama fields is a SUSPECTED competing-load signal, exit 2 with reason
+`vram_envelope_exceeded`. Evaluate it jointly with Ollama's own fields under
+the ordering below; it cannot by itself produce `residency_changed`. Sensitivity
 of the extra signals is UNVERIFIED; GPU process presence under WDDM is not load.
 
 GPU samples remain 250 ms, but amended coverage permits a **2 s** maximum gap
@@ -217,27 +241,39 @@ registration. The agent cannot silently waive that prerequisite.
 Malformed measurements, OOM or timeout are
 infrastructure failures. Never classify them as a measured slowdown.
 
-With a clean idle baseline and every other validity check passing, compare
-observed loaded processor split/model size/memory with the frozen residency
-contract throughout the run. **Any readable mismatch is whole-run REGRESSION,
-reason `residency_changed`, exit 1, regardless of speed**: it is not one failed
-attempt and cannot be voted away by two passing attempts. Unreadable or unbound
-required residency is exit 2, never an assumed match. First validate all
-independent guards/evidence, then apply this residency rule; only when it
-matches throughout does the unchanged 2-of-3 decode rule decide the run.
-Record all available speed decisions separately and all mismatch checkpoints.
+For post-freeze replay, use this whole-run ordering:
+
+1. A failed pre-load VRAM baseline, independent competing-load or other validity
+   guard, unbound required contract, or unreadable required evidence (including
+   `ollama ps`) returns **exit 2**, never an assumed residency match.
+2. Otherwise **only a readable mismatch in Ollama's own `ollama ps` processor
+   split and/or reported model size** produces whole-run REGRESSION,
+   **`residency_changed`/exit 1**, regardless of speed or 2-of-3. If whole-GPU
+   memory is also out of interval, this remains exit 1 because the pre-load
+   baseline and independent competing-load/validity checks passed. Retain the
+   memory excursion as suspicion evidence; it is not a second independent
+   guard failure that overrides this Ollama-based outcome.
+3. Otherwise, with Ollama fields matching throughout, any loaded whole-GPU
+   `memory.used` excursion produces **`vram_envelope_exceeded`/exit 2** for
+   SUSPECTED competing load, never exit 1, even if the measured decode was slow.
+4. Only if both checks pass apply the unchanged 2-of-3 decode decision.
+
+Whole-GPU memory alone can never trigger `residency_changed` or convert a run
+to regression. Record all available speed decisions and every comparison.
 
 Residual risk: foreign allocation **after load** can cause silent offload that
-the clean pre-load envelope cannot reveal. Existing in-run competing-load
-signals alone supply exogenous evidence for this cause; their coverage is
-UNVERIFIED. Do not infer an environment failure merely from changed residency
-or reduced draw. A separately observed competing-load failure remains exit 2.
+the clean pre-load envelope cannot reveal. Independent competing-load coverage
+is UNVERIFIED; whole-GPU memory adds suspicion, not proof of that cause. Follow
+the joint ordering above, not a residency diagnosis from memory allocation.
+Reduced draw alone still cannot produce exit 2. Whether `ollama ps` split/size
+is sensitive enough to detect silent partial offload **without changing those
+reported fields** is **UNVERIFIED**; no calibrated tolerance is introduced.
 
 | Outcome | Exit | Proposed meaning |
 |---|---|---|
-| Pass | 0 | Complete, valid nonempty workload; residency matches throughout and at least two of three decode attempts meet the contract |
-| Regression | 1 | Valid workload with any whole-run `residency_changed`, regardless of speed; otherwise at least two of three decode attempts miss the contract |
-| Infrastructure | 2 | An independent validity guard fails, evidence/required residency is unreadable or incomplete, warm-up is unstable, or a required contract/pin (including expected residency) is unbound |
+| Pass | 0 | Complete, valid nonempty workload; Ollama split/size match and the memory suspicion check passes throughout; at least two of three decode attempts meet the contract |
+| Regression | 1 | Passed pre-load and independent validity/competing-load checks with a readable Ollama split/size mismatch (`residency_changed`), even if whole-GPU memory is out of interval; otherwise a valid 2-of-3 decode failure |
+| Infrastructure | 2 | Failed independent guard, unreadable/incomplete required evidence or unbound contract; also `vram_envelope_exceeded` for loaded whole-GPU memory outside its interval with Ollama fields matching, never a memory-only regression |
 
 Validate **all** performance conditions before persisting a decided performance
 verdict. If an AC loss or other global failure is discovered after two bad
@@ -262,10 +298,14 @@ The current repo recognizes four quality scorers only. `AttemptResult` in
 the CLI copies a fixed list of result fields. It does not currently preserve
 server timing/condition data. Its decided-run behavior also needs care for
 late invalidation. Merely adding a scorer name would not implement this ADR.
-Evidence ingestion must store **expected-versus-observed residency**, its
-baseline/per-dose contract identity, allowed interval, observation times and
-mismatch reasons. Persist `residency_changed` as a run-level outcome separate
-from attempt scores and environment failures; the existing APIs do not yet do so.
+Evidence ingestion must store **expected-versus-observed Ollama processor
+split/reported model size**, separate whole-GPU `memory.used` observations and
+their suspicion interval, with raw values, timestamps, phase/checkpoint
+alignment and baseline/per-dose contract identity. Store individual comparison
+and independent guard results, both reason signals when present, and the final
+precedence decision. Persist `residency_changed` (Ollama-only exit 1) separately
+from `vram_envelope_exceeded` (memory-only suspicion/exit 2), attempt scores and
+other environment failures; the existing APIs do not yet do so.
 
 Future work must explicitly design evidence ingestion and validation, contract
 storage and snapshot identity, whole-run condition handling, review display and
@@ -290,8 +330,11 @@ for exact formulas, pins, targets, predictions, sample sizes and stop rules:
   [tagged API types](https://github.com/ollama/ollama/blob/v0.35.1/api/types.go).
   Treat it as one residency-eligible gross arm, reporting achieved losses;
   0 is omitted, not claimed distinguishable from 8. Bind per-dose expected
-  residency and memory-clock settings before runs; compare to that bound dose,
-  not the default residency. Draw stays record-only. A residency-only exit 1
+  `ollama ps` split/size, a separate memory suspicion interval, and memory-clock
+  settings before runs; compare Ollama fields to that bound dose, not the
+  default residency. Per-dose whole-GPU memory is evidence/an exit-2 suspicion
+  signal, never a regression trigger. Apply the same both-differ precedence.
+  Draw stays record-only. A residency-only exit 1
   cannot satisfy L9 decode detection: report the 2-of-3 speed decision separately.
   The 8B swap stays an unbound
   positive control. At achieved loss ≥15%, catching <4/5 still kills.
@@ -323,9 +366,11 @@ residency bindings, cached-count semantics
 and sensitivity candidates remain explicit open prerequisites, not implementation
 defaults. Record session, CPU, memory, power availability and cache provenance
 with every number and aggregate.
-Retain idle/active draw as record-only evidence. L10 false-block counts include
-valid `residency_changed` exit-1 outcomes, broken out by reason; never move them
-into the infrastructure denominator.
+Retain idle/active draw as record-only evidence. L10 residency false blocks
+include only valid **Ollama split/size-based** `residency_changed` outcomes,
+alongside decode false blocks. `vram_envelope_exceeded` belongs in exit 2 and
+makes the 20-valid-run target INCOMPLETE; it never counts as a false block.
+Keep all scheduled outcomes, both signals and applied precedence visible.
 
 ## Alternatives and tradeoffs
 
@@ -373,7 +418,8 @@ sample sizes and warm-up cost; aggregate workload versus per-prompt cases;
 secondary timing being report-only; and deferred mixed-suite semantics.
 Also decide whether to accept reviewer-recommended whole-run
 **`residency_changed` → exit 1** (the current PROPOSED rule) or explicitly amend
-it to exit 2. Review the predeclared residency binding/tolerance construction.
+it to exit 2. Review Ollama-only expected residency and the separately frozen
+whole-GPU memory suspicion construction; no new tolerance is calibrated.
 Separately decide whether to investigate the unexplained exploratory **+5.7%**
 session shift (59.77 versus 63.19 tok/s; causes unknown) **before L8**. This ADR
 does not pre-judge that choice; existing spread >3% still blocks B promotion.
