@@ -1,6 +1,6 @@
 # ADR-022: Performance contracts in the case promotion and regression flow
 
-Status: **PROPOSED** — 2026-10-16. Owner review required; not implemented.
+Status: **APPROVED** — 2026-10-16; approved text = commit 5892565. Not implemented.
 
 Experiment: [Run 8A performance pre-registration](../results/perf-gate-preregistration.md).
 Repository inspected: `5f0688cc13feb37dd9adc837398b3f374dbaa47a`.

@@ -1,6 +1,6 @@
 # Performance gate pre-registration — Run 8A
 
-Status: **PROPOSED — NOT APPROVED; no L8/L9/L10 measurements run.**
+Status: **APPROVED** — 2026-10-16; approved text = commit 5892565; no L8/L9/L10 measurements run.
 Written 2026-10-16 against Ledger `5f0688cc13feb37dd9adc837398b3f374dbaa47a`.
 Related decision: [ADR-022](../adr/022-performance-gate.md).
 
@@ -810,9 +810,10 @@ latency is intentionally report-only until calibrated. These are proposals,
 not discovered constants. The new script's guard observability, alternative
 load bindings and exact model exports must be verified before execution.
 
-- **Residency verdict:** accept `residency_changed` as whole-run **exit 1**
-  (reviewer recommendation, implemented in this PROPOSED design), or choose
-  **exit 2** through an explicit reviewed amendment. Owner acceptance is pending.
+- **Residency verdict — OWNER DECISION (2026-10-16):** `residency_changed` is
+  whole-run **exit 1**, triggered only by a readable mismatch in Ollama's own
+  processor split and/or reported model size versus the frozen expected values.
+  Approved text = commit `5892565`.
 - **Before L8:** decide whether to investigate the unexplained exploratory
   **+5.7%** between-session shift (59.77 versus 63.19 tok/s; causes unknown)
   before L8. This document does **not** pre-judge that choice. Existing spread
