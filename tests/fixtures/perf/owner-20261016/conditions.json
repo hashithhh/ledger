@@ -1,0 +1,19 @@
+{
+    "captured_at":  "2026-10-16T23:57:22.1111554+05:30",
+    "boot_time":  "2026-10-16T01:05:39.5000000+05:30",
+    "free_ram_gib":  0.47,
+    "ollama_processes":  [
+                             {
+                                 "name":  "ollama",
+                                 "id":  90288,
+                                 "start":  "2026-10-16T23:51:28.5573671+05:30"
+                             },
+                             {
+                                 "name":  "ollama app",
+                                 "id":  91120,
+                                 "start":  "2026-10-16T23:51:27.4445048+05:30"
+                             }
+                         ],
+    "battery_status":  2,
+    "power_scheme":  "Power Scheme GUID: 7d643745-3b0c-497d-b3cc-c8720ea1d3f9  (Acer)"
+}
