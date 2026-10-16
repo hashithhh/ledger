@@ -1,0 +1,2 @@
+NAME                               ID              SIZE      PROCESSOR    CONTEXT    UNTIL              
+ledger-judge-qwen3-4b-8k:latest    208bdc6f1ab8    3.9 GB    100% GPU     8192       9 minutes from now    
