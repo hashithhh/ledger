@@ -1,8 +1,9 @@
 """Run 8B Gate 2 telemetry: injected runners/clocks; nothing starts on import.
 
 Fixtures/fakes are CORRECTNESS ONLY, not performance evidence. Exact captured
-CSV columns are supported, including repeated headers. The additional required
-utilization.gpu channel is UNVERIFIED (fixture), with NVIDIA docs provenance:
+CSV columns are supported, including repeated headers. The utilization.gpu
+column is VERIFIED in the owner's additional 2026-10-17 capture. Its guard
+sensitivity remains UNVERIFIED. NVIDIA docs provenance:
 https://docs.nvidia.com/deploy/nvidia-smi/index.html
 Missing required values stay None and cannot silently pass the Gate 1 core.
 Field-by-field provenance: docs/results/run8b-gate2-collector.md.
@@ -46,8 +47,8 @@ GPU_HEADERS = (
     "memory.total [MiB]",
     "clocks_event_reasons.active",
 )
-# Required by the approved idle-load guard but absent from the owner's CSV.
-# Runtime field/header availability is UNVERIFIED (fixture), not imputed to 0.
+# Required by the approved idle-load guard; VERIFIED in query-with-util.csv.
+# Its header precedes throttle bits. The old nine-column capture lacks it.
 UTILIZATION_HEADER = "utilization.gpu [%]"
 
 
@@ -97,8 +98,8 @@ class GpuReading:
 def parse_gpu_csv(text: str) -> tuple[GpuReading, ...]:
     """Read captured units/headers exactly; never use wall time as perf_counter.
 
-    An explicitly appended utilization column is supported for later capture,
-    UNVERIFIED on this machine. The existing nine-column fixture stays intact.
+    The owner's utilization capture puts utilization before throttle bits.
+    The earlier appended-column variant and nine-column capture stay supported.
     Unknown/reordered columns, truncation and header-only output are errors.
     """
     header, readings = None, []
@@ -107,7 +108,11 @@ def parse_gpu_csv(text: str) -> tuple[GpuReading, ...]:
             if not cells or all(not cell.strip() for cell in cells):
                 continue
             cells = tuple(cell.strip() for cell in cells)
-            if cells in {GPU_HEADERS, (*GPU_HEADERS, UTILIZATION_HEADER)}:
+            if cells in {
+                GPU_HEADERS,
+                (*GPU_HEADERS, UTILIZATION_HEADER),
+                (*GPU_HEADERS[:-1], UTILIZATION_HEADER, GPU_HEADERS[-1]),
+            }:
                 if header is not None and cells != header:
                     raise InvalidMeasurement("gpu_header_changed")
                 header = cells  # Repeated headers before EVERY captured sample are valid.

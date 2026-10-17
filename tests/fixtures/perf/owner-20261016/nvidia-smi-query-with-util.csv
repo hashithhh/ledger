@@ -1,0 +1,12 @@
+timestamp, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, memory.used [MiB], memory.total [MiB], utilization.gpu [%], clocks_event_reasons.active
+2026/10/17 01:50:00.721, P8, 210 MHz, 405 MHz, 1.53 W, 34, 1888 MiB, 6141 MiB, 38 %, 0x0000000000000001
+timestamp, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, memory.used [MiB], memory.total [MiB], utilization.gpu [%], clocks_event_reasons.active
+2026/10/17 01:50:01.831, P8, 210 MHz, 405 MHz, 1.55 W, 34, 1888 MiB, 6141 MiB, 6 %, 0x0000000000000001
+timestamp, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, memory.used [MiB], memory.total [MiB], utilization.gpu [%], clocks_event_reasons.active
+2026/10/17 01:50:02.920, P8, 210 MHz, 405 MHz, 1.47 W, 34, 1888 MiB, 6141 MiB, 0 %, 0x0000000000000001
+timestamp, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, memory.used [MiB], memory.total [MiB], utilization.gpu [%], clocks_event_reasons.active
+2026/10/17 01:50:04.012, P8, 210 MHz, 405 MHz, 1.49 W, 34, 1888 MiB, 6141 MiB, 0 %, 0x0000000000000001
+timestamp, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, memory.used [MiB], memory.total [MiB], utilization.gpu [%], clocks_event_reasons.active
+2026/10/17 01:50:05.117, P8, 210 MHz, 405 MHz, 1.49 W, 34, 1888 MiB, 6141 MiB, 0 %, 0x0000000000000001
+timestamp, pstate, clocks.current.sm [MHz], clocks.current.memory [MHz], power.draw [W], temperature.gpu, memory.used [MiB], memory.total [MiB], utilization.gpu [%], clocks_event_reasons.active
+2026/10/17 01:50:06.206, P8, 210 MHz, 405 MHz, 1.48 W, 34, 1888 MiB, 6141 MiB, 0 %, 0x0000000000000001

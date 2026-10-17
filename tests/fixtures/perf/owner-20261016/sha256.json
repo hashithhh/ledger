@@ -7,6 +7,7 @@
   "generate-nonstream-response.json": "9de77115baea157c5f16bd886d056598da6b08a66bceea7ac5a4de248c4b42f7",
   "generate-stream-request.json": "97fc425f894db8bc84c159fa3028f34a2cf0726dbdc8ab5ee608efd09c02f3bf",
   "generate-stream-response.ndjson": "2a1b0378270256e7be7890c1d9a05611dc17e0b309b0cda2d2ee48b8a6519711",
+  "nvidia-smi-query-with-util.csv": "e2d58b3e859a220a2ea5238cbd3d91091df0b2f4ed175e1f2d00081d9ed38401",
   "nvidia-smi-query.csv": "be0d28f1e1740416422e0ac0a405832666d99181e1b2ad0ff0cbfd28486b7d09",
   "nvidia-smi-version.txt": "94b698ea1d547244acd344d76c482c8d10207117d767e06cbc60e4fd62f781e2",
   "ollama-ps.txt": "9eb5f1c766802bdd46a807f347ae5dc8f36b168cad106ee6073493af3722707c"
