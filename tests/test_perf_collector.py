@@ -60,7 +60,7 @@ def collector(chunks, *, status=200, step=0.1, error=None, journal=None):
 
 def test_owner_fixtures_are_byte_identical_to_their_manifest():
     manifest = json.loads(fixture("sha256.json"))
-    assert len(manifest) == 11
+    assert len(manifest) == 12
     for name, digest in manifest.items():
         assert hashlib.sha256(fixture(name)).hexdigest() == digest
 

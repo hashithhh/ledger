@@ -24,6 +24,8 @@ import os
 import sys
 
 from ledger.client import LedgerClient, LedgerError
+from ledger.perf_cli import add_parser as add_perf_parser
+from ledger.perf_cli import dispatch as dispatch_perf
 
 EXIT_OK, EXIT_REGRESSION, EXIT_INFRA = 0, 1, 2
 
@@ -65,6 +67,7 @@ def _parser() -> argparse.ArgumentParser:
     diff = sub.add_parser("diff", allow_abbrev=False, help="what changed between two gate runs")
     diff.add_argument("run_a", type=int)
     diff.add_argument("run_b", type=int)
+    add_perf_parser(sub)
     return p
 
 
@@ -241,7 +244,9 @@ def main(argv: list[str] | None = None) -> int:
         return EXIT_INFRA
     try:
         with LedgerClient(args.url, key, max_retries=args.retries) as client:
-            if args.cmd == "pending":
+            if args.cmd == "perf":
+                return dispatch_perf(client, args)
+            elif args.cmd == "pending":
                 items = client.request("GET", "/v1/regressions/pending", params={"limit": 500})["items"]
                 if args.json:
                     print(json.dumps(items, indent=1))

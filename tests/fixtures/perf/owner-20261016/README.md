@@ -26,3 +26,12 @@ automatically bound into a contract.
 
 See [the Gate 2 field inventory](../../../../docs/results/run8b-gate2-collector.md)
 for the chosen CLI representation and every used field's provenance/limits.
+
+Additional owner capture (2026-10-17): `nvidia-smi-query-with-util.csv` is
+copied byte-identically from the same scratchpad folder. It contains six
+samples with repeated headers; `utilization.gpu [%]` precedes the throttle
+mask. This verifies the column's captured format, not guard sensitivity or
+the operating conditions. It is CORRECTNESS ONLY, not L8/L9/L10 evidence.
+
+SHA-256 (`nvidia-smi-query-with-util.csv`):
+`e2d58b3e859a220a2ea5238cbd3d91091df0b2f4ed175e1f2d00081d9ed38401`
