@@ -1,6 +1,6 @@
 {
   "format": "ledger-perf-closed-processes/v1",
-  "status": "PROPOSED",
+  "status": "OWNER_REVIEWED",
   "source": "Owner host-smoke-20261019T120739811413Z first host row; observed executable basenames, not inferred friendly names. Owner must review before rebuilding manifests. Owner added Radeon helpers, NVIDIA Web Helper, Codex daemon and browsers on 2026-10-19 from Get-Process.",
   "processes": [
     {"application": "Radeon software", "executable": "RadeonSoftware.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},

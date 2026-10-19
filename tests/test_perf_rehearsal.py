@@ -63,7 +63,10 @@ def test_rehearsal_exact_protocol_counts_and_all_artifacts_labelled(rehearsals, 
             document = json.loads(row)
             assert document["label"] == REHEARSAL_LABEL
             assert document["rehearsal"] is True and document["fake"] is True
-            assert document["closed_file_status"] == "PROPOSED"
+            assert (
+                document["closed_file_status"]
+                == load_json(ROOT / "src/ledger/perf_closed_processes.json")["status"]
+            )
 
 
 def test_short_cuts_only_scored_work_and_retains_every_manifest_attempt(rehearsals):
