@@ -686,7 +686,7 @@ Final `git status --short` after the single final suite:
 | Warm-up planning overrun allowance | One existing120s request deadline after300s, bounded by30 requests | `perf_preflight.py:57` (journal_estimate); does not change execution |
 | Initial sample and header padding | One initial sample/channel/run and one GPU header/run | `perf_preflight.py:57` (journal_estimate) |
 | Liveness percentile | p95 inclusive linear interpolation, null without a period | `perf_loop.py:822` (record) |
-| Activity phase alignment | First request start through last request end, receipt timestamps; strict idle<elapsed | `perf_protocol.py:283` (run_once); `perf_loop.py:380` (activity_summary) |
+| Activity phase alignment | First request start through last request end, receipt timestamps; strict idle<elapsed | `perf_protocol.py:285` (run_once); `perf_loop.py:380` (activity_summary) |
 | Activity compilation budget estimate | Extra0.2-2s, UNVERIFIED; no new timeout/guard | `perf_loop` docstring/script |
 | Rehearsal mode | `RunEnvironment.rehearsal=False` normally; explicit rehearsal accepts only an absent export pin and records the observed hash | `perf_protocol.run_once`; no real-run bypass |
 | Rehearsal identity/labels | `perf-decode-rehearsal-v1`, FAKE-LABELLED REHEARSAL - NOT EVIDENCE, `fake=true`, `rehearsal=true` | `perf_labels.py`; non-evidence build identity |
@@ -695,11 +695,12 @@ Final `git status --short` after the single final suite:
 | Rehearsal output | `scratchpad/rehearsals` default; resolved out-root guard even with virtual transport; creation only after setup passes | `setup.py rehearse` / `_out_dir` |
 | Rehearsal capacity plan | Existing journal estimate uses selected scored count; unchanged reserve and other budgets | `perf_preflight.journal_estimate`; full 6073 s / short 3193 s planning estimates |
 | Owner shell version-check timeout | 3 s, matching the existing metadata deadline; manual wait for app startup | Runbook only; no new sampler timeout |
-
 | Session version preflight | `/api/version` with the existing max_host_gap_s (3 s) metadata deadline and pinned version equality; no retries/journal | `perf_preflight.session_ollama_check`; runs before checklist/output |
 | Deny-list review status | OWNER_REVIEWED required for real sessions; PROPOSED allowed with warning/status record for dry sessions/rehearsals | `closed_process_config`, Session, rehearse; repository status unchanged |
 | Setup output ordering | Choose/validate path first; mkdir only after session checks and confirmed checklist | `_out_dir(create=False)` and owner entry points; invalid started captures still retained |
 | Foreground name display | Only printable ASCII U+0020 through U+007E; otherwise null + foreground_non_ascii=true; best-effort console UTF-8 initialization | `perf_loop` script/parser; diagnostics only |
 
-All registered values and decisions remain frozen. Numeric format/version identifiers,
+All registered values and decisions remain frozen. Existing unregistered
+parameters are listed in Task0's audit table; none is silently reclassified as
+registered. Numeric format/version identifiers,
 hash lengths and units are representation mechanics, not new guard thresholds.
