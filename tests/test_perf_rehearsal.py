@@ -20,7 +20,7 @@ from ledger.perf_fake import Scenario, VirtualEnv, fake_contract
 from ledger.perf_labels import REHEARSAL_LABEL, REHEARSAL_WORKLOAD
 from ledger.perf_manifest import file_sha256, load_json, runner_hashes
 from ledger.perf_preflight import fake_checklist, journal_estimate
-from ledger.perf_protocol import run_once
+from ledger.perf_protocol import POST_IDLE_S, run_once
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/perf/setup.py"
@@ -76,6 +76,24 @@ def test_short_cuts_only_scored_work_and_retains_every_manifest_attempt(rehearsa
         ids = [r["prompt_id"] for r in short["requests"] if r["prompt_id"].startswith(f"a{attempt}-")]
         assert ids == [f"a{attempt}-p{i:02d}" for i in range(1, 5)]
     assert "invalid_measurement" in short["core_result"]["decision"]["reasons"]
+
+    def diagnostics(report):
+        return [r for r in report["requests"] if r["phase"] in {"first_after_idle_60s", "wake", "after_wake"}]
+
+    def untimed(requests):
+        return [{k: v for k, v in r.items() if k not in {"started_at", "ended_at"}} for r in requests]
+
+    assert len(diagnostics(short)) == 3
+    assert untimed(diagnostics(full)) == untimed(diagnostics(short))
+    for report in (full, short):
+        last_scored = [r for r in report["requests"] if r["phase"] == "steady"][-1]
+        idle = diagnostics(report)[0]["started_at"] - last_scored["ended_at"]
+        assert idle == pytest.approx(POST_IDLE_S)
+    cadence = ("first_sample_after_s", "max_receipt_gap_s", "mean_period_s", "p95_period_s")
+    for channel in ("gpu", "host", "residency"):
+        assert full["telemetry"][channel]["failure"] is short["telemetry"][channel]["failure"] is None
+        for key in cadence:
+            assert short["telemetry"][channel][key] == pytest.approx(full["telemetry"][channel][key])
 
 
 def test_rehearsal_hashes_liveness_activity_and_journal_sizes(rehearsals):
@@ -161,6 +179,14 @@ def test_no_frozen_contract_or_export_pin_needed_only_in_rehearsal():
 def test_rehearsal_still_refuses_an_explicit_changed_export_pin():
     capture = run_once(environment(rehearsal=True, export="0" * 64))
     assert capture.infra == ["model_export_changed"]
+
+
+@pytest.mark.parametrize("rehearsal", [False, True])
+def test_rehearsal_flag_and_workload_identity_must_match(rehearsal):
+    env = environment(rehearsal=rehearsal)
+    env.rehearsal = not rehearsal  # The flag without the identity, or the identity without the flag.
+    with pytest.raises(ValueError, match="non-importable rehearsal workload identity"):
+        run_once(env)
 
 
 def test_normal_protocol_cannot_shorten_scored_requests():
