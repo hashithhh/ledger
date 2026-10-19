@@ -11,7 +11,6 @@
     {"application": "Claude", "executable": "Claude.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
     {"application": "ChatGPT", "executable": "ChatGPT Classic.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
     {"application": "WhatsApp", "executable": "WhatsApp.Root.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
-    {"application": "Radeon software (service helper)", "executable": "AMDRSServ.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
     {"application": "Radeon software (source extension)", "executable": "AMDRSSrcExt.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
     {"application": "Radeon software (overlay)", "executable": "amdow.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
     {"application": "NVIDIA GeForce Experience helper", "executable": "NVIDIA Web Helper.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
