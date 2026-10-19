@@ -327,6 +327,21 @@ def test_closed_process_file_is_hash_bound():
 
 
 def test_real_session_preflight_pass_uses_fake_process_and_disk_providers(tmp_path, monkeypatch):
+    reviewed = json.loads(perf_preflight.CLOSED_PROCESSES.read_text(encoding="utf-8"))
+    reviewed["status"] = "OWNER_REVIEWED"
+    closed = tmp_path / "reviewed.json"
+    closed.write_text(json.dumps(reviewed), encoding="utf-8", newline="\n")
+    monkeypatch.setattr(perf_preflight, "CLOSED_PROCESSES", closed)
+    monkeypatch.setattr(
+        perf_runners,
+        "session_ollama_check",
+        lambda contract: perf_preflight.session_ollama_check(
+            contract,
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json={"version": contract.ollama_version})
+            ),
+        ),
+    )
     monkeypatch.setattr(perf_runners, "run_command", process_runner(["ollama", "ollama app"]))
     monkeypatch.setattr(perf_preflight.shutil, "disk_usage", lambda path: SimpleNamespace(free=10**12))
     answers = iter(["yes"] * 4 + ["declared mode", "no"])

@@ -20,9 +20,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
+
+from ledger.perf_collector import OllamaCollector, strict_json
 from ledger.perf_contract import PerfContract
 from ledger.perf_evidence import document_sha256
-from ledger.perf_gate import REQUESTS_PER_ATTEMPT, GpuSample, Hardware, HostSample
+from ledger.perf_gate import REQUESTS_PER_ATTEMPT, GpuSample, Hardware, HostSample, InvalidMeasurement
 
 # Pre-registration §4 owner pre-run checklist, in its own words where possible.
 APP_CHECKLIST = (
@@ -85,7 +88,9 @@ def journal_estimate(contract: PerfContract, plan: list[dict]) -> dict:
         else:
             seconds += (
                 preparation
-                + run["attempts"] * REQUESTS_PER_ATTEMPT * rules.request_timeout_s
+                + run["attempts"]
+                * run.get("scored_requests_per_attempt", REQUESTS_PER_ATTEMPT)
+                * rules.request_timeout_s
                 + POST_IDLE_S
                 + 3 * rules.request_timeout_s
             )
@@ -105,16 +110,8 @@ def journal_estimate(contract: PerfContract, plan: list[dict]) -> dict:
     }
 
 
-def session_preflight(
-    contract: PerfContract,
-    out_root: Path,
-    plan: list[dict],
-    *,
-    runner,
-    disk_usage=None,
-    closed_file: Path | None = None,
-) -> dict:
-    """Build-only refusals before telemetry or requests. No process is closed or killed here."""
+def closed_process_config(*, require_reviewed=False, closed_file: Path | None = None) -> dict:
+    """Read the actual hashed list; only dry runs/rehearsals may use PROPOSED."""
     try:
         document = json.loads((closed_file or CLOSED_PROCESSES).read_text(encoding="utf-8"))
         if (
@@ -134,6 +131,44 @@ def session_preflight(
         raise ValueError("closed_processes_unreadable: review the hashed deny file") from exc
     if any(n.casefold().startswith("ollama") for n in names):
         raise ValueError("closed_processes_invalid: Ollama and its tray app must never be denied")
+    if document["status"] == "PROPOSED":
+        if require_reviewed:
+            raise ValueError(
+                "closed_processes_unreviewed: review the deny list and set status to OWNER_REVIEWED "
+                "before a real session; rebuild manifests after that edit"
+            )
+        print("WARNING: deny-list status PROPOSED; accepted only for dry runs/rehearsals", flush=True)
+    return document
+
+
+def session_ollama_check(contract: PerfContract, *, transport=None) -> dict:
+    """Metadata-only session refusal, before checklist/output creation; no journal or inference."""
+    try:
+        with OllamaCollector(contract, transport=transport) as collector:
+            body = strict_json(collector.capture_json("/api/version"))
+        if body.get("version") != contract.ollama_version:
+            raise ValueError("version missing or differs from contract")
+    except (httpx.HTTPError, OSError, ValueError, InvalidMeasurement) as exc:
+        raise ValueError(
+            "ollama_session_unavailable: /api/version unreachable, unreadable or version differs; "
+            "start Ollama and verify its version before retrying the session"
+        ) from exc
+    return {"endpoint": "/api/version", "version": body["version"]}
+
+
+def session_preflight(
+    contract: PerfContract,
+    out_root: Path,
+    plan: list[dict],
+    *,
+    runner,
+    disk_usage=None,
+    closed_file: Path | None = None,
+    require_reviewed=False,
+) -> dict:
+    """Build-only refusals before telemetry or requests. No process is closed or killed here."""
+    document = closed_process_config(require_reviewed=require_reviewed, closed_file=closed_file)
+    names = [entry["executable"] for entry in document["processes"]]
 
     encoded = base64.b64encode(PROCESS_NAMES_SCRIPT.encode("utf-16-le")).decode("ascii")
     try:

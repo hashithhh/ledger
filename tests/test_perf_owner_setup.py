@@ -273,7 +273,7 @@ def test_capture_pins_refuses_ambiguous_or_unreadable_inputs(pins, damage):
 
 
 def test_new_manifest_count_and_prefill_file_hash_refusal():
-    assert len(RUNNER_FILES) == 21
+    assert len(RUNNER_FILES) == 23
     manifest = build_manifest(ROOT, fake_contract(), experiment="L8", fake=True)
     manifest["files"]["src/ledger/perf_prefill_prompts.json"] = "0" * 64
     assert "file hash differs: src/ledger/perf_prefill_prompts.json" in verify_manifest(

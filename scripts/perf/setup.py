@@ -2,6 +2,7 @@
 
     python scripts\\perf\\setup.py l8-contract --pins pins.json --out l8-contract.json
     python scripts\\perf\\setup.py manifest --experiment L8 --contract l8-contract.json --out m.json
+    python scripts\\perf\\setup.py rehearse --out-root scratchpad\\rehearsals
 
 Review every runner file before writing a manifest: the manifest pins their SHA-256 values.
 """

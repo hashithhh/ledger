@@ -17,6 +17,7 @@ from pathlib import Path
 from ledger.perf_contract import PerfContract
 from ledger.perf_evidence import baseline_provenance_issues, document_sha256
 from ledger.perf_gate import baseline_rate
+from ledger.perf_labels import refuse_rehearsal
 
 FORMAT = "ledger-perf-runner-manifest/v1"
 L8_RUNS_FORMAT = "ledger-perf-l8-runs/v1"
@@ -44,6 +45,8 @@ RUNNER_FILES = (
     "src/ledger/perf_prefill_prompts.json",
     "src/ledger/perf_owner_setup.py",
     "src/ledger/perf_closed_processes.json",
+    "src/ledger/perf_labels.py",
+    "src/ledger/perf_rehearsal.py",
 )
 # Fields an L9 candidate may change relative to the frozen contract (§6 "narrowly scoped
 # exceptions ... for its injection arm only"); B and its binding must stay identical.
@@ -70,7 +73,9 @@ def runner_hashes(root: Path) -> dict[str, str]:
 
 
 def load_json(path: Path) -> dict:
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    refuse_rehearsal(document)
+    return document
 
 
 def load_contract(path: Path) -> PerfContract:
