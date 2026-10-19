@@ -8,6 +8,7 @@ re-invocation and L8/L9/L10 qualification belong to the owner-run Gate 4 scripts
 from __future__ import annotations
 
 from dataclasses import asdict
+from hashlib import sha256
 from typing import Literal
 
 import psycopg
@@ -86,6 +87,18 @@ class RecordBody(Body):
     request_records: list[dict] = Field(default_factory=list)
     # Checked and hashed as sent, like contract_snapshot and evidence (perf_evidence).
     baseline_provenance: dict | None = None
+
+    @field_validator("contract_snapshot")
+    @classmethod
+    def refuse_fixed_fake_pins(cls, snapshot):
+        # Fixed Gate 4 fake-server identities; independent of artifact/source labels.
+        contract = snapshot.get("contract")
+        if isinstance(contract, dict) and (
+            contract.get("ollama_version") == "FAKE-DRY-RUN"
+            or contract.get("model_digest") == sha256(b"FAKE-DRY-RUN model").hexdigest()
+        ):
+            raise ValueError("fixed fake-server pins are not accepted as performance evidence")
+        return snapshot
 
     @model_validator(mode="after")
     def replay_does_not_propose(self):
