@@ -45,6 +45,27 @@ measurement. The performance import API does not require a judge.
 
 ## 2. Close apps, check RAM, and prepare owner inputs
 
+Before freezing pins/manifests, review `src/ledger/perf_closed_processes.json`.
+It is seeded **PROPOSED**, using executable basenames observed in the owner's
+first host journal: RadeonSoftware.exe, NVIDIA Share.exe, Rainmeter.exe,
+NitroSense.exe, QuickPanel.exe, Claude.exe, ChatGPT Classic.exe and
+WhatsApp.Root.exe. Correct any changed executable names, then mark the file
+`OWNER_REVIEWED` when satisfied. Do not include Ollama, `ollama app.exe`, AMD
+services, or generic WebView/CefSharp helpers. The file is hashed into every
+runner manifest; finalise it before rebuilding manifests. A later edit makes
+an existing manifest fail its hash check. No app is closed automatically.
+
+Before telemetry or any requests, each session invocation checks those names
+once and checks free space on the resolved output volume. Either refusal is
+`REFUSED (exit 2): ...`, naming running apps or the required/free bytes.
+The disk estimate uses 62 KiB per planned host sample plus 512 bytes per GPU
+sample/header, and requires twice that estimate. It budgets all runs in the
+invocation, including L8 prefill, cooldown, warm-up and diagnostic time.
+These are **unregistered build parameters**, not new validity thresholds.
+Recheck conditions if apps reopen: this preflight is not continuous process
+exclusion. The existing `/api/version` identity check still refuses a stopped
+or unreadable Ollama server before any generation request.
+
 Before each smoke check and each measurement session:
 
 - Save work; close optional ChatGPT/Claude/Codex, WhatsApp, browsers, Edge
@@ -142,6 +163,26 @@ be discovered; a short-lived instance may be missed altogether. Vanished
 instances are disposed and skipped. These are explicit observability limits,
 not proof that foreign CUDA/engine activity is absent.
 
+Host rows also contain report-only `idle_input_s` and `foreground_process`
+(process name only; no window title). The input/foreground P/Invoke type is
+compiled once per sampler process; estimated additional startup is 0.2-2 s,
+**UNVERIFIED**, on top of the observed roughly 5.9-6.1 s first-sample offset.
+The 15 s startup-silence allowance is an unregistered build parameter; owner
+smoke must verify startup still fits well inside it. A compile/API failure
+records null diagnostics and does not make required host counters unreadable.
+Unsigned input ticks wrap every roughly 49.7 days; session-specific input,
+SendInput/nonmonotonic ticks and receipt delay limit this heuristic. Windows
+API behavior and added sampler overhead remain UNVERIFIED on this machine.
+
+Each full run reports `meta.owner_activity` separately for warm-up and scored
+requests: detected input, minimum observed idle time, foreground names and
+observation counts. Nulls/no observations do not prove inactivity. This report
+never changes a decision, exit code or validity; retain and disclose input
+events rather than silently replacing a run. `telemetry` records each channel's
+count, first-sample offset, maximum receipt gap, mean/p95 period and tail gap.
+These describe the entire telemetry lifetime, not just the scored phase.
+Paste these summaries after each session alongside the existing run report.
+
 The active scheme GUID is queried every iteration. Settings are exported and
 hashed at startup and on GUID change, on iterations separate from counter
 enumeration/reads. A refresh failure clears the hash and reports an error;
@@ -183,7 +224,7 @@ fresh-token rates with sample CV <=5%, at most ten requests), then L1..L5.
 All prefill generation uses num_predict=40. The pinned prompt construction
 matches the registered 61,761-byte measured manifest and `1bf95dab...1a754`.
 The prompt data file and implementation are included in the runner manifest,
-now **20 file hashes** rather than 17; regenerate it before any runs.
+now **21 file hashes** (Gate 4b had 20, Gate 4 had 17); regenerate it before any runs.
 
 Keep `prefill.json` and its journal. Rates are labelled **UNVERIFIED**, fully
 cached inputs are N/A, and missing/invalid cached counts have no fresh-token

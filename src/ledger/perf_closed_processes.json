@@ -1,0 +1,15 @@
+{
+  "format": "ledger-perf-closed-processes/v1",
+  "status": "PROPOSED",
+  "source": "Owner host-smoke-20261019T120739811413Z first host row; observed executable basenames, not inferred friendly names. Owner must review before rebuilding manifests.",
+  "processes": [
+    {"application": "Radeon software", "executable": "RadeonSoftware.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "NVIDIA Share", "executable": "NVIDIA Share.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "Rainmeter", "executable": "Rainmeter.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "NitroSense", "executable": "NitroSense.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "QuickPanel", "executable": "QuickPanel.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "Claude", "executable": "Claude.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "ChatGPT", "executable": "ChatGPT Classic.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "WhatsApp", "executable": "WhatsApp.Root.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"}
+  ]
+}

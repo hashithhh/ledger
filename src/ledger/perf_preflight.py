@@ -10,14 +10,19 @@ The owner, not the coding agent, closes apps and confirms the checklist.
 
 from __future__ import annotations
 
+import base64
+import json
 import math
 import re
+import shutil
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
 from ledger.perf_contract import PerfContract
 from ledger.perf_evidence import document_sha256
-from ledger.perf_gate import GpuSample, Hardware, HostSample
+from ledger.perf_gate import REQUESTS_PER_ATTEMPT, GpuSample, Hardware, HostSample
 
 # Pre-registration §4 owner pre-run checklist, in its own words where possible.
 APP_CHECKLIST = (
@@ -34,6 +39,142 @@ HARDWARE_QUERY = (
     "--query-gpu=name,driver_version,memory.total,power.default_limit,power.max_limit",
     "--format=csv,noheader",
 )
+
+# Unregistered build parameters, checked before telemetry/requests, never in a gate decision.
+CLOSED_PROCESSES = Path(__file__).with_name("perf_closed_processes.json")
+HOST_JOURNAL_BYTES = 62 * 1024
+GPU_JOURNAL_BYTES = 512
+DISK_RESERVE_FACTOR = 2
+PROCESS_SNAPSHOT_TIMEOUT_S = 3.0
+PROCESS_NAMES_SCRIPT = r"""
+$ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$names = @(Get-Process | Select-Object -ExpandProperty ProcessName)
+[Console]::Out.WriteLine((ConvertTo-Json -InputObject $names -Compress))
+"""
+
+
+def journal_estimate(contract: PerfContract, plan: list[dict]) -> dict:
+    """Conservative capacity planning, not a registered duration or output-size maximum.
+
+    Plan the entire invocation, including L8 prefill. Warm-up can overshoot its time limit by
+    one request before the core assesses it; using all 30 request deadlines is another ceiling.
+    Additional six metadata deadlines and one GPU header per telemetry run are build estimates.
+    """
+    from ledger.perf_protocol import COOL_WAIT_S, POST_IDLE_S, STARTUP_S, UNLOAD_WAIT_S
+
+    rules = contract.guards
+    warmup = min(
+        rules.warmup_max_requests * rules.request_timeout_s,
+        rules.warmup_max_s + rules.request_timeout_s,
+    )
+    preparation = (
+        STARTUP_S
+        + COOL_WAIT_S
+        + UNLOAD_WAIT_S
+        + 6 * rules.max_host_gap_s
+        + rules.request_timeout_s
+        + rules.idle_check_s
+        + rules.request_timeout_s
+        + warmup
+    )
+    seconds = 0.0
+    for run in plan:
+        if run["prefill"]:
+            seconds += preparation + (10 + 5) * rules.request_timeout_s
+        else:
+            seconds += (
+                preparation
+                + run["attempts"] * REQUESTS_PER_ATTEMPT * rules.request_timeout_s
+                + POST_IDLE_S
+                + 3 * rules.request_timeout_s
+            )
+    # +1 accounts for a sample immediately at start of each telemetry run.
+    host_samples = math.ceil(seconds / rules.host_period_s) + len(plan)
+    gpu_samples = math.ceil(seconds / rules.gpu_period_s) + len(plan)
+    return {
+        "planned_seconds": seconds,
+        "planned_runs": len(plan),
+        "host_samples": host_samples,
+        "gpu_samples": gpu_samples,
+        "host_bytes_per_sample": HOST_JOURNAL_BYTES,
+        "gpu_bytes_per_sample": GPU_JOURNAL_BYTES,
+        "gpu_headers": len(plan),
+        "estimated_bytes": host_samples * HOST_JOURNAL_BYTES + (gpu_samples + len(plan)) * GPU_JOURNAL_BYTES,
+        "reserve_factor": DISK_RESERVE_FACTOR,
+    }
+
+
+def session_preflight(
+    contract: PerfContract,
+    out_root: Path,
+    plan: list[dict],
+    *,
+    runner,
+    disk_usage=None,
+    closed_file: Path | None = None,
+) -> dict:
+    """Build-only refusals before telemetry or requests. No process is closed or killed here."""
+    try:
+        document = json.loads((closed_file or CLOSED_PROCESSES).read_text(encoding="utf-8"))
+        if (
+            document["format"] != "ledger-perf-closed-processes/v1"
+            or document["status"] not in {"PROPOSED", "OWNER_REVIEWED"}
+            or not isinstance(document["processes"], list)
+            or not document["processes"]
+        ):
+            raise ValueError("closed process file shape")
+        names = [entry["executable"] for entry in document["processes"]]
+        if any(
+            not isinstance(n, str) or not re.fullmatch(r"[A-Za-z0-9_. -]+\.exe", n, re.IGNORECASE)
+            for n in names
+        ):
+            raise ValueError("closed executable names unreadable")
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ValueError("closed_processes_unreadable: review the hashed deny file") from exc
+    if any(n.casefold().startswith("ollama") for n in names):
+        raise ValueError("closed_processes_invalid: Ollama and its tray app must never be denied")
+
+    encoded = base64.b64encode(PROCESS_NAMES_SCRIPT.encode("utf-16-le")).decode("ascii")
+    try:
+        result = runner(
+            ("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded),
+            timeout=PROCESS_SNAPSHOT_TIMEOUT_S,
+        )
+        running = json.loads(result.stdout)
+        if result.returncode or not isinstance(running, list) or any(not isinstance(n, str) for n in running):
+            raise ValueError("process names unreadable")
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
+        raise ValueError("process_snapshot_unreadable: cannot check closed apps") from exc
+    running = {n.casefold().removesuffix(".exe") for n in running}
+    closed = sorted(n for n in names if n.casefold().removesuffix(".exe") in running)
+    if closed:
+        raise ValueError("closed_processes_running: " + ", ".join(closed))
+
+    estimate = journal_estimate(contract, plan)
+    volume_path = Path(out_root).resolve()
+    while not volume_path.exists() and volume_path != volume_path.parent:
+        volume_path = volume_path.parent
+    try:
+        free = (disk_usage or shutil.disk_usage)(volume_path).free
+        if type(free) is not int or free < 0:
+            raise ValueError("free bytes unreadable")
+    except (OSError, ValueError) as exc:
+        raise ValueError("disk_space_unreadable: cannot check the output volume") from exc
+    required = DISK_RESERVE_FACTOR * estimate["estimated_bytes"]
+    if free < required:
+        raise ValueError(
+            f"disk_space_insufficient: output drive has {free} bytes; requires {required} "
+            f"(2x journal estimate {estimate['estimated_bytes']})"
+        )
+    return {
+        "label": "UNREGISTERED BUILD PREFLIGHT - BEFORE TELEMETRY",
+        "closed_file_status": document["status"],
+        "closed_processes_running": closed,
+        "disk_free_bytes": free,
+        "disk_required_bytes": required,
+        "journal_estimate": estimate,
+    }
 
 
 @dataclass(frozen=True, slots=True)

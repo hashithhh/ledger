@@ -15,6 +15,18 @@ Power scheme GUID is read each iteration; the settings hash is a snapshot
 refreshed at startup and on GUID change. Same-GUID settings edits are not
 detected: freeze settings during a run; this is not continuous settings hashing.
 
+Input idle seconds and foreground process name are report-only, kept out of
+HostSample/core evidence. P/Invoke compiles once per sampler process (estimated
+additional 0.2-2 s, UNVERIFIED on the owner's machine). API/compile failures
+yield null fields. No window title or command line is read. Unsigned tick
+subtraction wraps modulo 2**32 ms (about 49.7 days); it cannot detect multiple
+wraps. Last-input data is session-specific and may be nonmonotonic with SendInput.
+API semantics/runtime and compile cost remain UNVERIFIED here; Microsoft references:
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getlastinputinfo
+https://learn.microsoft.com/en-us/dotnet/api/system.environment.tickcount
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getforegroundwindow
+https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowthreadprocessid
+
 A channel whose process exits, stalls (no sample for longer than its registered
 maximum gap) or stays silent after start latches an explicit failure reason; a
 run with any latched failure is exit 2, never a silent gap. Receipt times use
@@ -32,6 +44,7 @@ from __future__ import annotations
 import base64
 import math
 import re
+import statistics
 import subprocess
 import threading
 import time
@@ -72,6 +85,47 @@ function Get-SchemeGuid {
     return $Matches[1].ToLowerInvariant()
 }
 $InstanceRefreshSeconds = __HOST_INSTANCE_REFRESH_S__
+# Report-only input/foreground diagnostics. Compile once, outside the sampling loop.
+# UNVERIFIED startup cost estimate: 0.2-2 s; owner must measure against the 15 s build allowance.
+# Microsoft: /windows/win32/api/winuser/nf-winuser-getlastinputinfo
+# /windows/win32/api/winuser/nf-winuser-getforegroundwindow and
+# /windows/win32/api/winuser/nf-winuser-getwindowthreadprocessid
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$activityReady = $false
+try {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class LedgerOwnerActivity {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetLastInputInfo(ref LASTINPUTINFO info);
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+    public static double IdleSeconds(uint now, uint last) {
+        return unchecked(now - last) / 1000.0;
+    }
+    public static double? IdleInputSeconds() {
+        var info = new LASTINPUTINFO();
+        info.cbSize = (uint)Marshal.SizeOf(typeof(LASTINPUTINFO));
+        if (!GetLastInputInfo(ref info)) return null;
+        return IdleSeconds(unchecked((uint)Environment.TickCount), info.dwTime);
+    }
+    public static uint? ForegroundPid() {
+        IntPtr window = GetForegroundWindow();
+        uint processId;
+        if (window == IntPtr.Zero || GetWindowThreadProcessId(window, out processId) == 0)
+            return null;
+        return processId == 0 ? (uint?)null : processId;
+    }
+}
+'@
+    $activityReady = $true
+} catch { $activityReady = $false }
 $timer = [System.Diagnostics.Stopwatch]::StartNew()
 $gpuCategory = [System.Diagnostics.PerformanceCounterCategory]::new('GPU Engine')
 $gpuCounters = @{}
@@ -88,6 +142,7 @@ try { while ($true) {
         captured_at = (Get-Date).ToString('o'); ac_online = $null; power_scheme_guid = $null
         power_settings_sha256 = $null; free_ram_gib = $null; process_identities = @(); engines = @()
         counters_readable = $false; cpu_utilization_pct = $null; error = $null
+        idle_input_s = $null; foreground_process = $null
     }
     try {
         $battery = Get-CimInstance -Namespace root\wmi -ClassName BatteryStatus | Select-Object -First 1
@@ -100,6 +155,16 @@ try { while ($true) {
         $paths = @{}
         foreach ($proc in @(Get-Process)) {
             $processes[[int]$proc.Id] = $proc
+        }
+        if ($activityReady) {
+            try { $row.idle_input_s = [LedgerOwnerActivity]::IdleInputSeconds() }
+            catch { $row.idle_input_s = $null }
+            try {
+                $foregroundPid = [LedgerOwnerActivity]::ForegroundPid()
+                if ($null -ne $foregroundPid) {
+                    $row.foreground_process = $processes[[int]$foregroundPid].ProcessName
+                }
+            } catch { $row.foreground_process = $null }
         }
         if ($settingsGuid -ne $row.power_scheme_guid -or $null -eq $settingsHash) {
             # Invalidate BEFORE capture: failures/racing scheme changes cannot reuse an old hash.
@@ -268,15 +333,22 @@ HOST_KEYS = frozenset(
         "error",
     }
 )
+ACTIVITY_KEYS = frozenset({"idle_input_s", "foreground_process"})
 
 
 def parse_host_line(line: str, received_at: float) -> tuple[HostSample, dict] | None:
-    """Exact key set; a script-side error becomes counters_readable False, never a pass."""
+    """Fixed guard keys plus optional report-only activity keys; accept retained older journals.
+
+    Optional fields never enter HostSample/core decisions; malformed diagnostics become null.
+    """
     if not line.strip():
         return None
     raw = strict_json(line)
-    if set(raw) != HOST_KEYS:
+    if not HOST_KEYS <= set(raw) <= HOST_KEYS | ACTIVITY_KEYS:
         raise InvalidMeasurement("host_line_shape_unreadable")
+    idle, foreground = raw.get("idle_input_s"), raw.get("foreground_process")
+    raw["idle_input_s"] = idle if type(idle) in (int, float) and math.isfinite(idle) and idle >= 0 else None
+    raw["foreground_process"] = foreground if isinstance(foreground, str) and foreground else None
     identities, engines = raw["process_identities"], raw["engines"]
     if not isinstance(identities, list) or not isinstance(engines, list):
         raise InvalidMeasurement("host_line_shape_unreadable")
@@ -303,6 +375,30 @@ def parse_host_line(line: str, received_at: float) -> tuple[HostSample, dict] | 
         raw["cpu_utilization_pct"],
     )
     return sample, raw
+
+
+def activity_summary(host: LoopReader, phases: dict[str, tuple[float, float] | None]) -> dict:
+    """Receipt-aligned diagnostics only. Missing observations never establish absence of input.
+
+    Input ticks are session-specific and modular over 2**32 ms; SendInput/nonmonotonic last-input
+    ticks and sampling/receipt lag can make this heuristic imperfect. Never invalidate on it.
+    """
+    with host._lock:
+        observations = [(s.timestamp, d) for s, d in zip(host.samples, host.details, strict=True)]
+    summary = {}
+    for name, window in phases.items():
+        rows = [(t, d) for t, d in observations if window is not None and window[0] <= t <= window[1]]
+        idle = [(t, d["idle_input_s"]) for t, d in rows if d.get("idle_input_s") is not None]
+        summary[name] = {
+            "owner_input_detected": any(value < t - window[0] for t, value in idle),
+            "min_idle_input_s": min((value for _, value in idle), default=None),
+            "foreground_processes": sorted(
+                {d["foreground_process"] for _, d in rows if d.get("foreground_process")}
+            ),
+            "samples": len(rows),
+            "samples_with_idle_input": len(idle),
+        }
+    return summary
 
 
 @dataclass(frozen=True, slots=True)
@@ -703,8 +799,10 @@ class Telemetry:
     def __init__(self, gpu: LoopReader, host: LoopReader, residency: PeriodicSampler):
         self.gpu, self.host, self.residency = gpu, host, residency
         self.channels = (gpu, host, residency)
+        self.ended_at: float | None = None
 
     def start(self, *, spawn: bool = True) -> Telemetry:
+        self.ended_at = None
         for channel in self.channels:
             channel.start(spawn=spawn)
         return self
@@ -716,17 +814,46 @@ class Telemetry:
         return all(channel.last_sample_at is not None for channel in self.channels)
 
     def stop(self) -> None:
+        # Freeze the observation end before process termination and thread joins inflate tail gaps.
+        self.ended_at = self.gpu.clock()
         for channel in self.channels:
             channel.stop()
 
     def record(self) -> dict:
-        """Per-channel liveness for the run artifact; raw lines are in the journal."""
+        """Report only; p95 uses linear interpolation over successive receipt periods.
+
+        Initial and tail gaps are separate from inter-sample periods, never hidden in the mean.
+        Residency timestamps are capture completion times, not request start times.
+        """
+        ended = self.ended_at if self.ended_at is not None else self.gpu.clock()
+
+        def cadence(channel):
+            times = [s.timestamp for s in channel.snapshot() if s.timestamp <= ended]
+            periods = [b - a for a, b in zip(times, times[1:], strict=False)]
+            p95 = (
+                statistics.quantiles(periods, n=100, method="inclusive")[94]
+                if len(periods) >= 2
+                else periods[0]
+                if periods
+                else None
+            )
+            return {
+                "samples": len(times),
+                "first_sample_after_s": times[0] - channel.started_at if times else None,
+                "max_receipt_gap_s": max(periods, default=None),
+                "p95_period_s": p95,
+                "mean_period_s": statistics.fmean(periods) if periods else None,
+                "tail_gap_s": ended - (times[-1] if times else channel.started_at)
+                if channel.started_at is not None
+                else None,
+            }
+
         return {
             channel.name: {
                 "failure": channel.failure,
                 "started_at": channel.started_at,
                 "last_sample_at": channel.last_sample_at,
-                "samples": len(channel.samples),
+                **cadence(channel),
             }
             for channel in self.channels
         }

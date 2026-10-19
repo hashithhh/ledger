@@ -68,7 +68,13 @@ from ledger.perf_manifest import (
     verify_candidates,
     verify_manifest,
 )
-from ledger.perf_preflight import APP_CHECKLIST, client_config_sha256, confirm_checklist, fake_checklist
+from ledger.perf_preflight import (
+    APP_CHECKLIST,
+    client_config_sha256,
+    confirm_checklist,
+    fake_checklist,
+    session_preflight,
+)
 from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once
 from ledger.perf_telemetry import run_command
 
@@ -200,6 +206,7 @@ class Session:
         self.ctx, self.session = ctx, session
         self.started_utc: str | None = None
         self.virtual: VirtualEnv | None = None
+        self.build_preflight = None
         if ctx.fake:
             start = DRY_START + timedelta(days=session - 1)
             boot = DRY_START + timedelta(days=DRY_REBOOT_DAY[session]) - timedelta(minutes=10)
@@ -209,6 +216,25 @@ class Session:
             self.checklist = fake_checklist(ctx.contract, rebooted=session in (1, 3))
             self.boot_time: str | None = boot.isoformat()
         else:
+            if ctx.experiment == "L8":
+                plan = [{"attempts": 3, "prefill": False}] * 2 + [{"attempts": 0, "prefill": True}]
+            elif ctx.experiment == "L10":
+                plan = [{"attempts": 3, "prefill": False}] * 4
+            elif ctx.args.cmd == "calibrate":
+                plan = [{"attempts": 1, "prefill": False}] * 2
+            else:
+                plan = [{"attempts": 3, "prefill": False}] * (2 + len(ctx.candidates))
+            try:
+                self.build_preflight = session_preflight(
+                    ctx.contract, ctx.args.out_root, plan, runner=run_command
+                )
+            except ValueError as exc:
+                raise Refuse(str(exc)) from exc
+            _say(
+                "BUILD PREFLIGHT: closed apps absent; disk requires "
+                f"{self.build_preflight['disk_required_bytes']} bytes; "
+                f"free {self.build_preflight['disk_free_bytes']} bytes"
+            )
             _say(f"Owner pre-run checklist (pre-registration §4), {len(APP_CHECKLIST)} items:")
             self.checklist = confirm_checklist(ask, ask_reboot=True)
             self.boot_time = None
@@ -276,6 +302,7 @@ class Session:
             "session": self.session,
             **labels,
             "runner": self.ctx.runner_info(),
+            "build_preflight": self.build_preflight,
             "contract_sha256": contract.sha256,
             "registration_commit": contract.registration_commit,
             "infra": capture.infra,
@@ -327,6 +354,7 @@ class Session:
                 "fake": self.ctx.fake,
                 "experiment": self.ctx.experiment,
                 "session": self.session,
+                "build_preflight": self.build_preflight,
                 "started_utc": self.started_utc,
                 "ended_utc": self.utc(),
                 "boot_time": self.boot_time,

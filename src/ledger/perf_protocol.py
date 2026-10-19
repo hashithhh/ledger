@@ -33,7 +33,7 @@ from ledger.perf_gate import (
     RunEvidence,
     assess_warmup,
 )
-from ledger.perf_loop import Telemetry
+from ledger.perf_loop import Telemetry, activity_summary
 from ledger.perf_preflight import (
     HARDWARE_QUERY,
     Checklist,
@@ -409,6 +409,11 @@ def run_once(
         if watchdog is not None:
             watchdog.join(timeout=5)
         capture.telemetry = env.telemetry.record()
+        phases = {}
+        for name, phase in (("warmup", "warmup"), ("scored", "steady")):
+            requests = [r for r in capture.requests if r["phase"] == phase]
+            phases[name] = (requests[0]["started_at"], requests[-1]["ended_at"]) if requests else None
+        capture.meta["owner_activity"] = activity_summary(env.telemetry.host, phases)
         capture.meta["ended_utc"] = env.utc()
     if "monitor_start" in marks:
         end = marks.get("monitor_end", env.clock())
