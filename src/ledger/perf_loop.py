@@ -5,6 +5,16 @@ each line parsed by Gate 2's `parse_gpu_csv` (Gate 2's per-poll NvidiaSampler
 is unchanged and unused here). Host: a single PowerShell loop emitting one JSON
 object per ~1 s. Residency: a periodic `capture_residency` (Gate 2) thread.
 
+Host counters persist across iterations. Their first NextValue is a priming
+zero, never activity evidence: each new counter has a blind sampling interval
+(about one second) before its second read. Instance discovery every 5 s adds
+up to 5 s plus one loop's scheduling delay before priming a new engine;
+short-lived engines can be missed.
+Initial CPU priming delays the first JSON sample rather than reporting zero.
+Power scheme GUID is read each iteration; the settings hash is a snapshot
+refreshed at startup and on GUID change. Same-GUID settings edits are not
+detected: freeze settings during a run; this is not continuous settings hashing.
+
 A channel whose process exits, stalls (no sample for longer than its registered
 maximum gap) or stays silent after start latches an explicit failure reason; a
 run with any latched failure is exit 2, never a silent gap. Receipt times use
@@ -35,6 +45,7 @@ from ledger.perf_gate import EngineActivity, GpuSample, HostSample, InvalidMeasu
 from ledger.perf_telemetry import GPU_FIELDS, GpuReading, parse_gpu_csv
 
 GPU_QUERY = (*GPU_FIELDS, "utilization.gpu")  # Same fields and order as Gate 2's NvidiaSampler.
+HOST_INSTANCE_REFRESH_S = 5.0  # Discovery budget, not a contract/guard parameter.
 
 
 def nvidia_loop_argv(rules: GuardParameters) -> tuple[str, ...]:
@@ -52,7 +63,27 @@ function Hash-Text([string]$text) {
     $bytes = [System.Text.Encoding]::UTF8.GetBytes(($text -replace "`r`n", "`n"))
     -join ($sha.ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') })
 }
-while ($true) {
+function Get-SchemeGuid {
+    $scheme = (& powercfg /getactivescheme) -join ' '
+    if ($LASTEXITCODE -ne 0) { throw 'active power scheme query failed' }
+    if ($scheme -notmatch '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})') {
+        throw 'active power scheme GUID unreadable'
+    }
+    return $Matches[1].ToLowerInvariant()
+}
+$InstanceRefreshSeconds = __HOST_INSTANCE_REFRESH_S__
+$timer = [System.Diagnostics.Stopwatch]::StartNew()
+$gpuCategory = [System.Diagnostics.PerformanceCounterCategory]::new('GPU Engine')
+$gpuCounters = @{}
+$cpuCounter = [System.Diagnostics.PerformanceCounter]::new('Processor', '% Processor Time', '_Total', $true)
+$cpuPrimed = $false
+$nextEnumerationAt = 0.0
+$settingsGuid = $null
+$settingsHash = $null
+try { while ($true) {
+    $iterationStarted = $timer.Elapsed.TotalSeconds
+    $warming = $false
+    $readCounters = $false
     $row = [ordered]@{
         captured_at = (Get-Date).ToString('o'); ac_online = $null; power_scheme_guid = $null
         power_settings_sha256 = $null; free_ram_gib = $null; process_identities = @(); engines = @()
@@ -61,43 +92,108 @@ while ($true) {
     try {
         $battery = Get-CimInstance -Namespace root\wmi -ClassName BatteryStatus | Select-Object -First 1
         if ($null -ne $battery) { $row.ac_online = [bool]$battery.PowerOnline }
-        $scheme = (& powercfg /getactivescheme) -join ' '
-        if ($scheme -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})') {
-            $row.power_scheme_guid = $Matches[1].ToLowerInvariant()
-        }
-        $row.power_settings_sha256 = Hash-Text ((& powercfg /qh SCHEME_CURRENT) -join "`n")
+        $row.power_scheme_guid = Get-SchemeGuid
         $os = Get-CimInstance Win32_OperatingSystem
         $row.free_ram_gib = [double]$os.FreePhysicalMemory / 1MB
-        $counters = Get-Counter -Counter @(
-            '\GPU Engine(*)\Utilization Percentage',
-            '\Processor(_Total)\% Processor Time')
-        $engines = @{}
-        foreach ($c in $counters.CounterSamples) {
-            if ($c.Path -like '*\processor(_total)\*') {
-                $row.cpu_utilization_pct = [double]$c.CookedValue; continue
+        # One process snapshot. Resolve paths lazily, once per GPU PID rather than every process.
+        $processes = @{}
+        $paths = @{}
+        foreach ($proc in @(Get-Process)) {
+            $processes[[int]$proc.Id] = $proc
+        }
+        if ($settingsGuid -ne $row.power_scheme_guid -or $null -eq $settingsHash) {
+            # Invalidate BEFORE capture: failures/racing scheme changes cannot reuse an old hash.
+            $settingsGuid = $null
+            $settingsHash = $null
+            $settings = (& powercfg /qh SCHEME_CURRENT) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw 'power settings export failed' }
+            if ((Get-SchemeGuid) -ne $row.power_scheme_guid) { throw 'scheme changed during settings export' }
+            $settingsHash = Hash-Text $settings
+            $settingsGuid = $row.power_scheme_guid
+            # Never combine the 1.11 s settings export with enumeration/counter reads.
+            $warming = $true
+        } else {
+            if ($iterationStarted -ge $nextEnumerationAt) {
+                $names = @($gpuCategory.GetInstanceNames())
+                $present = @{}
+                foreach ($name in $names) { $present[$name] = $true }
+                foreach ($name in @($gpuCounters.Keys)) {
+                    if (-not $present.ContainsKey($name)) {
+                        $gpuCounters[$name].Counter.Dispose()
+                        $gpuCounters.Remove($name)
+                    }
+                }
+                foreach ($name in $names) {
+                    if (-not $gpuCounters.ContainsKey($name)) {
+                        try {
+                            $counter = [System.Diagnostics.PerformanceCounter]::new(
+                                'GPU Engine', 'Utilization Percentage', $name, $true)
+                        } catch [System.InvalidOperationException] { continue }
+                        $gpuCounters[$name] = @{ Counter = $counter; Primed = $false }
+                    }
+                }
+                $nextEnumerationAt = ([math]::Floor($iterationStarted / $InstanceRefreshSeconds) + 1) *
+                    $InstanceRefreshSeconds
             }
-            if ($c.InstanceName -match 'pid_(\d+)_.*engtype_(.+)$') {
+            $cpuValue = $cpuCounter.NextValue()
+            if ($cpuPrimed) { $row.cpu_utilization_pct = [double]$cpuValue }
+            else { $cpuPrimed = $true; $warming = $true }
+            $readCounters = $true
+        }
+        $row.power_settings_sha256 = $settingsHash
+        $engines = @{}
+        # A settings-refresh iteration does no counter work (including GPU reads).
+        if ($readCounters) {
+            # CPU's first read also primes the GPU counters; suppress that initial JSON sample.
+            foreach ($name in @($gpuCounters.Keys)) {
+                $entry = $gpuCounters[$name]
+                try { $value = $entry.Counter.NextValue() }
+                catch [System.InvalidOperationException] {
+                    # The instance vanished after enumeration. Retire it, without failing the row.
+                    $entry.Counter.Dispose()
+                    $gpuCounters.Remove($name)
+                    continue
+                }
+                if (-not $entry.Primed) { $entry.Primed = $true; continue }
+                if ($name -notmatch 'pid_(\d+)_.*engtype_(.+)$') { continue }
                 $procId = [int]$Matches[1]; $engine = $Matches[2]
-                $proc = Get-Process -Id $procId -ErrorAction SilentlyContinue
+                if (-not $paths.ContainsKey($procId)) {
+                    $path = $null
+                    $proc = $processes[$procId]
+                    try {
+                        $rawPath = $proc.Path
+                        if ($rawPath) { $path = $rawPath.ToLowerInvariant() }
+                    } catch { }
+                    $paths[$procId] = $path
+                }
+                $path = $paths[$procId]
                 $identity = "unresolved-pid:$procId"
-                if ($proc -and $proc.Path) { $identity = $proc.Path.ToLowerInvariant() }
+                if ($path) { $identity = $path }
                 $key = "$identity|$engine"
                 if (-not $engines.ContainsKey($key)) {
                     $engines[$key] = [ordered]@{ identity = $identity; engine = $engine; utilization_pct = 0.0
-                        is_ollama = [bool]($proc -and $proc.Path -and $proc.Path -ieq $OllamaExe) }
+                        is_ollama = [bool]($path -and $path -ieq $OllamaExe) }
                 }
-                $sum = $engines[$key].utilization_pct + [double]$c.CookedValue
+                $sum = $engines[$key].utilization_pct + [double]$value
                 $engines[$key].utilization_pct = [math]::Min(100.0, $sum)
             }
         }
         $row.engines = @($engines.Values)
         $row.process_identities = @($engines.Values | ForEach-Object { $_.identity } | Sort-Object -Unique)
-        $row.counters_readable = $true
+        $row.counters_readable = -not $warming
     } catch { $row.error = $_.Exception.Message }
-    [Console]::Out.WriteLine(($row | ConvertTo-Json -Compress -Depth 5))
-    [Console]::Out.Flush()
+    if (-not $warming -or $null -ne $row.error) {
+        [Console]::Out.WriteLine(($row | ConvertTo-Json -Compress -Depth 5))
+        [Console]::Out.Flush()
+    }
+    $remaining = 1.0 - ($timer.Elapsed.TotalSeconds - $iterationStarted)
+    if ($remaining -gt 0) { Start-Sleep -Milliseconds ([int][math]::Ceiling(1000 * $remaining)) }
+} } finally {
+    foreach ($entry in $gpuCounters.Values) { $entry.Counter.Dispose() }
+    $cpuCounter.Dispose()
+    $sha.Dispose()
 }
-"""
+""".replace("__HOST_INSTANCE_REFRESH_S__", str(HOST_INSTANCE_REFRESH_S))
 
 
 def host_loop_argv(ollama_exe: str) -> tuple[str, ...]:

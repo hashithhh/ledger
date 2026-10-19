@@ -92,6 +92,7 @@ class Scenario:
     gpu_stall_at: int | None = None
     timeout_at: int | None = None
     keep_loaded: bool = False  # Unload is ignored (model never leaves).
+    prefill_cached_count: int | None = 0  # None simulates a missing terminal cache counter.
     # The injected L9 arm: any contract whose num_gpu is not the registered -1.
     injected_factor: float = 0.8
     injected_split: str = "37%/63% CPU/GPU"
@@ -248,7 +249,7 @@ class VirtualEnv:
             self.sleep(c.guards.request_timeout_s + 1)
             self.busy, self.last_busy_end = False, self.now
             raise httpx.ReadTimeout("FAKE: stalled connection", request=request)
-        count = c.num_predict
+        count = body["options"]["num_predict"]
         factor = s.rate_factor * (s.injected_factor if self._injected() else 1.0)
         duration_ns = round(count / (s.rate_tps * factor) * 1e9)
         self.sleep(duration_ns / 1e9 + 0.2 + (2.0 if cold else 0.0))
@@ -266,6 +267,10 @@ class VirtualEnv:
                 "prompt_eval_duration": 20_000_000,
             }
         )
+        if body["options"]["num_predict"] == c.prefill_num_predict:
+            chunks[-1]["prompt_eval_count"] = 2000
+            if s.prefill_cached_count is not None:
+                chunks[-1]["prompt_eval_cached_count"] = s.prefill_cached_count
         lines = [json.dumps(x).encode() + b"\n" for x in chunks]
         return httpx.Response(200, stream=_Stream(lines))
 

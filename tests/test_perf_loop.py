@@ -256,6 +256,10 @@ def test_host_loop_is_one_encoded_powershell_process():
     script = base64.b64decode(argv[4]).decode("utf-16-le")
     assert script.startswith("$OllamaExe = 'C:\\Program Files\\O''llama\\ollama.exe'")
     assert "while ($true)" in script and "[Console]::Out.Flush()" in script
+    assert "Get-Counter" not in script and "Get-Process -Id" not in script
+    assert script.count("@(Get-Process)") == 1
+    assert "[System.Diagnostics.PerformanceCounter]::new" in script
+    assert "$InstanceRefreshSeconds = 5.0" in script
 
 
 class Capture:
