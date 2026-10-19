@@ -18,7 +18,10 @@ detected: freeze settings during a run; this is not continuous settings hashing.
 Input idle seconds and foreground process name are report-only, kept out of
 HostSample/core evidence. P/Invoke compiles once per sampler process (estimated
 additional 0.2-2 s, UNVERIFIED on the owner's machine). API/compile failures
-yield null fields. No window title or command line is read. Unsigned tick
+yield null fields. Foreground names are printable ASCII only; other names
+become null with foreground_non_ascii=true. Console UTF-8 setup is best-effort,
+so failure of this optional setup cannot terminate the sampler at startup.
+No window title or command line is read. Unsigned tick
 subtraction wraps modulo 2**32 ms (about 49.7 days); it cannot detect multiple
 wraps. Last-input data is session-specific and may be nonmonotonic with SendInput.
 API semantics/runtime and compile cost remain UNVERIFIED here; Microsoft references:
@@ -90,7 +93,7 @@ $InstanceRefreshSeconds = __HOST_INSTANCE_REFRESH_S__
 # Microsoft: /windows/win32/api/winuser/nf-winuser-getlastinputinfo
 # /windows/win32/api/winuser/nf-winuser-getforegroundwindow and
 # /windows/win32/api/winuser/nf-winuser-getwindowthreadprocessid
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false) } catch { }
 $activityReady = $false
 try {
     Add-Type -TypeDefinition @'
@@ -142,7 +145,7 @@ try { while ($true) {
         captured_at = (Get-Date).ToString('o'); ac_online = $null; power_scheme_guid = $null
         power_settings_sha256 = $null; free_ram_gib = $null; process_identities = @(); engines = @()
         counters_readable = $false; cpu_utilization_pct = $null; error = $null
-        idle_input_s = $null; foreground_process = $null
+        idle_input_s = $null; foreground_process = $null; foreground_non_ascii = $false
     }
     try {
         $battery = Get-CimInstance -Namespace root\wmi -ClassName BatteryStatus | Select-Object -First 1
@@ -162,7 +165,12 @@ try { while ($true) {
             try {
                 $foregroundPid = [LedgerOwnerActivity]::ForegroundPid()
                 if ($null -ne $foregroundPid) {
-                    $row.foreground_process = $processes[[int]$foregroundPid].ProcessName
+                    $foregroundName = $processes[[int]$foregroundPid].ProcessName
+                    if ($foregroundName) {
+                        if ($foregroundName -cmatch '^[\x20-\x7E]+$') {
+                            $row.foreground_process = $foregroundName
+                        } else { $row.foreground_non_ascii = $true }
+                    }
                 }
             } catch { $row.foreground_process = $null }
         }
@@ -333,7 +341,7 @@ HOST_KEYS = frozenset(
         "error",
     }
 )
-ACTIVITY_KEYS = frozenset({"idle_input_s", "foreground_process"})
+ACTIVITY_KEYS = frozenset({"idle_input_s", "foreground_process", "foreground_non_ascii"})
 
 
 def parse_host_line(line: str, received_at: float) -> tuple[HostSample, dict] | None:
@@ -348,7 +356,13 @@ def parse_host_line(line: str, received_at: float) -> tuple[HostSample, dict] | 
         raise InvalidMeasurement("host_line_shape_unreadable")
     idle, foreground = raw.get("idle_input_s"), raw.get("foreground_process")
     raw["idle_input_s"] = idle if type(idle) in (int, float) and math.isfinite(idle) and idle >= 0 else None
-    raw["foreground_process"] = foreground if isinstance(foreground, str) and foreground else None
+    unsafe_name = (
+        isinstance(foreground, str) and bool(foreground) and re.fullmatch(r"[\x20-\x7E]+", foreground) is None
+    )
+    raw["foreground_non_ascii"] = raw.get("foreground_non_ascii") is True or unsafe_name
+    raw["foreground_process"] = (
+        foreground if isinstance(foreground, str) and foreground and not raw["foreground_non_ascii"] else None
+    )
     identities, engines = raw["process_identities"], raw["engines"]
     if not isinstance(identities, list) or not isinstance(engines, list):
         raise InvalidMeasurement("host_line_shape_unreadable")

@@ -26,6 +26,8 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import httpx
+
 from ledger.perf_collector import JsonlJournal, OllamaCollector
 from ledger.perf_contract import MemoryInterval, PerfContract, Residency
 from ledger.perf_evidence import document_sha256
@@ -43,6 +45,7 @@ from ledger.perf_experiments import (
     sensitivity_verdict,
 )
 from ledger.perf_fake import FAKE_ARTIFACT_URI, FAKE_LABEL, ZONE, Scenario, VirtualEnv, fake_contract, is_fake
+from ledger.perf_labels import RehearsalNotEvidence
 from ledger.perf_loop import (
     HOST_SMOKE_LABEL,
     SMOKE_LABEL,
@@ -71,8 +74,10 @@ from ledger.perf_manifest import (
 from ledger.perf_preflight import (
     APP_CHECKLIST,
     client_config_sha256,
+    closed_process_config,
     confirm_checklist,
     fake_checklist,
+    session_ollama_check,
     session_preflight,
 )
 from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once
@@ -120,12 +125,13 @@ def _label(fake: bool) -> str:
     return FAKE_LABEL if fake else OWNER_LABEL
 
 
-def _out_dir(args, name: str) -> Path:
+def _out_dir(args, name: str, *, create=True) -> Path:
     root = Path(args.out_root).resolve()
     if not args.dry_run and not root.is_relative_to(SCRATCH.resolve()):
         raise Refuse(f"real runs write only under {SCRATCH} (gitignored), not {root}")
     path = root / f"{name}-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')}"
-    path.mkdir(parents=True, exist_ok=False)
+    if create:
+        path.mkdir(parents=True, exist_ok=False)
     return path
 
 
@@ -199,6 +205,48 @@ class Context:
         return {"script_sha256": self.script_sha256, "manifest_sha256": self.manifest_sha256}
 
 
+def production_environment(contract, checklist, journal, *, ollama_exe, utc):
+    """The shared real telemetry/collector construction for gate runs and rehearsals."""
+    rules = contract.guards
+    collector = OllamaCollector(contract, journal=journal)
+    residency = OllamaCollector(contract, journal=journal)
+    gpu = LoopReader(
+        "gpu",
+        nvidia_loop_argv(rules),
+        GpuLineParser(),
+        max_gap_s=rules.max_gpu_gap_s,
+        startup_s=STARTUP_S,
+        journal=journal,
+    )
+    host = LoopReader(
+        "host",
+        host_loop_argv(ollama_exe),
+        parse_host_line,
+        max_gap_s=rules.max_host_gap_s,
+        startup_s=STARTUP_S,
+        journal=journal,
+    )
+    sampler = PeriodicSampler(
+        "residency",
+        residency.capture_residency,
+        period_s=rules.host_period_s,
+        max_gap_s=rules.max_host_gap_s,
+        startup_s=STARTUP_S,
+        journal=journal,
+    )
+    return RunEnvironment(
+        contract,
+        collector,
+        Telemetry(gpu, host, sampler),
+        checklist,
+        run_command,
+        time.perf_counter,
+        time.sleep,
+        utc,
+        journal=journal,
+    )
+
+
 class Session:
     """One owner session (or one virtual dry-run session): checklist once, a fresh environment per run."""
 
@@ -208,11 +256,25 @@ class Session:
         self.virtual: VirtualEnv | None = None
         self.build_preflight = None
         if ctx.fake:
+            try:
+                closed = closed_process_config()
+            except ValueError as exc:
+                raise Refuse(str(exc)) from exc
             start = DRY_START + timedelta(days=session - 1)
             boot = DRY_START + timedelta(days=DRY_REBOOT_DAY[session]) - timedelta(minutes=10)
             scenario = SCENARIOS[ctx.args.dry_run_scenario]
             origin = 1000.0 + 100_000.0 * session + (datetime.now(UTC).microsecond % 1000)
             self.virtual = VirtualEnv(ctx.contract, scenario, utc_start=start, boot_time=boot, origin=origin)
+            try:
+                self.build_preflight = {
+                    "label": "FAKE SESSION PREFLIGHT - CORRECTNESS ONLY",
+                    "closed_file_status": closed["status"],
+                    "ollama_session": session_ollama_check(
+                        ctx.contract, transport=httpx.MockTransport(self.virtual.handler)
+                    ),
+                }
+            except ValueError as exc:
+                raise Refuse(str(exc)) from exc
             self.checklist = fake_checklist(ctx.contract, rebooted=session in (1, 3))
             self.boot_time: str | None = boot.isoformat()
         else:
@@ -226,8 +288,9 @@ class Session:
                 plan = [{"attempts": 3, "prefill": False}] * (2 + len(ctx.candidates))
             try:
                 self.build_preflight = session_preflight(
-                    ctx.contract, ctx.args.out_root, plan, runner=run_command
+                    ctx.contract, ctx.args.out_root, plan, runner=run_command, require_reviewed=True
                 )
+                self.build_preflight["ollama_session"] = session_ollama_check(ctx.contract)
             except ValueError as exc:
                 raise Refuse(str(exc)) from exc
             _say(
@@ -237,7 +300,10 @@ class Session:
             )
             _say(f"Owner pre-run checklist (pre-registration §4), {len(APP_CHECKLIST)} items:")
             self.checklist = confirm_checklist(ask, ask_reboot=True)
+            if not self.checklist.confirmed:
+                raise Refuse("checklist_unconfirmed: complete the owner checklist before starting a session")
             self.boot_time = None
+        _say(f"deny-list status: {self.build_preflight['closed_file_status']}")
 
     def utc(self) -> str:
         return self.virtual.utc() if self.virtual else datetime.now(UTC).astimezone().isoformat()
@@ -245,43 +311,8 @@ class Session:
     def environment(self, contract: PerfContract, journal: JsonlJournal) -> RunEnvironment:
         if self.virtual is not None:
             return self.virtual.environment(contract, self.checklist, journal)
-        rules = contract.guards
-        collector = OllamaCollector(contract, journal=journal)
-        residency = OllamaCollector(contract, journal=journal)
-        gpu = LoopReader(
-            "gpu",
-            nvidia_loop_argv(rules),
-            GpuLineParser(),
-            max_gap_s=rules.max_gpu_gap_s,
-            startup_s=STARTUP_S,
-            journal=journal,
-        )
-        host = LoopReader(
-            "host",
-            host_loop_argv(self.ctx.args.ollama_exe),
-            parse_host_line,
-            max_gap_s=rules.max_host_gap_s,
-            startup_s=STARTUP_S,
-            journal=journal,
-        )
-        sampler = PeriodicSampler(
-            "residency",
-            residency.capture_residency,
-            period_s=rules.host_period_s,
-            max_gap_s=rules.max_host_gap_s,
-            startup_s=STARTUP_S,
-            journal=journal,
-        )
-        return RunEnvironment(
-            contract,
-            collector,
-            Telemetry(gpu, host, sampler),
-            self.checklist,
-            run_command,
-            time.perf_counter,
-            time.sleep,
-            self.utc,
-            journal=journal,
+        return production_environment(
+            contract, self.checklist, journal, ollama_exe=self.ctx.args.ollama_exe, utc=self.utc
         )
 
     def run(self, out: Path, name: str, contract: PerfContract, *, attempts: int = 3, **labels) -> dict:
@@ -380,7 +411,7 @@ def _files(directory: Path, pattern: str) -> list[tuple[str, dict]]:
 def _guarded(body: Callable[[], int]) -> int:
     try:
         return body()
-    except Refuse as exc:
+    except (Refuse, RehearsalNotEvidence) as exc:
         _say(f"REFUSED (exit 2): {exc}")
         return 2
 
@@ -409,8 +440,9 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
         if ctx.contract.baseline_decode_tps is not None or ctx.contract.binding_reference is not None:
             raise Refuse("L8 runs the unbound L8 contract; B is established by L8, never supplied to it")
         if args.cmd == "run":
-            out = _out_dir(args, f"L8-session{args.session}")
+            out = _out_dir(args, f"L8-session{args.session}", create=False)
             session = Session(ctx, args.session, ask=ask)
+            out.mkdir(parents=True, exist_ok=False)
             codes = []
             for n in (1, 2):
                 document = session.run(out, f"run-{n}", ctx.contract, run=n)
@@ -425,6 +457,7 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
                 )
             except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
                 prefill = {"fake": ctx.fake, "report": {"status": "INCOMPLETE", "issues": [str(exc)]}}
+            prefill["build_preflight"] = session.build_preflight
             _write(out / "prefill.json", prefill)
             _say(f"Report-only prefill: {prefill['report']['status']} (does not change decode exit)")
             session.close(out)
@@ -490,8 +523,9 @@ def main_l10(argv: list[str] | None = None, *, script: Path, ask: Callable[[str]
     def body() -> int:
         ctx = Context(args, experiment="L10", script=script)
         if args.cmd == "run":
-            out = _out_dir(args, f"L10-session{args.session}")
+            out = _out_dir(args, f"L10-session{args.session}", create=False)
             session = Session(ctx, args.session, ask=ask)
+            out.mkdir(parents=True, exist_ok=False)
             codes = []
             for slot in range(1, 5):
                 document = session.run(out, f"slot-{slot}", ctx.contract, slot=slot)
@@ -551,8 +585,9 @@ def _l9_main(argv, *, script: Path, kind: str, ask: Callable[[str], str]) -> int
             if args.dose not in doses:
                 raise Refuse(f"unknown dose {args.dose!r}; the manifest has {sorted(doses)}")
             order = L9_PAIR_ORDER[args.pair - 1]
-            out = _out_dir(args, f"{experiment}-calibration-{_slug(args.dose)}-pair{args.pair}")
+            out = _out_dir(args, f"{experiment}-calibration-{_slug(args.dose)}-pair{args.pair}", create=False)
             session = Session(ctx, 1, ask=ask)
+            out.mkdir(parents=True, exist_ok=False)
             attempts, codes = {}, []
             for role in order:  # B: unchanged control attempt; C: injected attempt.
                 contract = ctx.contract if role == "B" else doses[args.dose]["contract"]
@@ -571,13 +606,15 @@ def _l9_main(argv, *, script: Path, kind: str, ask: Callable[[str], str]) -> int
                 "injected": attempts["C"],
                 "fake": ctx.fake,
                 "contract_sha256": ctx.contract.sha256,
+                "build_preflight": session.build_preflight,
             }
             _write(out / "pair.json", pair)
             _say(f"pair {args.pair} {order}: B={attempts['B']['rate']} C={attempts['C']['rate']}")
             return _worst(codes)
         if args.cmd == "detect":
-            out = _out_dir(args, f"{experiment}-round{args.round}")
+            out = _out_dir(args, f"{experiment}-round{args.round}", create=False)
             session = Session(ctx, 1, ask=ask)
+            out.mkdir(parents=True, exist_ok=False)
             before = session.run(out, "control-before", ctx.contract, role="control", round=args.round)
             _write(out / "control-before.json", before)
             slots = {}
@@ -595,7 +632,13 @@ def _l9_main(argv, *, script: Path, kind: str, ask: Callable[[str], str]) -> int
             )
             _write(
                 out / "round.json",
-                {"round": args.round, "fake": ctx.fake, "contract_sha256": ctx.contract.sha256, **outcome},
+                {
+                    "round": args.round,
+                    "fake": ctx.fake,
+                    "contract_sha256": ctx.contract.sha256,
+                    "build_preflight": session.build_preflight,
+                    **outcome,
+                },
             )
             _say(f"round {args.round}: {outcome['slots']} (control drift {outcome['control_drift_pct']})")
             codes = [before["decision"]["exit_code"], after["decision"]["exit_code"]]
@@ -813,6 +856,11 @@ def main_setup(
     host.add_argument("--seconds", type=float, default=60.0)
     host.add_argument("--out-root", type=Path, default=SCRATCH / "perf-runs")
     host.add_argument("--ollama-exe", default=r"C:\Users\hashi\AppData\Local\Programs\Ollama\ollama.exe")
+    rehearsal = sub.add_parser("rehearse", help="full production path once; FAKE-labelled, never evidence")
+    rehearsal.add_argument("--out-root", type=Path, default=SCRATCH / "rehearsals")
+    rehearsal.add_argument("--ollama-exe", default=r"C:\Users\hashi\AppData\Local\Programs\Ollama\ollama.exe")
+    rehearsal.add_argument("--short", action="store_true", help="four scored requests per attempt only")
+    rehearsal.add_argument("--dry-run", action="store_true", help="synthetic transport and virtual time")
     from ledger.perf_owner_setup import add_setup_commands, build_candidates, capture_pins, observe_dose
 
     add_setup_commands(sub)
@@ -820,6 +868,10 @@ def main_setup(
     _say(f"setup script sha256: {file_sha256(script)}")
 
     def body() -> int:
+        if args.cmd == "rehearse":
+            from ledger.perf_rehearsal import rehearse
+
+            return rehearse(args, script=script)
         if args.cmd in {"capture-pins", "observe-dose", "l9-candidates"}:
             try:
                 if args.cmd == "capture-pins":

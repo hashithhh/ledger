@@ -33,6 +33,7 @@ from ledger.perf_gate import (
     RunEvidence,
     assess_warmup,
 )
+from ledger.perf_labels import REHEARSAL_WORKLOAD
 from ledger.perf_loop import Telemetry, activity_summary
 from ledger.perf_preflight import (
     HARDWARE_QUERY,
@@ -106,6 +107,7 @@ class RunEnvironment:
     journal: JsonlJournal | None = None
     fake: bool = False
     spawn: bool = True
+    rehearsal: bool = False
 
 
 @dataclass
@@ -281,9 +283,22 @@ def _request(
 
 
 def run_once(
-    env: RunEnvironment, *, attempts: int = ATTEMPTS, diagnostic: Callable | None = None
+    env: RunEnvironment,
+    *,
+    attempts: int = ATTEMPTS,
+    diagnostic: Callable | None = None,
+    scored_requests_per_attempt: int = REQUESTS_PER_ATTEMPT,
 ) -> RunCapture:
     """One independent run. `attempts` is 3 for a gate run, 1 for an L9 calibration attempt."""
+    if (
+        type(scored_requests_per_attempt) is not int
+        or not 1 <= scored_requests_per_attempt <= REQUESTS_PER_ATTEMPT
+    ):
+        raise ValueError("scored request count must be between one and twelve")
+    if env.rehearsal != (env.contract.workload_id == REHEARSAL_WORKLOAD):
+        raise ValueError("rehearsal execution requires the non-importable rehearsal workload identity")
+    if not env.rehearsal and scored_requests_per_attempt != REQUESTS_PER_ATTEMPT:
+        raise ValueError("only a labelled rehearsal can shorten scored requests")
     contract, rules = env.contract, env.contract.guards
     capture = RunCapture(contract.to_snapshot(), env.fake)
     capture.meta = {"started_utc": env.utc(), "attempts_planned": attempts}
@@ -315,7 +330,10 @@ def run_once(
             export = model_export_sha256(env)
         except InvalidMeasurement as exc:
             raise Abort(str(exc)) from exc
-        if export != contract.model_export_sha256:
+        capture.meta["observed_model_export_sha256"] = export
+        if export != contract.model_export_sha256 and not (
+            env.rehearsal and contract.model_export_sha256 is None
+        ):
             raise Abort("model_export_changed")
         version = env.runner(("ollama", "--version"), timeout=rules.max_host_gap_s)
         capture.meta["client_version_raw"] = version.stdout
@@ -383,7 +401,8 @@ def run_once(
         elif stable:
             for a in range(1, attempts + 1):
                 records = []
-                for item in manifest[(a - 1) * REQUESTS_PER_ATTEMPT : a * REQUESTS_PER_ATTEMPT]:
+                start = (a - 1) * REQUESTS_PER_ATTEMPT
+                for item in manifest[start : start + scored_requests_per_attempt]:
                     result = _request(env, capture, item["id"], item["prompt"], "steady")
                     if result.error:
                         raise Abort(f"scored_request_failed:{item['id']}:{result.error}")

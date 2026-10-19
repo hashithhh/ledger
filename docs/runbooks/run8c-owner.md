@@ -1,15 +1,64 @@
 # Run 8C owner procedure
 
-**Procedure only. L8, L9 and L10 are NOT MEASURED.** These commands are for a
-later owner run; writing this runbook executed none of them. Use PowerShell
-from `D:\PROJECTS\Ledger`. Finish review and the owner's full non-slow suite
-before creating manifests. Any later runner/library edit invalidates those
-manifests; do not rehash halfway through an experiment to hide a change.
+**Procedure only. L8, L9 and L10 are NOT MEASURED.** All commands below are
+owner-run. Rehearsal outputs are never evidence. Finish review and the one
+final full non-slow suite before creating manifests. A later runner/library
+or deny-list edit invalidates existing manifests; preserve them and do not
+rehash midway through an experiment.
 
-## 1. Services and working directory
+## 1. Close apps, start Ollama, then startup host smoke
 
-Keep Ledger and Postgres running throughout. Use the deployment already chosen
-by the owner. For the repository's Compose deployment, these are the exact
+For a post-reboot L8 session, perform this startup host smoke first after
+closing startup apps and starting Ollama, before other setup, service checks,
+exports, pin capture or inference. It checks the current sampler startup
+against the existing **15 s** silence allowance. Do this after every reboot
+before its L8 session; an earlier smoke from another boot cannot establish
+startup behavior on this boot.
+
+The **Claude desktop app and every executable in the deny list must be closed**.
+Review the actual file, including the Codex daemon and browsers, and retain
+required driver/control services and Ollama's tray/server. Record fan mode
+before closing optional control UIs. Once a smoke, rehearsal or measurement
+starts, leave the machine hands-off: no screenshots, keyboard/mouse input,
+Claude interaction or other desktop use. Answer checklists before collection
+starts; paste results only after the command ends. No tests, builds, competing
+inference or background judge work may overlap these commands.
+
+Use this explicit directory in every owner shell. If making a new campaign,
+choose another concrete directory under the same scratchpad before creating
+pins; keep one campaign's paths across sessions. Do not paste an angle-bracket
+placeholder literally or overwrite prior campaign inputs.
+
+```powershell
+Set-Location D:\PROJECTS\Ledger
+$py = (Resolve-Path .venv\Scripts\python.exe).Path
+$work = 'D:\PROJECTS\Ledger\scratchpad\run8c'
+New-Item -ItemType Directory -Force -Path $work | Out-Null
+$ollamaInstall = Join-Path $env:LOCALAPPDATA 'Programs\Ollama'
+$ollamaExe = (Resolve-Path (Join-Path $ollamaInstall 'ollama.exe')).Path
+$ollamaApp = (Resolve-Path (Join-Path $ollamaInstall 'ollama app.exe')).Path
+if (-not (Get-Process -Name 'ollama app' -ErrorAction SilentlyContinue)) {
+    Start-Process -FilePath $ollamaApp -WindowStyle Hidden
+}
+Read-Host 'Wait for Ollama startup, then press Enter to check /api/version'
+$version = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version' -TimeoutSec 3 -ErrorAction Stop
+$version
+if ($version.version -ne '0.35.1') { throw 'Ollama version differs from the registered version' }
+& $py scripts\perf\setup.py host-smoke --seconds 60 --ollama-exe $ollamaExe --out-root "$work\smoke"
+$hostSmokeExit = $LASTEXITCODE
+if ($hostSmokeExit -ne 0) { throw "Host smoke failed: $hostSmokeExit" }
+```
+
+Starting `ollama app.exe` is intentional: an earlier app-closing pass stopped
+the server. Check `/api/version` after closing apps and before any smoke,
+rehearsal or measurement command; repeat the check if anything was closed or
+restarted since it succeeded. The metadata check launches no inference.
+Report startup offset, count, gaps and smoke exit/verdict only after it ends.
+
+## 2. Services and owner preflight
+
+After the startup smoke, keep Ledger and Postgres running throughout
+L8/L9/L10. Use the deployment already chosen by the owner. For the repository's Compose deployment, these are the exact
 bootstrap commands (omit bootstrap if already running):
 
 ```powershell
@@ -43,19 +92,23 @@ database/port connection result, and pending command exit code. Stop if services
 or authentication fail. No test suite or worker/judge activity may overlap a
 measurement. The performance import API does not require a judge.
 
-## 2. Close apps, check RAM, and prepare owner inputs
-
 Before freezing pins/manifests, review `src/ledger/perf_closed_processes.json`.
 It is seeded **PROPOSED**, using executable basenames observed in the owner's
-first host journal: RadeonSoftware.exe, NVIDIA Share.exe, Rainmeter.exe,
-NitroSense.exe, QuickPanel.exe, Claude.exe, ChatGPT Classic.exe and
-WhatsApp.Root.exe. Correct any changed executable names, then mark the file
+host journals and subsequent Get-Process observations. At 02757b3 it has
+14 entries, including Radeon UI helpers, NVIDIA Web Helper, Codex, Chrome
+and Edge; it remains PROPOSED. AMDRSServ.exe is excluded as a required service.
+Correct any changed executable names, then mark the file
 `OWNER_REVIEWED` when satisfied. Do not include Ollama, `ollama app.exe`, AMD
 services, or generic WebView/CefSharp helpers. The file is hashed into every
 runner manifest; finalise it before rebuilding manifests. A later edit makes
 an existing manifest fail its hash check. No app is closed automatically.
 
-Before telemetry or any requests, each session invocation checks those names
+Before the checklist or output creation, every real L8/L9/L10 invocation
+requires `OWNER_REVIEWED`; `PROPOSED` refuses with an instruction to review
+the deny list and rebuild manifests. Dry sessions and rehearsals may use
+`PROPOSED`, but print a warning and retain `closed_file_status` in their
+artifacts. The repository list is still PROPOSED; this implementation does
+not approve it. Each real session invocation checks the closed-app names
 once and checks free space on the resolved output volume. Either refusal is
 `REFUSED (exit 2): ...`, naming running apps or the required/free bytes.
 The disk estimate uses 62 KiB per planned host sample plus 512 bytes per GPU
@@ -63,8 +116,13 @@ sample/header, and requires twice that estimate. It budgets all runs in the
 invocation, including L8 prefill, cooldown, warm-up and diagnostic time.
 These are **unregistered build parameters**, not new validity thresholds.
 Recheck conditions if apps reopen: this preflight is not continuous process
-exclusion. The existing `/api/version` identity check still refuses a stopped
-or unreadable Ollama server before any generation request.
+exclusion. A session-level `/api/version` metadata check then verifies reachability
+and the expected version before the checklist and before creating a session
+folder, journal or run/slot document. A failure prints one
+`REFUSED (exit 2): ollama_session_unavailable: ...` line and leaves no new
+output folder, so a preflight refusal does not consume the session number.
+The per-run identity check remains in place: a server failure after session
+preflight still invalidates that run and must be reported.
 
 Before each smoke check and each measurement session:
 
@@ -85,11 +143,78 @@ $freeGiB = (Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1MB
 'Free RAM: {0:F3} GiB' -f $freeGiB
 if ($freeGiB -lt 3) { throw 'Free RAM must be at least 3 GiB' }
 powercfg /getactivescheme
-$ollamaExe = (Get-Command ollama.exe -ErrorAction Stop).Source
 $ollamaExe
-New-Item -ItemType Directory -Force scratchpad\run8c | Out-Null
-$work = (Resolve-Path scratchpad\run8c).Path
 ```
+
+## 3. GPU smoke and one rehearsal before the first L8 session
+
+After the startup host smoke and the service/preflight checks:
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version' -TimeoutSec 3 -ErrorAction Stop
+& $py scripts\perf\setup.py gpu-smoke --seconds 60 --out-root "$work\smoke"
+$gpuSmokeExit = $LASTEXITCODE
+if ($gpuSmokeExit -ne 0) { throw "GPU smoke failed: $gpuSmokeExit" }
+```
+
+These smoke commands launch sampler processes only. Their FAKE-labelled files
+are refused by `/v1/perf/records`. GPU maximum gap is 2 s; host maximum gap is
+3 s. Idle smoke does not establish simultaneous sampler/collector/inference
+behavior. Run **one full rehearsal before the first L8 session**, before pins
+or manifests exist:
+
+```powershell
+Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/version' -TimeoutSec 3 -ErrorAction Stop
+& $py scripts\perf\setup.py rehearse --ollama-exe $ollamaExe --out-root "$work\rehearsals"
+$rehearsalExit = $LASTEXITCODE
+"Rehearsal exit: $rehearsalExit"
+if ($rehearsalExit -ne 0) { throw 'Rehearsal incomplete; preserve artifacts and report the failure' }
+```
+
+This executes the production `run_once` path with both sampler processes,
+residency collector, real Ollama, unchanged warm-up and all three scored
+attempts. Every artifact and journal row says
+**FAKE-LABELLED REHEARSAL - NOT EVIDENCE**. No frozen contract or owner manifest
+is required. Rehearsal prints the deny-list status, applies the same local
+app/disk and session Ollama checks, and asks for the checklist before creating
+any output folder. PROPOSED is accepted with an explicit warning. Its
+manifest, report and journal rows retain `closed_file_status`. The rehearsal
+records its own code-hash manifest, default
+contract snapshot, observed model-export hash, raw collection and summaries.
+It cannot propose, import, bind B, supply an L8 session or enter an aggregate.
+
+`COMPLETED_NOT_EVIDENCE` (exit 0) means collection reached all requested phases.
+It is not a condition-validity verdict or gate PASS. Inspect the retained core
+exit/reasons, channel failures, guard results and preflight refusals. Missing
+pins remain missing: the rehearsal does not silently invent an allowlist,
+power pin, expected residency, interval or baseline. An unbound core decision
+is expected. `INCOMPLETE_NOT_EVIDENCE` returns 2. Do not automatically retry or
+use a later successful rehearsal to conceal earlier failures.
+
+The optional `--short` is a labelled **SHORT** rehearsal with four scored
+requests in each of three attempts rather than twelve. Warm-up, cold load,
+samplers, request timeouts and the 60 s idle/three diagnostic requests are
+unchanged. Its short measurement is invalid under the unchanged core; it
+cannot substitute for a full rehearsal's workload coverage. The timing
+arithmetic and conservative upper budgets are in the Gate 4c report. No
+25-minute completion guarantee is made, including for short mode.
+
+After the command ends, paste: the FULL/SHORT label, output path, exit code,
+completion verdict, core reasons, three-channel liveness table (samples,
+first offset, max gap, mean/p95 period, tail gap and failure), owner-activity
+summary for warm-up/scored phases, total wall time, journal byte sizes and
+hash, code/manifest/contract hashes, and all preflight/infra failures. Retain
+`rehearsal.json`, `rehearsal-manifest.json` and the entire labelled journal.
+Do not run `ledger perf record` or `ledger perf run --evidence` on any of them;
+both import commands and the HTTP endpoint refuse rehearsal markers.
+
+### Freeze owner inputs only after review
+
+Finalise the actual deny list first, then complete review/tests. Only then
+run `capture-pins`, construct the L8 contract and rebuild the runner manifest.
+If later edits change code or the deny list, preserve old outputs, complete
+review again and create new manifests before new evidence collection. Never
+regenerate a manifest inside an experiment to hide a changed input.
 
 `$ollamaExe` must be the exact **server** executable path. Review it against the
 running server; a CLI shim is insufficient. `capture-pins` now computes the
@@ -135,23 +260,7 @@ and manifests for review.
 Paste back: free RAM, scheme, exact executable path, checklist/mode and CUDA
 qualification, contract/manifest hashes, setup exit codes. Do not include keys.
 
-## 3. GPU smoke, then host smoke
-
-```powershell
-& $py scripts\perf\setup.py gpu-smoke --seconds 60 --out-root "$work\smoke"
-$gpuSmokeExit = $LASTEXITCODE
-if ($gpuSmokeExit -ne 0) { throw "GPU smoke failed: $gpuSmokeExit" }
-& $py scripts\perf\setup.py host-smoke --seconds 60 --ollama-exe $ollamaExe --out-root "$work\smoke"
-$hostSmokeExit = $LASTEXITCODE
-if ($hostSmokeExit -ne 0) { throw "Host smoke failed: $hostSmokeExit" }
-```
-
-These launch real sampler processes only, with no inference and no scoring.
-Their files are FAKE-labelled diagnostics, refused by `/v1/perf/records`.
-GPU maximum gap is 2 s; host maximum gap is 3 s. Host errors or unreadable
-AC/scheme/power hash/RAM/CPU/counters fail the check. Review the host JSONL's
-process identities and engines as well. An OK idle smoke does not verify
-under-load cadence, the measurement watchdog, or Ollama transport.
+### Sampler observability and smoke interpretation
 
 Host counters now use persistent .NET `PerformanceCounter` objects, with
 one process snapshot each iteration and instance discovery on a fixed **5 s**
@@ -170,6 +279,12 @@ compiled once per sampler process; estimated additional startup is 0.2-2 s,
 The 15 s startup-silence allowance is an unregistered build parameter; owner
 smoke must verify startup still fits well inside it. A compile/API failure
 records null diagnostics and does not make required host counters unreadable.
+Console UTF-8 configuration is now best-effort; a failure cannot terminate
+the sampler at startup. A foreground name is emitted only if every character
+is printable ASCII. Otherwise it is null with `foreground_non_ascii: true`.
+This optional flag stays in raw diagnostics and never enters HostSample or
+the decision core. This change still needs owner startup smoke verification;
+it does not establish that other non-ASCII required host fields are portable.
 Unsigned input ticks wrap every roughly 49.7 days; session-specific input,
 SendInput/nonmonotonic ticks and receipt delay limit this heuristic. Windows
 API behavior and added sampler overhead remain UNVERIFIED on this machine.
@@ -203,11 +318,13 @@ work = **1.85 s**, before JSON/loop overhead and new-counter construction
 budget estimates, not measured timings of the new script. Work is paced to
 about 1 s between starts when faster, with no extra sleep after a slow loop.
 
-Owner acceptance: run the **60 s host-smoke** command above after reviewing
-the change; require **max gap <= 3.0 s and at least approximately 40 samples**.
-Paste the count, gaps, failure/verdict, JSON and relevant raw lines back to the
-reviewer. This replacement sampler has not been accepted on real hardware.
-Rebuild runner manifests after this code change, before any measurement.
+Owner review: run the **60 s host-smoke** command after a reboot and report
+startup offset, count, gaps and failure/verdict. The registered maximum host
+gap remains **3.0 s**. The historical approximately 40-sample expectation is
+not an acceptance threshold: the supplied hands-off loaded smoke had 33 rows
+and a maximum gap of 1.696 s. See the [hardware table](../results/run8c-gate4c.md#owner-provided-hardware-context-fake-labelled-smoke--exploratory-only).
+Those older observations do not verify the current activity-enabled sampler.
+Rebuild runner manifests only after the deny list is final and review is complete.
 
 Paste back after **each** command: exit code, sample count, max/tail gaps,
 failure and verdict, output directory and the smoke JSON. For a host failure,
@@ -224,7 +341,7 @@ fresh-token rates with sample CV <=5%, at most ten requests), then L1..L5.
 All prefill generation uses num_predict=40. The pinned prompt construction
 matches the registered 61,761-byte measured manifest and `1bf95dab...1a754`.
 The prompt data file and implementation are included in the runner manifest,
-now **21 file hashes** (Gate 4b had 20, Gate 4 had 17); regenerate it before any runs.
+now **23 file hashes** (Prompt A had 21, Gate 4b had 20, Gate 4 had 17); regenerate it before any runs.
 
 Keep `prefill.json` and its journal. Rates are labelled **UNVERIFIED**, fully
 cached inputs are N/A, and missing/invalid cached counts have no fresh-token

@@ -28,6 +28,7 @@ from ledger.perf_evidence import (
     infrastructure_decision,
 )
 from ledger.perf_gate import ATTEMPTS, MIN_PASSES
+from ledger.perf_labels import refuse_rehearsal
 from ledger.scorers.base import NotScorable, TurnView
 from ledger.scorers.performance import DecodeThroughputScorer, FirstChunkScorer, PromptEvalScorer
 
@@ -87,6 +88,12 @@ class RecordBody(Body):
     request_records: list[dict] = Field(default_factory=list)
     # Checked and hashed as sent, like contract_snapshot and evidence (perf_evidence).
     baseline_provenance: dict | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def no_rehearsal_artifacts(cls, value):
+        refuse_rehearsal(value)
+        return value
 
     @field_validator("contract_snapshot")
     @classmethod

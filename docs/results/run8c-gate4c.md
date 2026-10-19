@@ -376,11 +376,307 @@ Final `git status --short` (no staging/commit performed):
 ?? tests/test_perf_gate4c.py
 ```
 
+## Prompt B implementation and verification (2026-10-19)
+
+Starting HEAD is **02757b3** on `perf-gate-build`: Prompt A is bbc7541,
+followed by owner deny-list commits 6c8c2cd and 02757b3. The latter removes
+AMDRSServ.exe because it is a required service. The actual file contains
+**14 entries, PROPOSED**. It was not changed by Prompt B. The historical
+Prompt A descriptions of eight entries and uncommitted work above are kept
+as records of that earlier state.
+
+The full suite at 02757b3 was confirmed before Prompt B: **1346 passed,
+7 deselected, 1 warning in 730.12 s**, exit 0. It was not rerun before
+implementation. No commit, staging, hardware sampler, real inference,
+manifest binding, pin capture or performance evidence collection was performed
+by this agent. L8/L9/L10 remain **NOT MEASURED**.
+
+### Rehearsal command and the exact protocol seam
+
+`python scripts/perf/setup.py rehearse --out-root scratchpad/rehearsals`
+uses `PerfContract()` defaults without a contract/pins/manifest input. The
+only workload identity change is `perf-decode-rehearsal-v1`, an explicit
+non-evidence marker, plus computation of the effective client-configuration
+hash. Model/version, request options, guards, warm-up, timeouts and telemetry
+cadence retain their defaults. No baseline, expected residency, memory
+interval, allowlist, power pin or CUDA qualification is invented.
+
+The real telemetry/collector construction formerly inside
+`Session.environment` was moved verbatim into `production_environment`.
+Both gate sessions and rehearsals call that factory, followed by the same
+`perf_protocol.run_once`. It starts the GPU/host loop processes and the
+residency sampler/collector together, then follows the same preflight,
+unload, cold load, stability warm-up, scored work, idle and diagnostic path.
+
+The protocol seam is `RunEnvironment.rehearsal=False` by default. Only an
+explicit rehearsal environment with the rehearsal workload identity may
+accept an **absent** model-export pin; the already-required `/api/show`
+metadata call still runs and its observed hash is recorded. An explicitly
+supplied mismatching pin is still refused. Normal runs retain their existing
+strict comparison. The other seam is `scored_requests_per_attempt`, default
+12; a nondefault value is refused unless the environment is a labelled
+rehearsal. The optional `--short` uses four requests from each of the three
+existing attempt prompt blocks. It does not change warm-up or telemetry.
+
+Outputs are restricted through the existing real-run out-root guard,
+including virtual rehearsals. A report, observational manifest and every
+JSONL row carry **FAKE-LABELLED REHEARSAL - NOT EVIDENCE**, `fake=true` and
+`rehearsal=true`. The manifest records all **23** runner-file hashes, script
+hash, contract snapshot and mode/counts; its on-disk SHA-256 is retained in
+the report and journal. The code hashes are checked again after collection;
+a change prevents a completion verdict. The journal's hash and actual byte
+size are recorded after its final row.
+
+The report and console include completion verdict, core reasons, GPU/host/
+residency liveness (count, first offset, maximum receipt gap, mean and p95
+period, tail gap, failure), warm-up/scored owner activity, total wall time and
+journal sizes. `COMPLETED_NOT_EVIDENCE`/exit 0 means only that stable warm-up,
+all selected scored requests and three diagnostic requests completed without
+latched infrastructure failure or a code change. It does **not** certify
+condition validity. The unchanged core result/guard report is retained;
+unbound and absent-pin reasons remain visible. Short mode also fails the
+unchanged core's twelve-request shape check. Incomplete collection returns 2.
+
+### Import separation
+
+The thin CLI refuses markers before either `perf record` submits or
+`perf run --evidence` creates a frozen run. `/v1/perf/records` rejects retained
+markers in envelopes, evidence, snapshots and artifact references before
+storage, including with ordinary model pins and `source=owner`. The shared
+runner input loader also refuses rehearsal documents. The distinct workload
+identity in the snapshot and labelled evidence protect extracted payloads
+when an outer label is omitted. No import-ready `record` or proposal is
+emitted. These are accidental-import barriers, not authentication against a
+person deliberately rewriting every provenance marker and hash.
+
+### Timing arithmetic (illustrative and conservative, not measurements)
+
+One full rehearsal has one cold request, stability warm-up, **3 x 12 = 36**
+scored requests, a 60 s idle interval and three diagnostic requests. Each
+request retains the 120 s deadline and 400-token cap. Warm-up is at least
+90 s/six requests and at most 30 requests/300 s, assessed after each request.
+
+Using only the owner's exploratory approximately 63 tok/s decode observation
+as an illustration: 400 / 63 = 6.35 s/request. Reaching 90 s at that duration
+would take ceil(90 / 6.35) = 15 warm-up requests, about 95.24 s. The decode-only
+sum is (1 + 15 + 36 + 3) x 400 / 63 + 10 pre-load idle + 60 post-score idle
+= **419.21 s**, about seven minutes, plus sampler startup, metadata, cooling,
+unload and cold/prompt-evaluation costs. This is a planning illustration,
+not a wall-time prediction or a promise that warm-up will converge. Responses
+can end before 400 tokens; load/prefill and host scheduling are not decode.
+
+The conservative disk-planning budget is much longer than 25 minutes:
+
+- Preparation = 15 startup + 600 cooling + 30 unload/settle + 6 x 3 metadata
+  + 120 unload POST + 10 idle + 120 cold + min(30 x 120, 300 + 120) warm-up
+  = **1333 s**.
+- Full = 1333 + 3 x 12 x 120 scored + 60 idle + 3 x 120 diagnostics
+  = **6073 s**, 101 min 13 s.
+- Optional SHORT = 1333 + 3 x 4 x 120 scored + 60 idle + 3 x 120 diagnostics
+  = **3193 s**, 53 min 13 s. The illustrative decode sum becomes
+  (1 + 15 + 12 + 3) x 400 / 63 + 10 + 60 = **266.83 s**, before other costs.
+
+Short mode cuts only scored counts and offers no 25-minute upper guarantee.
+These are conservative capacity estimates, not new execution deadlines.
+Full rehearsal is the owner-run default before L8; short mode explicitly
+has less workload coverage. No runtime was observed on hardware here.
+
+### Observations retained and documentation updates
+
+The [owner hardware table above](#owner-provided-hardware-context-fake-labelled-smoke--exploratory-only)
+remains **FAKE-labelled smoke/exploratory context only**. Its loaded hands-off
+row has 33 samples in 60 s and max gap 1.696 s (about 1.70 s), against the
+unchanged 3.0 s host bound. The owner-provided ABA off/on/off speeds are
+63.12 -> 62.35 -> 62.95 tok/s. Screenshots/Claude interaction coincided with
+63.07 -> 59.3-60.3 tok/s in a separate sampler-free observation. **The cause
+of that desktop-interaction effect is not proven.** No derived overhead or
+causal finding is needed for rehearsal. Those observations precede the
+activity-enabled sampler and cannot verify its added startup/runtime cost.
+No historical row was relabelled as a complete production-path run.
+
+The Gate 4/Gate 4b reports gain append-only pointers to this owner-observed
+hardware context; their earlier not-run/unverified statements remain history.
+The runbook now uses an explicit absolute scratchpad path, closes every
+deny-list app including Claude, starts `ollama app.exe` and checks
+`/api/version`, runs host smoke first after a reboot before other setup,
+requires hands-off collection and pasting only after completion, then gives
+the rehearsal command/report checklist. Pin capture and manifest rebuilding
+follow final deny-list review. No required control service is denied/stopped.
+
+### Validation, outstanding addendum, files and limits
+
+Focused fake-only rehearsal/Prompt A/owner-setup validation: **103 passed,
+1 warning in 19.34 s**, including 20 new rehearsal tests. After the final
+small label-exception/timing changes, all 20 rehearsal tests passed again
+(the combined command reached 21 passes, then exited because the CLI database
+fixture needed LEDGER_TEST_DATABASE_URL). Re-running the CLI/fixed-fake-pin
+files with the existing native test Postgres DSN gave **10 passed, 1 warning
+in 8.30 s**, exit 0. This was a focused database-backed correctness test,
+not hardware inference. Ruff check and format pass (158 files); diff checks
+pass and all 15 touched/added files contain zero CR bytes.
+No hardware command was run. At that handoff, the single final full non-slow suite was held for the
+then-missing B5-B9 addendum. That addendum has now been provided; its
+implementation and final validation are recorded below. The confirmed 02757b3
+baseline above is not presented as a test of these edits.
+
+Changed files: `scripts/perf/setup.py`, `src/ledger/api/performance.py`,
+`src/ledger/perf_cli.py`, `perf_manifest.py`, `perf_preflight.py`,
+`perf_protocol.py`, `perf_runners.py`, `tests/test_perf_owner_setup.py`,
+this report, `docs/results/run8b-gate4.md`, `run8b-gate4b.md`, and
+`docs/runbooks/run8c-owner.md`. Added: `src/ledger/perf_labels.py`,
+`src/ledger/perf_rehearsal.py`, `tests/test_perf_rehearsal.py`.
+
+Judgement calls: use completion-only terminology without reinterpreting any
+core guard; retain the unbound snapshot rather than inventing missing pins;
+use four scored requests per attempt for optional short mode; reject retained
+rehearsal markers on all input boundaries; use one labelled journal for all
+channels so the size report is an actual single-file size. No registered
+numeric value or decision logic was changed.
+
+**UNVERIFIED:** simultaneous real samplers/collector/inference cadence and
+watchdog behavior, activity APIs/startup, real warm-up convergence, actual
+wall time/journal growth, owner shell/runbook execution and physical provenance.
+An idle smoke or synthetic completion cannot verify any of those. The
+pre-existing CUDA-detection, power/CPU coupling, caching and cross-session
+limitations above remain.
+
+Final worktree status for Prompt B (no staging or commit):
+
+```text
+ M docs/results/run8b-gate4.md
+ M docs/results/run8b-gate4b.md
+ M docs/results/run8c-gate4c.md
+ M docs/runbooks/run8c-owner.md
+ M scripts/perf/setup.py
+ M src/ledger/api/performance.py
+ M src/ledger/perf_cli.py
+ M src/ledger/perf_manifest.py
+ M src/ledger/perf_preflight.py
+ M src/ledger/perf_protocol.py
+ M src/ledger/perf_runners.py
+ M tests/test_perf_owner_setup.py
+?? "Claude outputs/"
+?? src/ledger/perf_labels.py
+?? src/ledger/perf_rehearsal.py
+?? tests/test_perf_rehearsal.py
+```
+
+Read-only protected-path comparison against 02757b3 returned no differences
+for `perf_gate.py`, `perf_contract.py`, the pre-registration, ADR-022, probe/
+and the fixture directory. Hashing all 23 manifest entries succeeded. The
+status snapshot above records the Prompt B handoff before the addendum; the
+final status and full-suite result below supersede that pending state.
+
+## B5-B9 addendum: final implementation and validation
+
+B5: `session_ollama_check` uses the existing collector's metadata transport
+and existing 3 s contract metadata deadline to GET `/api/version`, with no
+journal or generation request. Unreachable, malformed, missing or mismatching
+versions produce one `REFUSED (exit 2): ollama_session_unavailable: ...` line.
+Every real L8, L10, L9 calibration and L9 detection session performs this check
+before the checklist or output creation. Dry sessions use a MockTransport to
+the existing virtual server. The existing per-run `capture_identity()` check
+is unchanged by the addendum.
+
+B6: real sessions explicitly require `OWNER_REVIEWED` in the actual deny-list
+file. A PROPOSED list refuses with owner review/rebuild instructions. Dry
+sessions and both real/virtual rehearsals can use PROPOSED, print a warning
+and record its actual status. Session/run documents retain it in
+`build_preflight.closed_file_status`; L8 prefill and L9 pair/round summaries
+also retain build-preflight data. Rehearsal prints the status and records it
+in its report, manifest and every journal row. The repository deny file was
+**not edited**: **14 entries, PROPOSED**. No approval is inferred from a test
+fixture that locally supplies OWNER_REVIEWED.
+
+B7: console UTF-8 initialization is wrapped in try/catch so this optional
+setup cannot kill sampler startup. PowerShell emits a foreground name only
+for printable ASCII (U+0020 through U+007E). A non-ASCII/non-printable name
+becomes null and sets `foreground_non_ascii=true`. The Python parser applies
+the same report-only normalization and accepts retained journals without the
+optional flag. Guard fields, HostSample and core decisions are unchanged.
+No real PowerShell sampler was launched to validate runtime behavior.
+
+B8 was small/local and is implemented. `_out_dir(create=False)` validates and
+chooses the output path without writing it. Each session completes app,
+review-status, capacity and Ollama checks plus the owner checklist before
+`mkdir`. Failed setup creates no session folder or session/run/slot/pair/
+round document. Rehearsal uses the same ordering before its manifest/journal.
+Once protocol execution begins, invalid/partial captures remain preserved;
+this does not erase a run that actually started.
+
+B9: rehearsal permits PROPOSED only with a warning, prints the status,
+performs its Ollama session check, keeps ASCII-safe diagnostics, and creates
+no folder on setup refusal. Its existing strict output-root guard applies
+before any provider is invoked. Tests replace HTTP, process, disk and
+hardware/environment providers; none launches real hardware or inference.
+
+Focused addendum/rehearsal/Prompt A checks: **91 passed, 1 warning in 18.70 s**.
+This includes **28 new addendum tests** and the 20 Prompt B rehearsal tests.
+Final full non-slow suite, run **once after all Prompt B and B5-B9 edits**:
+**1394 passed, 7 deselected, 1 warning in 743.17 s**, exit 0. No failures,
+errors or skipped tests. The warning is the existing Starlette/httpx TestClient
+deprecation. Console log: `scratchpad/non-slow-prompt-b-final-20261019-224737.log`;
+JUnit: `scratchpad/non-slow-prompt-b-final-20261019-224737.xml`.
+No earlier full-suite run was performed during this implementation.
+
+Final source check: Ruff lint passes; Ruff format check passes (171 files);
+diff whitespace checks pass. All 18 changed/added files use LF with zero CR bytes. Manifest hashed-file count remains **23**: the addendum
+adds tests and uses already-hashed runtime modules, with no new runner module.
+The diff for `perf_gate.py`, `perf_contract.py` and the pre-registration is
+**zero lines**. ADR-022, probe/ and retained fixtures are also unchanged.
+
+Additional judgement calls: require version equality as well as reachability
+at session setup, using the same pinned version/deadline as per-run metadata;
+treat an unconfirmed checklist as a setup refusal before output creation;
+apply the printable-ASCII policy to control characters too, under the same
+`foreground_non_ascii` diagnostic flag. These are preflight/report choices,
+not registered measurement changes. A successful session check cannot keep
+Ollama alive afterwards; the unchanged per-run check remains necessary.
+
+UNVERIFIED: real Windows console/encoding failure behavior, optional activity
+API behavior and startup/cadence after the ASCII change; simultaneous real
+samplers/collector/inference and watchdog behavior; actual hardware rehearsal
+wall time and journal growth. Session metadata reachability/version is not
+inference health, physical provenance or continuous process exclusion.
+The earlier CUDA, power/caching and cross-session limitations remain.
+
+Final changed/added files (18 total): `scripts/perf/setup.py`;
+`src/ledger/api/performance.py`; `src/ledger/perf_cli.py`, `perf_labels.py`,
+`perf_loop.py`, `perf_manifest.py`, `perf_preflight.py`, `perf_protocol.py`,
+`perf_rehearsal.py`, `perf_runners.py`; `tests/test_perf_gate4c.py`,
+`test_perf_owner_setup.py`, `test_perf_rehearsal.py`, `test_perf_session_setup.py`;
+`docs/results/run8b-gate4.md`, `run8b-gate4b.md`, this report and
+`docs/runbooks/run8c-owner.md`. No staging or commit. The final worktree status is recorded below.
+
+Final `git status --short` after the single final suite:
+
+```text
+ M docs/results/run8b-gate4.md
+ M docs/results/run8b-gate4b.md
+ M docs/results/run8c-gate4c.md
+ M docs/runbooks/run8c-owner.md
+ M scripts/perf/setup.py
+ M src/ledger/api/performance.py
+ M src/ledger/perf_cli.py
+ M src/ledger/perf_loop.py
+ M src/ledger/perf_manifest.py
+ M src/ledger/perf_preflight.py
+ M src/ledger/perf_protocol.py
+ M src/ledger/perf_runners.py
+ M tests/test_perf_gate4c.py
+ M tests/test_perf_owner_setup.py
+?? "Claude outputs/"
+?? src/ledger/perf_labels.py
+?? src/ledger/perf_rehearsal.py
+?? tests/test_perf_rehearsal.py
+?? tests/test_perf_session_setup.py
+```
+
 ## New unregistered build/report parameters
 
 | Parameter or implementation choice | Value | Source |
 |---|---|---|
-| Closed-process configuration | PROPOSED eight observed executable basenames; once per invocation | `perf_closed_processes.json`; `perf_runners.Session.__init__` |
+| Closed-process configuration | PROPOSED 14 executable basenames at 02757b3 (Prompt A initially eight); once per invocation | `perf_closed_processes.json`; `perf_runners.Session.__init__` |
 | Process snapshot timeout | 3s | `perf_preflight.py:48` (PROCESS_SNAPSHOT_TIMEOUT_S) |
 | Host journal estimate | 62*1024 =63488 bytes/sample | `perf_preflight.py:45` (HOST_JOURNAL_BYTES) |
 | GPU journal estimate | 512 bytes/sample or header | `perf_preflight.py:46` (GPU_JOURNAL_BYTES) |
@@ -392,9 +688,18 @@ Final `git status --short` (no staging/commit performed):
 | Liveness percentile | p95 inclusive linear interpolation, null without a period | `perf_loop.py:822` (record) |
 | Activity phase alignment | First request start through last request end, receipt timestamps; strict idle<elapsed | `perf_protocol.py:283` (run_once); `perf_loop.py:380` (activity_summary) |
 | Activity compilation budget estimate | Extra0.2-2s, UNVERIFIED; no new timeout/guard | `perf_loop` docstring/script |
+| Rehearsal mode | `RunEnvironment.rehearsal=False` normally; explicit rehearsal accepts only an absent export pin and records the observed hash | `perf_protocol.run_once`; no real-run bypass |
+| Rehearsal identity/labels | `perf-decode-rehearsal-v1`, FAKE-LABELLED REHEARSAL - NOT EVIDENCE, `fake=true`, `rehearsal=true` | `perf_labels.py`; non-evidence build identity |
+| Short scored count | 4 requests per existing attempt; 3 attempts retained; full default 12 | `perf_rehearsal.SHORT_REQUESTS_PER_ATTEMPT`; unregistered rehearsal-only count |
+| Rehearsal completion | Stable warm-up, selected scored requests and 3 diagnostic requests completed; no infra failure or code-hash change | `perf_rehearsal.rehearse`; lifecycle verdict, not gate validity |
+| Rehearsal output | `scratchpad/rehearsals` default; resolved out-root guard even with virtual transport; creation only after setup passes | `setup.py rehearse` / `_out_dir` |
+| Rehearsal capacity plan | Existing journal estimate uses selected scored count; unchanged reserve and other budgets | `perf_preflight.journal_estimate`; full 6073 s / short 3193 s planning estimates |
+| Owner shell version-check timeout | 3 s, matching the existing metadata deadline; manual wait for app startup | Runbook only; no new sampler timeout |
 
-All registered values and decisions remain frozen. Existing unregistered
-parameters are listed in Task0's audit table; none is silently reclassified as
-registered. Tick widths/unit conversions/UTF-8 and null representation are API
-or serialization mechanics, not new decision parameters.
+| Session version preflight | `/api/version` with the existing max_host_gap_s (3 s) metadata deadline and pinned version equality; no retries/journal | `perf_preflight.session_ollama_check`; runs before checklist/output |
+| Deny-list review status | OWNER_REVIEWED required for real sessions; PROPOSED allowed with warning/status record for dry sessions/rehearsals | `closed_process_config`, Session, rehearse; repository status unchanged |
+| Setup output ordering | Choose/validate path first; mkdir only after session checks and confirmed checklist | `_out_dir(create=False)` and owner entry points; invalid started captures still retained |
+| Foreground name display | Only printable ASCII U+0020 through U+007E; otherwise null + foreground_non_ascii=true; best-effort console UTF-8 initialization | `perf_loop` script/parser; diagnostics only |
 
+All registered values and decisions remain frozen. Numeric format/version identifiers,
+hash lengths and units are representation mechanics, not new guard thresholds.

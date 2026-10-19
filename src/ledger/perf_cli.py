@@ -11,6 +11,8 @@ import json
 import sys
 from pathlib import Path
 
+from ledger.perf_labels import refuse_rehearsal
+
 
 def add_parser(sub) -> None:
     perf = sub.add_parser("perf", allow_abbrev=False, help="review and evaluate performance evidence")
@@ -57,6 +59,7 @@ def _read(path: str) -> dict:
     )
     if not isinstance(body, dict):
         raise ValueError("evidence file must contain an object")
+    refuse_rehearsal(body)
     return body
 
 

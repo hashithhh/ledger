@@ -520,3 +520,17 @@ UNVERIFIED (owner validation needed before hashing):
    measurement-only. The first bound-contract run (an L9 control or an L10
    slot) proposes, with provenance pointing at the hash-listed L8 files
    (owner question 1). Its database test has not run yet (problem 1).
+
+
+## 2026-10-19 owner host-smoke status update (Prompt B)
+
+The earlier not-run/unverified host-smoke status in this historical report is
+superseded for the owner-supplied exploratory observations only. See the
+[Run 8C Gate 4c hardware table](run8c-gate4c.md#owner-provided-hardware-context-fake-labelled-smoke--exploratory-only):
+idle and loaded host-smoke observations include a hands-off loaded run with
+33 samples in 60 s and maximum gap 1.696 s. These are FAKE-labelled smoke,
+not L8/L9/L10 evidence, and were not executed by the agent. They do not verify
+the activity-enabled sampler or concurrent full production path. The
+sampler off/on/off ABA values and desktop-interaction observations are also
+exploratory; the interaction effect's cause is not proven. The preceding
+report remains a record of what was known and tested at its original date.
