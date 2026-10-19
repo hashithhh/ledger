@@ -280,7 +280,9 @@ def _request(
     return result
 
 
-def run_once(env: RunEnvironment, *, attempts: int = ATTEMPTS) -> RunCapture:
+def run_once(
+    env: RunEnvironment, *, attempts: int = ATTEMPTS, diagnostic: Callable | None = None
+) -> RunCapture:
     """One independent run. `attempts` is 3 for a gate run, 1 for an L9 calibration attempt."""
     contract, rules = env.contract, env.contract.guards
     capture = RunCapture(contract.to_snapshot(), env.fake)
@@ -376,7 +378,9 @@ def run_once(env: RunEnvironment, *, attempts: int = ATTEMPTS) -> RunCapture:
                 stable = assessed.stable
                 break
             _check(env)
-        if stable:
+        if stable and diagnostic is not None:
+            diagnostic(env, capture)
+        elif stable:
             for a in range(1, attempts + 1):
                 records = []
                 for item in manifest[(a - 1) * REQUESTS_PER_ATTEMPT : a * REQUESTS_PER_ATTEMPT]:
@@ -388,9 +392,10 @@ def run_once(env: RunEnvironment, *, attempts: int = ATTEMPTS) -> RunCapture:
                 _check(env)
         marks["monitor_end"] = env.clock()
         _check(env)
-        env.sleep(POST_IDLE_S)
-        for phase in ("first_after_idle_60s", "wake", "after_wake"):  # Record-only, never gated.
-            _request(env, capture, phase, WARMUP_PROMPT, phase)
+        if diagnostic is None:
+            env.sleep(POST_IDLE_S)
+            for phase in ("first_after_idle_60s", "wake", "after_wake"):  # Record-only, never gated.
+                _request(env, capture, phase, WARMUP_PROMPT, phase)
     except Abort as exc:
         capture.infra.extend(exc.reasons)
         capture.preflight.extend(asdict(f) for f in exc.preflight)

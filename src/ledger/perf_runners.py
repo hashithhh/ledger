@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import math
+import subprocess
 import sys
 import time
 from collections import defaultdict
@@ -388,6 +389,16 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
                 document["summary"] = l8_run_summary(document)
                 _write(out / f"run-{n}.json", document)
                 codes.append(0 if document["summary"]["valid"] else 2)
+            from ledger.perf_prefill import run_prefill
+
+            try:
+                prefill = run_prefill(
+                    session.environment(ctx.contract, JsonlJournal(out / "prefill.journal.jsonl"))
+                )
+            except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+                prefill = {"fake": ctx.fake, "report": {"status": "INCOMPLETE", "issues": [str(exc)]}}
+            _write(out / "prefill.json", prefill)
+            _say(f"Report-only prefill: {prefill['report']['status']} (does not change decode exit)")
             session.close(out)
             _say(f"L8 session {args.session} written to {out}")
             return _worst(codes)
@@ -402,6 +413,13 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
             )
         summaries = [doc["summary"] for _, doc in runs]
         report = l8_aggregate(summaries, sessions)
+        from ledger.perf_prefill import prefill_coverage, prefill_files
+
+        report["prefill_coverage"] = prefill_coverage(
+            prefill_files(args.l8_dir),
+            ctx.contract.sha256,
+            fake=ctx.fake,
+        )
         if problems:
             report["problems"] = problems + report["problems"]
             report["verdict"] = "INCOMPLETE"
@@ -736,7 +754,13 @@ def host_smoke(seconds: float, out_root: Path, *, ollama_exe: str, popen: Callab
     return report["exit_code"]
 
 
-def main_setup(argv: list[str] | None = None, *, script: Path, popen: Callable | None = None) -> int:
+def main_setup(
+    argv: list[str] | None = None,
+    *,
+    script: Path,
+    popen: Callable | None = None,
+    runner: Callable | None = None,
+) -> int:
     parser = argparse.ArgumentParser(prog="setup.py", description="contracts and manifests for the runners")
     sub = parser.add_subparsers(dest="cmd", required=True)
     contract = sub.add_parser("l8-contract", help="registered defaults + owner pins (no B)")
@@ -761,10 +785,28 @@ def main_setup(argv: list[str] | None = None, *, script: Path, popen: Callable |
     host.add_argument("--seconds", type=float, default=60.0)
     host.add_argument("--out-root", type=Path, default=SCRATCH / "perf-runs")
     host.add_argument("--ollama-exe", default=r"C:\Users\hashi\AppData\Local\Programs\Ollama\ollama.exe")
+    from ledger.perf_owner_setup import add_setup_commands, build_candidates, capture_pins, observe_dose
+
+    add_setup_commands(sub)
     args = parser.parse_args(argv)
     _say(f"setup script sha256: {file_sha256(script)}")
 
     def body() -> int:
+        if args.cmd in {"capture-pins", "observe-dose", "l9-candidates"}:
+            try:
+                if args.cmd == "capture-pins":
+                    return capture_pins(args, runner=runner or run_command)
+                if args.cmd == "observe-dose":
+                    return observe_dose(
+                        args,
+                        runner=runner or run_command,
+                        popen=popen,
+                        scratch=SCRATCH,
+                        fake=runner is not None or popen is not None,
+                    )
+                return build_candidates(args)
+            except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+                raise Refuse(str(exc)) from exc
         if args.cmd == "host-smoke":
             return host_smoke(args.seconds, args.out_root, ollama_exe=args.ollama_exe, popen=popen)
         if args.cmd == "gpu-smoke":

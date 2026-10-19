@@ -790,3 +790,46 @@ def test_an_unreadable_client_version_is_exit_2_before_any_measurement():
     assert capture.requests == [] and capture.evidence is None
     assert capture.meta["client_version_raw"].startswith("Warning")
     assert gate_result(capture)["decision"]["exit_code"] == 2
+
+
+@pytest.mark.parametrize("damage", ["incomplete", "corrupt"])
+def test_l8_decode_result_and_baseline_ignore_failed_prefill(dry, tmp_path, monkeypatch, damage):
+    from ledger import perf_prefill
+
+    def failed(env):
+        return {
+            "fake": True,
+            "decode_contract_sha256": env.contract.sha256,
+            "report": {"status": "INCOMPLETE", "issues": ["SYNTHETIC failed warmup"]},
+        }
+
+    monkeypatch.setattr(perf_prefill, "run_prefill", failed)
+    common = ["--contract", str(dry.contract), "--manifest", str(dry.l8_manifest), "--dry-run"]
+    assert (
+        main_l8(["run", "--session", "1", "--out-root", str(tmp_path), *common], script=SCRIPTS / "l8.py")
+        == 0
+    )
+    documents = [json.loads(p.read_text()) for p in tmp_path.glob("L8-session*/run-*.json")]
+    assert len(documents) == 2 and all(d["summary"]["valid"] for d in documents)
+    # Make existing prefill coverage invalid without editing any decode run or hash-listed L8 file.
+    path = next(dry.runs.glob("L8-session1-*/prefill.json"))
+    original = path.read_bytes()
+    try:
+        path.write_text(
+            "invalid JSON"
+            if damage == "corrupt"
+            else json.dumps(failed(type("Env", (), {"contract": fake_contract()})()))
+        )
+        out = tmp_path / "binding.json"
+        assert (
+            main_l8(
+                ["aggregate", "--l8-dir", str(dry.runs), "--out", str(out), *common], script=SCRIPTS / "l8.py"
+            )
+            == 0
+        )
+        before, after = json.loads(dry.binding.read_text()), json.loads(out.read_text())
+        assert after["report"]["prefill_coverage"][0]["status"] == "INCOMPLETE"
+        assert before["bound_contract_snapshot"] == after["bound_contract_snapshot"]
+        assert before["baseline_provenance"] == after["baseline_provenance"]
+    finally:
+        path.write_bytes(original)
