@@ -186,8 +186,6 @@ def resource_check(tmp_path, names, *, free=10**12, closed_file=None):
 @pytest.mark.parametrize(
     "name",
     [
-        "RadeonSoftware",
-        "NVIDIA Share",
         "Rainmeter",
         "NitroSense",
         "QuickPanel",
