@@ -42,7 +42,7 @@ def codes(failures):
 
 def test_registered_bounds_pass_at_equality():
     assert preflight_conditions(CONTRACT, host(free_ram_gib=3.0), gpu(temperature=40), OK) == []
-    assert preflight_preload(CONTRACT, gpu(memory=400), True) == []
+    assert preflight_preload(CONTRACT, gpu(memory=100), True) == []
     assert preflight_preload(CONTRACT, gpu(memory=900), True) == []
 
 
@@ -70,10 +70,22 @@ def test_each_condition_failure_is_named_and_explained(sample_host, sample_gpu, 
     assert format_failures(failures).startswith(f"PREFLIGHT FAILED (exit 2) [{code}]")
 
 
-@pytest.mark.parametrize("memory", [399, 901, None])
+@pytest.mark.parametrize("memory", [0, 99, 901, None])
 def test_preload_vram_outside_the_registered_envelope_fails(memory):
     failures = preflight_preload(CONTRACT, gpu(memory=memory), True)
-    assert codes(failures) == ["preload_vram_invalid"] and "400-900 MiB" in failures[0].message
+    assert codes(failures) == ["preload_vram_invalid"] and "100-900 MiB" in failures[0].message
+
+
+@pytest.mark.parametrize("memory", [156, 209, 249, 275, 400])
+def test_amendment_4_admits_closed_app_idle_samples(memory):
+    assert preflight_preload(CONTRACT, gpu(memory=memory), True) == []
+
+
+def test_old_preload_bounds_remain_effective_when_explicitly_pinned():
+    previous = replace(CONTRACT, guards=replace(CONTRACT.guards, preload_memory_min_mib=400))
+    failures = preflight_preload(previous, gpu(memory=156), True)
+    assert codes(failures) == ["preload_vram_invalid"]
+    assert "400-900 MiB" in failures[0].message
 
 
 def test_model_still_loaded_and_unconfirmed_checklist_fail():
