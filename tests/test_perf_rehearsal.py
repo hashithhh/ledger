@@ -179,6 +179,21 @@ def test_no_frozen_contract_or_export_pin_needed_only_in_rehearsal():
     assert capture.infra == ["model_export_changed"]
 
 
+@pytest.mark.parametrize("memory", [100, 156, 275, 900])
+def test_amendment_4_closed_app_vram_reaches_the_whole_protocol_with_fakes(memory):
+    contract = replace(fake_contract(), workload_id=REHEARSAL_WORKLOAD)
+    start = datetime(2026, 11, 2, tzinfo=UTC)
+    virtual = VirtualEnv(contract, Scenario(idle_memory_mib=memory), utc_start=start, boot_time=start)
+    env = virtual.environment(contract, fake_checklist(contract, rebooted=None), None)
+    env.rehearsal = True
+    capture = run_once(env)
+    assert capture.infra == [] and capture.preflight == []
+    assert capture.meta["waits"]["vram_settle"]["timed_out"] is False
+    assert capture.evidence.preload_memory_mib == memory
+    assert [len(attempt) for attempt in capture.evidence.attempts] == [12, 12, 12]
+    assert [r["phase"] for r in capture.requests][-3:] == ["first_after_idle_60s", "wake", "after_wake"]
+
+
 def test_rehearsal_still_refuses_an_explicit_changed_export_pin():
     capture = run_once(environment(rehearsal=True, export="0" * 64))
     assert capture.infra == ["model_export_changed"]
