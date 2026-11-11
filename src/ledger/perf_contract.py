@@ -1,8 +1,7 @@
 """Immutable performance contract identity; no I/O or baseline inferred from fixtures.
 
 Defaults: approved docs/results/perf-gate-preregistration.md sections 3--5,
-approved text 5892565, approval record 852e000, except the PROPOSED Amendment 4
-pre-load floor (docs/results/perf-gate-amendment-4.md). Values obtained later from L8
+approved text 5892565, approval record 852e000. Values obtained later from L8
 remain None. Snapshot persistence/integration belongs to Gate 3.
 """
 
@@ -95,7 +94,7 @@ class GuardParameters:
     min_ram_gib: float = 3.0
     max_start_temperature_c: float = 40.0
     max_temperature_c: float = 70.0
-    preload_memory_min_mib: int = 100
+    preload_memory_min_mib: int = 400
     preload_memory_max_mib: int = 900
     memory_clock_mhz: int = 8201
     gpu_period_s: float = 0.25

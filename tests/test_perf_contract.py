@@ -34,17 +34,6 @@ def test_hash_and_snapshot_roundtrip_are_stable():
     assert PerfContract.from_snapshot(contract.to_snapshot()) == contract
 
 
-def test_amendment_4_floor_changes_identity_without_rewriting_old_snapshots():
-    proposed = PerfContract()
-    assert proposed.guards.preload_memory_min_mib == 100
-    assert proposed.guards.preload_memory_max_mib == 900
-    previous = replace(proposed, guards=replace(proposed.guards, preload_memory_min_mib=400))
-    assert previous.sha256 != proposed.sha256
-    restored = PerfContract.from_snapshot(previous.to_snapshot())
-    assert restored == previous
-    assert restored.guards.preload_memory_min_mib == 400
-
-
 @pytest.mark.parametrize(
     "change",
     [

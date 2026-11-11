@@ -4,6 +4,7 @@ Status: **PROPOSED**. Written 2026-10-20 against `b4194b0` on
 `perf-gate-build`. Owner approval and an owner commit are still required before
 registered measurement. **L8/L9/L10: NOT MEASURED.** No hardware command,
 sampler or model request was run by the agent for this amendment.
+Implementation reverted on 2026-11-11 (owner decision, Option A). Superseded by the planned Linux amendment; its Windows readings are not reused.
 
 This is a proposed override of only the unloaded/pre-load lower VRAM bound in
 [pre-registration section 4](perf-gate-preregistration.md#4-conditions-thermal-coverage-and-empirical-warm-up).
