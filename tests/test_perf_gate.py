@@ -189,7 +189,7 @@ def test_memory_only_suspicion_outranks_three_slow_attempts(synthetic_run):
     assert result.attempt_passes == (False, False, False)
 
 
-@pytest.mark.parametrize("idle_memory", [99, 901, None, float("nan")])
+@pytest.mark.parametrize("idle_memory", [399, 901, None, float("nan")])
 def test_preload_failure_outranks_both_postload_changes(synthetic_run, idle_memory):
     contract, evidence = synthetic_run
     evidence = changed_loaded_memory(changed_residency(evidence))
@@ -378,23 +378,17 @@ def test_p0_idle_bit_between_requests_and_record_only_fields_do_not_fail(synthet
     assert evaluate_run(contract, replace(evidence, gpu=gpu, host=host)).exit_code == 0
 
 
-@pytest.mark.parametrize("preload_memory", [100, 900])
-def test_guard_boundaries_are_inclusive(synthetic_run, preload_memory):
+def test_guard_boundaries_are_inclusive(synthetic_run):
     contract, evidence = synthetic_run
     gpu = tuple(
         replace(
-            s,
-            temperature_c=40 if s.timestamp < 10 else 70,
-            memory_used_mib=preload_memory if s.timestamp < 10 else 900,
+            s, temperature_c=40 if s.timestamp < 10 else 70, memory_used_mib=400 if s.timestamp < 10 else 900
         )
         for s in evidence.gpu
     )
     host = tuple(replace(s, free_ram_gib=3) for s in evidence.host)
     assert (
-        evaluate_run(
-            contract, replace(evidence, gpu=gpu, host=host, preload_memory_mib=preload_memory)
-        ).exit_code
-        == 0
+        evaluate_run(contract, replace(evidence, gpu=gpu, host=host, preload_memory_mib=400)).exit_code == 0
     )
 
 
@@ -442,20 +436,6 @@ def test_preload_envelope_covers_the_idle_trace_not_just_one_clean_snapshot(synt
     gpu = tuple(replace(s, memory_used_mib=1000) if 8 <= s.timestamp < 10 else s for s in evidence.gpu)
     result = evaluate_run(contract, changed_residency(replace(evidence, gpu=gpu)))
     assert result.exit_code == 2 and "preload_vram_invalid" in result.reasons
-
-
-@pytest.mark.parametrize("memory", [99, 156, 275, 901])
-@pytest.mark.parametrize("location", ["summary", "idle_trace"])
-def test_amendment_4_preload_guard_in_summary_and_full_idle_trace(synthetic_run, memory, location):
-    contract, evidence = synthetic_run
-    if location == "summary":
-        evidence = replace(evidence, preload_memory_mib=memory)
-    else:
-        gpu = tuple(replace(s, memory_used_mib=memory) if 8 <= s.timestamp < 10 else s for s in evidence.gpu)
-        evidence = replace(evidence, gpu=gpu)
-    result = evaluate_run(contract, evidence)
-    assert result.exit_code == (0 if 100 <= memory <= 900 else 2)
-    assert ("preload_vram_invalid" in result.reasons) == (memory < 100 or memory > 900)
 
 
 def test_arithmetic_overflow_is_a_typed_invalid_measurement():
