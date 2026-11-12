@@ -1,0 +1,17 @@
+# gitleaks configuration (issue #1). Syntax checked against the gitleaks v8.30.1 README.
+# The default rules stay on. The only change is one scoped allowlist.
+[extend]
+useDefault = true
+
+# F1 (publish scan, 2026-11-12): `generic-api-key` fires on the two SHA-256 digests in the
+# protected fixture's sha256.json, because their JSON keys contain "api". Each value is the
+# sha256() of the neighbouring fixture file, not a secret.
+# All three criteria must match (condition = "AND"): the rule, the path and a 64-hex secret.
+# The path covers the sha256.json of every recorded perf fixture directory (owner ruling,
+# 2026-11-21), so the Linux fixture tests/fixtures/perf/linux-20261111/ is covered when committed.
+[[allowlists]]
+description = "SHA-256 digests of fixture files in recorded perf fixture directories"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^tests/fixtures/perf/[^/]+/sha256\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']
