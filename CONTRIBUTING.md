@@ -1,0 +1,1 @@
+Before opening a pull request, run `uv sync --frozen --extra server --group dev` and then `uv run pre-commit run --all-files`; the `gitleaks-staged` hook needs gitleaks 8.30.1 on `PATH`, and CI runs the same hooks plus a full-history gitleaks scan.
