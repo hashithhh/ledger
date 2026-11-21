@@ -184,6 +184,10 @@ why C now reports READ-FAIL instead of hiding it. Run the same commands in the r
 
 ## 7. Email rewrite and push: refreshed and decided by visibility (run 6, 2026-10-04; nothing applied or pushed)
 
+> **SUPERSEDED 2026-11-12 by decision D1 ([release decisions](../release-decisions.md), issue #5): no history
+> rewrite.** Sections 7a and 7b are kept as history; do not run them. Section 7c (the identifier scan) still
+> applies. The noreply address is used for new commits only.
+
 **Visibility (read-only `gh`, 2026-10-03 20:1xZ): `hashithhh/ledger` is PRIVATE** (`isPrivate: true`), 0 forks, 0 pull
 requests, remote branches: `main` only, no tags, last push 2026-10-02T11:21:14Z (9a76afa).
 
@@ -262,6 +266,8 @@ in CI's order on `ci-preview`:
 | `pytest -q -m "not slow"` | **736 passed / 0 failed / 7 deselected** (250.74 s; native PG 16.2, not `postgres:16-alpine`) |
 | web: `npm ci` / `npm run lint` / `npm test` / `npm run build` | pass / pass / 6 files, 21 tests passed / built (227.30 kB JS) |
 | `image-and-compose-smoke` (`scripts/compose_smoke.sh`) | **not run**: Docker could not start (available RAM ≤ 713 MB) |
+
+> Superseded by D1 (no rewrite): the precondition below about §7a no longer applies.
 
 **To get a real green CI run (owner; only AFTER the email rewrite in §7a, and after adopting or deciding to push the
 draft code):** the rewrite changes every hash, so rebuild `ci-preview` inside the rewritten clone, scan, then push it
