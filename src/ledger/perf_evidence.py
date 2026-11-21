@@ -131,6 +131,20 @@ def document_sha256(value: Any) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
 
+def model_export_sha256_of(show: Any) -> str:
+    """sha256 of the canonical `/api/show` export with its `parameters` lines in sorted order.
+
+    Ollama 0.40.16 prints the `parameters` text in an order that can change when the server
+    restarts: on 2026-11-22 (Run 9) the same seven lines came back reordered after a reboot, so
+    every post-reboot session refused `model_export_changed` (run8b-gate4.md:425 had left
+    `/api/show` stability UNVERIFIED). The pin still covers every parameter line and its count;
+    only the line order is not pinned. Every other field is hashed exactly as returned.
+    """
+    if isinstance(show, dict) and isinstance(show.get("parameters"), str):
+        show = {**show, "parameters": "\n".join(sorted(show["parameters"].split("\n")))}
+    return document_sha256(show)
+
+
 def _object(cls, value):
     if not isinstance(value, dict):
         raise ValueError(f"{cls.__name__} must be an object")
