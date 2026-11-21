@@ -45,3 +45,6 @@ web/coverage/
 
 # Repo-local scratch
 scratchpad/
+
+# Local agent outputs (issue #11); never tracked
+Claude outputs/
