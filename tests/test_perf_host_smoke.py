@@ -121,6 +121,7 @@ def test_host_smoke_unreadable_channels_cannot_pass(change):
 def test_host_smoke_command_uses_only_host_process_and_api_refuses_output(tmp_path, monkeypatch, capsys):
     from ledger import perf_runners
 
+    monkeypatch.setattr(perf_runners, "registered_platform", lambda: "windows")  # The PowerShell sampler.
     monkeypatch.setattr(perf_runners, "SCRATCH", tmp_path)
     spawned = []
 

@@ -9,9 +9,10 @@ import httpx
 import pytest
 from test_perf_host_smoke import ROW
 
-from ledger import perf_preflight, perf_rehearsal, perf_runners
+from ledger import perf_linux_setup, perf_preflight, perf_rehearsal, perf_runners
 from ledger.perf_contract import PerfContract
 from ledger.perf_fake import fake_contract
+from ledger.perf_linux_setup import LINUX_CLOSED_FORMAT
 from ledger.perf_loop import HOST_LOOP_SCRIPT, LoopReader, parse_host_line
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,16 +23,29 @@ def setup_providers(tmp_path, monkeypatch):
     original = json.loads(perf_preflight.CLOSED_PROCESSES.read_text(encoding="utf-8"))
     closed = tmp_path / "closed.json"
 
+    linux = tmp_path / "closed-linux.json"
+    linux_entry = {"application": "FAKE", "exe_basename": "fake-closed-app", "comm": "fake-closed-app"}
+
     def status(value):
         closed.write_text(json.dumps(original | {"status": value}), encoding="utf-8", newline="\n")
+        document = {
+            "format": LINUX_CLOSED_FORMAT,
+            "status": value,
+            "source": "FAKE",
+            "processes": [linux_entry],
+        }
+        linux.write_text(json.dumps(document), encoding="utf-8", newline="\n")
 
     status("OWNER_REVIEWED")
     monkeypatch.setattr(perf_preflight, "CLOSED_PROCESSES", closed)
+    # Linux contracts (Amendment 5 4.8): the Linux deny file and a /proc snapshot without it running.
+    monkeypatch.setattr(perf_linux_setup, "CLOSED_PROCESSES_LINUX", linux)
+    monkeypatch.setattr(perf_preflight, "process_snapshot", lambda: [])
     monkeypatch.setattr(perf_runners, "SCRATCH", tmp_path / "scratchpad")
     monkeypatch.setattr(perf_preflight.shutil, "disk_usage", lambda path: SimpleNamespace(free=10**12))
 
     def processes(argv, *, timeout):
-        assert argv[0] == "powershell.exe" and timeout == 3
+        assert argv[0] == "powershell.exe" and timeout == 3  # Windows-shape contracts only.
         return subprocess.CompletedProcess(argv, 0, "[]", "")
 
     monkeypatch.setattr(perf_runners, "run_command", processes)
@@ -68,7 +82,7 @@ def test_session_version_uses_metadata_only_with_existing_deadline():
         return httpx.Response(200, json={"version": PerfContract().ollama_version})
 
     got = perf_preflight.session_ollama_check(PerfContract(), transport=httpx.MockTransport(handler))
-    assert got == {"endpoint": "/api/version", "version": "0.35.1"}
+    assert got == {"endpoint": "/api/version", "version": "0.40.16"}  # Amendment 5 4.2.
 
 
 def entrypoint(kind, root, monkeypatch):

@@ -27,7 +27,7 @@ def baseline_provenance(rates=(99.0, 100.0, 101.0)):
 
 def perf_payload(*, offset=0, rates=(100, 100, 100), propose=False, provenance=None):
     provenance = baseline_provenance() if provenance is None else provenance
-    contract = PerfContract(
+    contract = PerfContract.windows(
         expected_residency=Residency("SYNTHETIC-GPU", "SYNTHETIC-SIZE"),
         loaded_memory_interval=MemoryInterval(900, 1100),
         baseline_decode_tps=100,

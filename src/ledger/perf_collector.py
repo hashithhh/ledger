@@ -22,10 +22,21 @@ from pathlib import Path
 
 import httpx
 
-from ledger.perf_contract import PerfContract, Residency, readable_text
+from ledger.perf_contract import PLATFORM_LINUX, PerfContract, Residency, readable_text
 from ledger.perf_gate import DecodeRecord, InvalidMeasurement, ResidencySample, decode_rate
 
 RESIDENCY_SOURCE = "ollama-ps-text/v1"
+# Amendment 5 section 6: Ollama 0.40.16 adds RUNNER (`ollama-ps-1-loaded.txt:1`), which is part of the
+# pinned residency text on Linux, so the representation gets its own version tag.
+LINUX_RESIDENCY_SOURCE = "ollama-ps-text/v2"
+PS_KEYS = ("NAME", "ID", "SIZE", "PROCESSOR", "CONTEXT", "UNTIL")
+LINUX_PS_KEYS = ("NAME", "ID", "SIZE", "PROCESSOR", "CONTEXT", "RUNNER", "UNTIL")
+# The runner the probe recorded (`ollama-ps-1-loaded.txt:2`, `api-ps-1-loaded.json:1`).
+LINUX_PS_RUNNER = "llamacpp"
+
+
+def residency_source(contract: PerfContract) -> str:
+    return LINUX_RESIDENCY_SOURCE if contract.platform == PLATFORM_LINUX else RESIDENCY_SOURCE
 
 
 def strict_json(raw: bytes | str) -> dict:
@@ -113,8 +124,11 @@ def parse_ollama_ps(
     *,
     require_loaded: bool = True,
 ) -> TextResidency | None:
-    """Exact captured six-column CLI format; never fall back to API or GPU memory.
+    """Exact captured CLI format; never fall back to API or GPU memory.
 
+    Windows contracts read the six-column 0.35.1 layout. Linux contracts read the seven-column
+    0.40.16 layout (Amendment 5 section 6, section 9 item 13), refuse any RUNNER but the recorded
+    `llamacpp`, and carry it in the processor text. Each platform refuses the other's layout.
     Mixed split format is official v0.35.1 cmd/cmd.go, not present in the fixture:
     https://github.com/ollama/ollama/blob/v0.35.1/cmd/cmd.go
     Mixed-residency runtime output is UNVERIFIED (fixture); do not infer tolerance.
@@ -122,12 +136,13 @@ def parse_ollama_ps(
     try:
         text = raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw
         lines = [line.strip() for line in text.splitlines() if line.strip()]
-        keys = ("NAME", "ID", "SIZE", "PROCESSOR", "CONTEXT", "UNTIL")
+        linux = contract.platform == PLATFORM_LINUX
+        keys = LINUX_PS_KEYS if linux else PS_KEYS
         if not lines or tuple(re.split(r"\s{2,}", lines[0])) != keys:
             raise InvalidMeasurement("ps_text_unreadable")
         selected = []
         for line in lines[1:]:
-            values = re.split(r"\s{2,}", line, maxsplit=5)
+            values = re.split(r"\s{2,}", line, maxsplit=len(keys) - 1)
             if len(values) != len(keys):
                 raise InvalidMeasurement("ps_text_unreadable")
             fields = dict(zip(keys, values, strict=True))
@@ -152,9 +167,12 @@ def parse_ollama_ps(
             and all(0 <= int(value) <= 100 for value in mixed.groups())
         ):
             raise InvalidMeasurement("ps_text_unreadable")
-        return TextResidency(
-            Residency(f"{RESIDENCY_SOURCE}:{split}", f"{RESIDENCY_SOURCE}:{fields['SIZE']}"), fields
-        )
+        source = residency_source(contract)
+        if linux:
+            if fields["RUNNER"] != LINUX_PS_RUNNER:
+                raise InvalidMeasurement("ps_runner_changed")
+            split = f"{split};runner={fields['RUNNER']}"
+        return TextResidency(Residency(f"{source}:{split}", f"{source}:{fields['SIZE']}"), fields)
     except (UnicodeError, AttributeError, TypeError) as exc:
         raise InvalidMeasurement("ps_text_unreadable") from exc
 
@@ -482,7 +500,7 @@ class OllamaCollector:
         try:
             expected = self.contract.expected_residency
             if expected and any(
-                not value.startswith(RESIDENCY_SOURCE + ":")
+                not value.startswith(residency_source(self.contract) + ":")
                 for value in (expected.processor_split, expected.model_size)
             ):
                 raise InvalidMeasurement("residency_representation_changed")
@@ -533,7 +551,7 @@ class OllamaCollector:
             artifact.pop("api_raw")
             artifact.update(
                 kind="residency",
-                source=RESIDENCY_SOURCE,
+                source=residency_source(self.contract),
                 clock="perf_counter",
                 contract_sha256=self.contract.sha256,
                 api_raw_b64=base64.b64encode(api_raw).decode(),

@@ -230,7 +230,8 @@ def fake_power(argv, *, timeout):
     return subprocess.CompletedProcess(argv, 0, "c" * 64 + "\n", "")
 
 
-def test_capture_pins_exact_five_keys_and_values_for_review(pins, capsys):
+def test_capture_pins_exact_five_keys_and_values_for_review(pins, capsys, monkeypatch):
+    monkeypatch.setattr(setup, "registered_platform", lambda: "windows")  # The Windows capture-pins path.
     assert setup.capture_pins(pins, runner=fake_power) == 0
     doc = json.loads(pins.out.read_text())
     assert set(doc) == {
@@ -273,7 +274,7 @@ def test_capture_pins_refuses_ambiguous_or_unreadable_inputs(pins, damage):
 
 
 def test_new_manifest_count_and_prefill_file_hash_refusal():
-    assert len(RUNNER_FILES) == 23
+    assert len(RUNNER_FILES) == 26  # Run 9 5B: Linux host sampler, Linux setup module, Linux deny list.
     manifest = build_manifest(ROOT, fake_contract(), experiment="L8", fake=True)
     manifest["files"]["src/ledger/perf_prefill_prompts.json"] = "0" * 64
     assert "file hash differs: src/ledger/perf_prefill_prompts.json" in verify_manifest(

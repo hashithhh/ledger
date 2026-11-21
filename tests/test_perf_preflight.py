@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from ledger.perf_contract import GuardParameters, PerfContract
+from ledger.perf_contract import PerfContract
 from ledger.perf_gate import GpuSample, HostSample
 from ledger.perf_preflight import (
     APP_CHECKLIST,
@@ -17,7 +17,7 @@ from ledger.perf_preflight import (
     preflight_preload,
 )
 
-CONTRACT = PerfContract(performance_mode="SYNTHETIC-MODE")
+CONTRACT = PerfContract.windows(performance_mode="SYNTHETIC-MODE")
 OK = Checklist(True, "SYNTHETIC-MODE", True, ())
 
 
@@ -84,7 +84,7 @@ def test_model_still_loaded_and_unconfirmed_checklist_fail():
 
 def test_bounds_are_read_from_the_contract_not_hard_coded():
     stricter = replace(
-        CONTRACT, guards=replace(GuardParameters(), min_ram_gib=5.0, max_start_temperature_c=30.0)
+        CONTRACT, guards=replace(CONTRACT.guards, min_ram_gib=5.0, max_start_temperature_c=30.0)
     )
     failures = preflight_conditions(stricter, host(free_ram_gib=4.0), gpu(temperature=34), OK)
     assert codes(failures) == ["ram_below_floor", "gpu_start_temperature_high"]
@@ -114,5 +114,7 @@ def test_hardware_row_is_parsed_or_left_unreadable():
 
 
 def test_client_config_hash_tracks_the_effective_request_configuration():
-    assert client_config_sha256(CONTRACT) == client_config_sha256(PerfContract(performance_mode="other"))
+    assert client_config_sha256(CONTRACT) == client_config_sha256(
+        PerfContract.windows(performance_mode="other")
+    )
     assert client_config_sha256(CONTRACT) != client_config_sha256(replace(CONTRACT, num_gpu=24))

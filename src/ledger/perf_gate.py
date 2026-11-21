@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from statistics import mean, median, stdev
 
-from ledger.perf_contract import GuardParameters, PerfContract, readable_text
+from ledger.perf_contract import PLATFORM_LINUX, GuardParameters, PerfContract, readable_text
 
 ATTEMPTS = 3
 REQUESTS_PER_ATTEMPT = 12
@@ -161,6 +161,8 @@ class GpuSample:
     utilization_pct: object
     memory_used_mib: object
     power_draw_w: object = None  # RECORD ONLY, including unavailable values.
+    # Amendment 5 4.5 rule 3 (O5): a guard channel on Linux, 60.00 W in every sample; None on Windows.
+    enforced_power_limit_w: object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +176,9 @@ class HostSample:
     engines: tuple[EngineActivity, ...]
     counters_readable: object
     cpu_utilization_pct: object = None  # RECORD ONLY; no CPU-load threshold.
+    # Amendment 5 4.5 and section 9 item 16: on Linux every host sample must show the registered
+    # `nvidia-powerd` state (inactive). The per-sample source is the Linux host sampler (Run 9 5B).
+    nvidia_powerd_state: object = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +199,25 @@ class ResidencySample:
 
 
 @dataclass(frozen=True, slots=True)
+class ProcessSample:
+    """One `nvidia-smi pmon` row (Amendment 5 4.9), stamped at receipt like every channel.
+
+    `tick` is pmon's own `YYYYMMDD HH:MM:SS` stamp (rows of one pmon sample share it). `sm_pct` is
+    None where pmon printed `-`: not zero and not busy. `is_ollama` is True when `/proc/<pid>/cgroup`
+    names `ollama.service` (4.8), False when it is readable and does not, None when unreadable.
+    """
+
+    timestamp: float
+    tick: object
+    pid: object
+    type: object
+    command: object
+    sm_pct: object
+    fb_mib: object
+    is_ollama: object
+
+
+@dataclass(frozen=True, slots=True)
 class RunEvidence:
     contract_sha256: str
     hardware: Hardware
@@ -209,6 +233,8 @@ class RunEvidence:
     gpu: tuple[GpuSample, ...]
     host: tuple[HostSample, ...]
     residency: tuple[ResidencySample, ...]
+    # Linux only (Amendment 5 4.9): the pmon channel. Empty for Windows evidence and older documents.
+    processes: tuple[ProcessSample, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,6 +399,9 @@ def _host_issues(contract: PerfContract, samples: Sequence[HostSample]) -> list[
             issues.append("power_scheme_changed")
         if sample.power_settings_sha256 != contract.power_settings_sha256:
             issues.append("power_settings_changed")
+        if contract.platform == PLATFORM_LINUX and sample.nvidia_powerd_state != contract.nvidia_powerd_state:
+            # Unreadable (None) counts as changed: the state is a required condition, not a hint.
+            issues.append("nvidia_powerd_changed")
         try:
             if _finite(sample.free_ram_gib) < contract.guards.min_ram_gib:
                 issues.append("ram_below_floor")
@@ -409,6 +438,94 @@ def _host_issues(contract: PerfContract, samples: Sequence[HostSample]) -> list[
     return issues
 
 
+# Throttle-reason bits (nvidia-smi clocks_event_reasons). Registered: idle 0x1 and SW power cap 0x4
+# (prereg:392-397). Amendment 5 4.12 (O1) adds SW thermal slowdown 0x20 on Linux, outside decode
+# windows only.
+WINDOWS_REASON_MASK = 0x5
+SW_THERMAL_SLOWDOWN_BIT = 0x20
+LINUX_REASON_MASK = WINDOWS_REASON_MASK | SW_THERMAL_SLOWDOWN_BIT
+
+
+def enforced_limit_ok(contract: PerfContract, sample: GpuSample) -> bool:
+    """Amendment 5 4.5 rule 3 (O5): `enforced.power.limit` equals the 60.00 W default limit.
+
+    nvidia-smi prints two decimals, so the comparison is at two decimals. An unreadable value
+    raises: the channel is required on Linux.
+    """
+    value = sample.enforced_power_limit_w
+    if type(value) not in (int, float) or not math.isfinite(value):
+        raise InvalidMeasurement("unreadable enforced power limit")
+    return round(value, 2) == round(contract.power_default_limit_w, 2)
+
+
+def _allowed_reason_mask(contract: PerfContract) -> int:
+    """Amendment 5 4.12 rule 1: on Linux any bit outside 0x25 invalidates; Windows keeps 0x5."""
+    return LINUX_REASON_MASK if contract.platform == PLATFORM_LINUX else WINDOWS_REASON_MASK
+
+
+def _decode_windows(contract: PerfContract, requests: Sequence[DecodeRecord]) -> list[tuple[float, float]]:
+    """The memory-clock guard's windows (gate decode windows), reused by the 4.12 rule 2."""
+    windows = []
+    for request in requests:
+        if request.decode_started_at is None:
+            # Exact alignment remains UNVERIFIED; registered fallback
+            # excludes the first/last 1 s, never a rate-based filter.
+            left = request.started_at + contract.guards.clock_edge_exclusion_s
+            right = request.ended_at - contract.guards.clock_edge_exclusion_s
+        else:
+            left, right = request.decode_started_at, request.decode_ended_at
+        windows.append((left, right))
+    return windows
+
+
+def _in_decode_window(contract: PerfContract, timestamp: float, requests: Sequence[DecodeRecord]) -> bool:
+    return any(left <= timestamp <= right for left, right in _decode_windows(contract, requests))
+
+
+def sw_thermal_outside_decode(
+    contract: PerfContract, evidence: RunEvidence, requests: Sequence[DecodeRecord]
+) -> dict | None:
+    """Amendment 5 4.12 rule 3, report-only: SW thermal slowdown samples that do not invalidate.
+
+    Returns None for a Windows contract. Phases: `preload` (before load), `cold` (load to cold
+    completion), `request_edge` (inside a warm-up/scored request but outside its decode window),
+    `between_requests` (no request in flight) and `after_scoring` (after the last request).
+    """
+    if contract.platform != PLATFORM_LINUX:
+        return None
+    windows = _decode_windows(contract, requests)
+    spans = [(r.started_at, r.ended_at) for r in requests]
+    last_end = max((b for _, b in spans), default=evidence.cold_completed_at)
+    phases: dict[str, int] = {}
+    temperatures = []
+    for sample in evidence.gpu:
+        bits = sample.throttle_bits
+        if type(bits) is not int or not bits & SW_THERMAL_SLOWDOWN_BIT:
+            continue
+        t = sample.timestamp
+        if any(left <= t <= right for left, right in windows):
+            continue
+        if t < evidence.load_started_at:
+            phase = "preload"
+        elif t <= evidence.cold_completed_at:
+            phase = "cold"
+        elif any(a <= t <= b for a, b in spans):
+            phase = "request_edge"
+        elif t > last_end:
+            phase = "after_scoring"
+        else:
+            phase = "between_requests"
+        phases[phase] = phases.get(phase, 0) + 1
+        if isinstance(sample.temperature_c, (int, float)) and math.isfinite(sample.temperature_c):
+            temperatures.append(sample.temperature_c)
+    return {
+        "count": sum(phases.values()),
+        "phases": dict(sorted(phases.items())),
+        "temperature_min_c": min(temperatures, default=None),
+        "temperature_max_c": max(temperatures, default=None),
+    }
+
+
 def _gpu_issues(contract: PerfContract, evidence: RunEvidence, requests: Sequence[DecodeRecord]) -> list[str]:
     issues = []
     if not evidence.gpu:
@@ -428,7 +545,7 @@ def _gpu_issues(contract: PerfContract, evidence: RunEvidence, requests: Sequenc
             if temperature > contract.guards.max_temperature_c:
                 issues.append("gpu_temperature_high")
             bits = _count(sample.throttle_bits, zero_allowed=True)
-            if bits & ~0x5:  # Registered idle (0x1) and SW power-cap (0x4) only.
+            if bits & ~_allowed_reason_mask(contract):
                 issues.append("unexpected_throttle_bits")
             memory = _count(sample.memory_used_mib, zero_allowed=True)
             if sample.timestamp < evidence.load_started_at and not (
@@ -437,20 +554,14 @@ def _gpu_issues(contract: PerfContract, evidence: RunEvidence, requests: Sequenc
                 issues.append("preload_vram_invalid")
             if not 0 <= _finite(sample.utilization_pct) <= 100:
                 raise InvalidMeasurement("unreadable GPU utilization")
-            for request in requests:
-                if request.decode_started_at is None:
-                    # Exact alignment remains UNVERIFIED; registered fallback
-                    # excludes the first/last 1 s, never a rate-based filter.
-                    left = request.started_at + contract.guards.clock_edge_exclusion_s
-                    right = request.ended_at - contract.guards.clock_edge_exclusion_s
-                else:
-                    left, right = request.decode_started_at, request.decode_ended_at
-                if (
-                    left <= sample.timestamp <= right
-                    and sample.memory_clock_mhz != contract.guards.memory_clock_mhz
-                ):
+            if contract.platform == PLATFORM_LINUX and not enforced_limit_ok(contract, sample):
+                issues.append("enforced_power_limit_changed")
+            if _in_decode_window(contract, sample.timestamp, requests):
+                if sample.memory_clock_mhz != contract.guards.memory_clock_mhz:
                     issues.append("memory_clock_changed")
-                    break
+                if contract.platform == PLATFORM_LINUX and bits & SW_THERMAL_SLOWDOWN_BIT:
+                    # Amendment 5 4.12 rule 2: SW thermal slowdown inside a decode window invalidates.
+                    issues.append("sw_thermal_slowdown_in_decode")
         except InvalidMeasurement:
             issues.append("gpu_telemetry_unreadable")
     return issues
@@ -508,6 +619,49 @@ def _requests(evidence: RunEvidence, contract: PerfContract) -> tuple[DecodeReco
     return tuple(records)
 
 
+def _process_issues(contract: PerfContract, evidence: RunEvidence) -> list[str]:
+    """Amendment 5 4.9 on the pmon rows; Linux contracts only.
+
+    - Coverage: pmon ticks (one per pmon sample, its first row's receipt time) over the monitored
+      span, with the host gap limit (3 s). No rows at all is `processes_samples_missing`.
+    - Identity: every row is Ollama by control group, or names an allowlisted process. Anything
+      else is `unexpected_gpu_process` (never an automatic allowlist update). A row whose control
+      group could not be read is `gpu_process_identity_unreadable` (fail closed; the load-time
+      one-row `llama-server` may hit this; TO BE MEASURED at the first owner smoke, 4.8).
+    - Busy: a non-Ollama pid with numeric `sm` over the busy threshold in two successive rows of
+      that pid is `competing_gpu_load`. `-` is not busy and not zero.
+    """
+    rules, issues = contract.guards, []
+    ticks: list[float] = []
+    seen: set = set()
+    for row in evidence.processes:
+        if row.tick not in seen:
+            seen.add(row.tick)
+            ticks.append(row.timestamp)
+    issues.extend(
+        f"processes_{gap}"
+        for gap in gap_issues(
+            ticks, evidence.monitor_start, evidence.monitor_end, max_gap_s=rules.max_host_gap_s
+        )
+    )
+    streaks: dict[object, int] = {}
+    for row in evidence.processes:
+        if row.is_ollama is None:
+            issues.append("gpu_process_identity_unreadable")
+            continue
+        if row.is_ollama is not True and (
+            not readable_text(row.command) or row.command not in contract.process_allowlist
+        ):
+            issues.append("unexpected_gpu_process")
+        if row.is_ollama is True:
+            continue
+        busy = type(row.sm_pct) in (int, float) and row.sm_pct > rules.busy_threshold_pct
+        streaks[row.pid] = streaks.get(row.pid, 0) + 1 if busy else 0
+        if streaks[row.pid] >= rules.busy_consecutive_samples:
+            issues.append("competing_gpu_load")
+    return issues
+
+
 def _guard_issues(
     contract: PerfContract, evidence: RunEvidence, requests: Sequence[DecodeRecord]
 ) -> list[str]:
@@ -561,6 +715,8 @@ def _guard_issues(
         )
         issues.extend(f"{prefix}_{reason}" for reason in gaps)
     issues.extend(_host_issues(contract, evidence.host))
+    if contract.platform == PLATFORM_LINUX:
+        issues.extend(_process_issues(contract, evidence))
     issues.extend(_gpu_issues(contract, evidence, (*evidence.warmup, *requests)))
     issues.extend(_idle_issues(contract, evidence, (*evidence.warmup, *requests)))
     issues.extend(assess_warmup(evidence.warmup, evidence.gpu, evidence.cold_completed_at, rules).issues)

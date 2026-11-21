@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -23,9 +24,10 @@ from pathlib import Path
 import httpx
 
 from ledger.perf_collector import OllamaCollector, strict_json
-from ledger.perf_contract import PerfContract
+from ledger.perf_contract import PLATFORM_LINUX, PerfContract
 from ledger.perf_evidence import document_sha256
 from ledger.perf_gate import REQUESTS_PER_ATTEMPT, GpuSample, Hardware, HostSample, InvalidMeasurement
+from ledger.perf_linux_setup import closed_process_config_linux, closed_processes_running, process_snapshot
 
 # Pre-registration §4 owner pre-run checklist, in its own words where possible.
 APP_CHECKLIST = (
@@ -165,26 +167,45 @@ def session_preflight(
     disk_usage=None,
     closed_file: Path | None = None,
     require_reviewed=False,
+    linux_processes=None,
 ) -> dict:
-    """Build-only refusals before telemetry or requests. No process is closed or killed here."""
-    document = closed_process_config(require_reviewed=require_reviewed, closed_file=closed_file)
-    names = [entry["executable"] for entry in document["processes"]]
+    """Build-only refusals before telemetry or requests. No process is closed or killed here.
 
-    encoded = base64.b64encode(PROCESS_NAMES_SCRIPT.encode("utf-16-le")).decode("ascii")
-    try:
-        result = runner(
-            ("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded),
-            timeout=PROCESS_SNAPSHOT_TIMEOUT_S,
-        )
-        running = json.loads(result.stdout)
-        if result.returncode or not isinstance(running, list) or any(not isinstance(n, str) for n in running):
-            raise ValueError("process names unreadable")
-    except (OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
-        raise ValueError("process_snapshot_unreadable: cannot check closed apps") from exc
-    running = {n.casefold().removesuffix(".exe") for n in running}
-    closed = sorted(n for n in names if n.casefold().removesuffix(".exe") in running)
-    if closed:
-        raise ValueError("closed_processes_running: " + ", ".join(closed))
+    Linux (Amendment 5 4.8): the hashed Linux deny list against a /proc snapshot (exe basename, or
+    comm where exe is unreadable; case-sensitive), never refusing ollama*, llama-server, or the
+    runner and its ancestors. `linux_processes` injects the snapshot for the dry run and tests.
+    """
+    if contract.platform == PLATFORM_LINUX:
+        document = closed_process_config_linux(require_reviewed=require_reviewed, closed_file=closed_file)
+        try:
+            processes = (linux_processes or process_snapshot)()
+        except OSError as exc:
+            raise ValueError("process_snapshot_unreadable: cannot read /proc") from exc
+        closed = closed_processes_running(document, processes, os.getpid())
+        if closed:
+            raise ValueError("closed_processes_running: " + ", ".join(closed))
+    else:
+        document = closed_process_config(require_reviewed=require_reviewed, closed_file=closed_file)
+        names = [entry["executable"] for entry in document["processes"]]
+        encoded = base64.b64encode(PROCESS_NAMES_SCRIPT.encode("utf-16-le")).decode("ascii")
+        try:
+            result = runner(
+                ("powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand", encoded),
+                timeout=PROCESS_SNAPSHOT_TIMEOUT_S,
+            )
+            running = json.loads(result.stdout)
+            if (
+                result.returncode
+                or not isinstance(running, list)
+                or any(not isinstance(n, str) for n in running)
+            ):
+                raise ValueError("process names unreadable")
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
+            raise ValueError("process_snapshot_unreadable: cannot check closed apps") from exc
+        running = {n.casefold().removesuffix(".exe") for n in running}
+        closed = sorted(n for n in names if n.casefold().removesuffix(".exe") in running)
+        if closed:
+            raise ValueError("closed_processes_running: " + ", ".join(closed))
 
     estimate = journal_estimate(contract, plan)
     volume_path = Path(out_root).resolve()
@@ -281,6 +302,26 @@ def preflight_conditions(
             failures.append(
                 PreflightFailure("ac_offline", f"not on AC power (ac_online={host.ac_online!r}; §4 Power)")
             )
+        if (
+            contract.platform == PLATFORM_LINUX
+            and host.power_settings_sha256 != contract.power_settings_sha256
+        ):
+            # Amendment 5 4.5 rule 5: the Linux power hash is compared at preflight too (the GUID is gone).
+            failures.append(
+                PreflightFailure(
+                    "power_settings_changed",
+                    "power settings hash (profiles, cpufreq, powerd) differs from capture-pins "
+                    "(Amendment 5 4.5)",
+                )
+            )
+        if contract.platform == PLATFORM_LINUX and host.nvidia_powerd_state != contract.nvidia_powerd_state:
+            failures.append(
+                PreflightFailure(
+                    "nvidia_powerd_changed",
+                    f"nvidia-powerd is {host.nvidia_powerd_state!r}, not the registered "
+                    f"{contract.nvidia_powerd_state!r} (Amendment 5 4.5)",
+                )
+            )
         if host.power_scheme_guid != contract.power_scheme_guid:
             failures.append(
                 PreflightFailure(
@@ -292,6 +333,17 @@ def preflight_conditions(
     if gpu is None:
         failures.append(PreflightFailure("gpu_unavailable", "no GPU sample (start temperature unreadable)"))
     else:
+        if contract.platform == PLATFORM_LINUX:
+            limit = _number(gpu.enforced_power_limit_w)
+            if limit is None or round(limit, 2) != round(contract.power_default_limit_w, 2):
+                shown = "unreadable" if limit is None else f"{limit:.2f} W"
+                failures.append(
+                    PreflightFailure(
+                        "enforced_power_limit_changed",
+                        f"enforced power limit {shown} is not the registered "
+                        f"{contract.power_default_limit_w:.2f} W (Amendment 5 4.5, O5)",
+                    )
+                )
         temperature = _number(gpu.temperature_c)
         if temperature is None or temperature > rules.max_start_temperature_c:
             shown = "unreadable" if temperature is None else f"{temperature:g} C"
