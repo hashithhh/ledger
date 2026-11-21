@@ -21,7 +21,7 @@ import httpx
 
 from ledger.perf_collector import LINUX_PS_RUNNER, JsonlJournal, OllamaCollector
 from ledger.perf_contract import PLATFORM_LINUX, PerfContract
-from ledger.perf_evidence import document_sha256
+from ledger.perf_evidence import model_export_sha256_of
 from ledger.perf_host_linux import LINUX_HOST_KEYS, parse_linux_host_line
 from ledger.perf_linux_setup import (
     COMPUTE_APPS_ARGV,
@@ -122,7 +122,7 @@ def fake_contract(*, linux: bool = False) -> PerfContract:
             ollama_version=FAKE_MARK,
             ollama_client_version=FAKE_MARK,
             model_digest=FAKE_DIGEST,
-            model_export_sha256=document_sha256(FAKE_SHOW),
+            model_export_sha256=model_export_sha256_of(FAKE_SHOW),
             power_settings_sha256=hashlib.sha256(b"FAKE-DRY-RUN power settings").hexdigest(),
             performance_mode=f"{FAKE_MARK} mode",
             process_allowlist=(FAKE_DESKTOP,),
@@ -136,7 +136,7 @@ def fake_contract(*, linux: bool = False) -> PerfContract:
         ollama_version=FAKE_MARK,
         ollama_client_version=FAKE_MARK,
         model_digest=FAKE_DIGEST,
-        model_export_sha256=document_sha256(FAKE_SHOW),
+        model_export_sha256=model_export_sha256_of(FAKE_SHOW),
         power_settings_sha256=hashlib.sha256(b"FAKE-DRY-RUN power settings").hexdigest(),
         performance_mode=f"{FAKE_MARK} mode",
         process_allowlist=(FAKE_IDENTITY,),
