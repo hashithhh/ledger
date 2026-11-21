@@ -8,6 +8,8 @@
 #   6. the review queue (built in the image) is served at /ui/ with its Content-Security-Policy
 # Leaves the stack running for inspection; tear down with `docker compose down` (CI adds -v).
 set -euo pipefail
+# Under pipefail, `producer | grep -q` can fail although the line is there: grep -q exits on the first
+# match and the producer then dies of SIGPIPE (141). The log checks below use `grep >/dev/null`, which reads all input.
 cd "$(dirname "$0")/.."
 
 API="http://127.0.0.1:${LEDGER_API_PORT:-8080}"
@@ -29,7 +31,7 @@ docker compose up -d --build --wait --wait-timeout 180 || fail "compose up --wai
 [[ "$(docker compose ps -a migrate --format '{{.ExitCode}}')" == "0" ]] || fail "migrate did not exit 0"
 [[ "$(docker compose ps worker --format '{{.State}}')" == "running" ]] || fail "worker is not running"
 deadline=$(( SECONDS + 30 ))
-until docker compose logs --no-color worker | grep -q "worker .* started; scorers="; do
+until docker compose logs --no-color worker | grep "worker .* started; scorers=" >/dev/null; do
   (( SECONDS < deadline )) || fail "worker never logged its start line"
   sleep 1
 done
@@ -51,11 +53,11 @@ wait_for_status 200 60 || fail "healthz did not recover to 200 after db restart"
 echo "ok: healthz recovered to 200 after db restart"
 
 deadline=$(( SECONDS + 60 ))
-until docker compose logs --no-color worker | grep -q "database reachable again"; do
+until docker compose logs --no-color worker | grep "database reachable again" >/dev/null; do
   (( SECONDS < deadline )) || fail "worker did not log recovery after the db restart"
   sleep 1
 done
-docker compose logs --no-color worker | grep -q "database unavailable" || fail "worker did not log the outage"
+docker compose logs --no-color worker | grep "database unavailable" >/dev/null || fail "worker did not log the outage"
 [[ "$(docker compose ps worker --format '{{.State}}')" == "running" ]] || fail "worker died during the db outage"
 echo "ok: worker survived the db outage and resumed"
 
