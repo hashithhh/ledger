@@ -47,6 +47,9 @@ RUNNER_FILES = (
     "src/ledger/perf_closed_processes.json",
     "src/ledger/perf_labels.py",
     "src/ledger/perf_rehearsal.py",
+    "src/ledger/perf_host_linux.py",  # Amendment 5 section 9 item 1 (Linux host sampler).
+    "src/ledger/perf_linux_setup.py",  # Amendment 5 4.1-4.9 preflights, pins, process snapshot.
+    "src/ledger/perf_closed_processes_linux.json",  # Amendment 5 4.8 deny list (owner-built).
 )
 # Fields an L9 candidate may change relative to the frozen contract (§6 "narrowly scoped
 # exceptions ... for its injection arm only"); B and its binding must stay identical.

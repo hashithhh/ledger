@@ -429,3 +429,29 @@ design, and separate end-to-end verification. Status remains **PROPOSED**.
 
 **STOP: the two documents are the complete Task 1 deliverable. Await owner
 review before implementation, committing, or measurement.**
+
+## Linux platform (2026-11-21, Run 9 5B; mirrors Amendment 5)
+
+The measurement platform is now the owner's Ubuntu 26.04 partition, registered by
+`docs/results/perf-gate-amendment-5-linux.md` (approval `192c251`). The Windows
+statements above (`:113`, `:209`, `:231`, `:234`, `:360`) are history for this
+platform; their values stay in `PerfContract.windows()` with an unchanged
+identity, so retained Windows snapshots still load. What changed in the build:
+
+- Contract: kernel, driver module, Ollama 0.40.16, judge digest `814d45e7…`,
+  power identity (AC, `balanced` / `balanced-performance`, powerd inactive) in
+  place of the power-scheme GUID; capture-pins adds model-store, server-settings
+  and executable pins. Pre-load VRAM 0-64 MiB after a 2 s settle span; memory
+  clock 8,001 MHz; enforced limit 60.00 W per sample.
+- Reason mask: any bit outside `0x25` invalidates; SW thermal slowdown (`0x20`)
+  invalidates inside decode windows only and is reported elsewhere.
+- Channels: a long-lived Python host sampler (files and D-Bus, no process per
+  sample) and a fourth channel, `nvidia-smi pmon`, for GPU process identity by
+  control group and competing load. This is a qualified, incomplete load guard
+  until the owner's O6 rehearsal shows detection (A5 4.9).
+- Preflights: kernel, module string, timer and powerd inactive, power hash,
+  executable and server-settings pins, compute-apps empty before load and
+  Ollama-only after load and at the end.
+- Owner procedure: `docs/runbooks/run9-linux-owner.md`.
+
+Nothing in this section is measured. L8, L9 and L10 restart from zero on Linux.

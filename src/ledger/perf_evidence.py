@@ -13,7 +13,7 @@ import math
 from dataclasses import asdict, fields
 from typing import Any
 
-from ledger.perf_contract import PerfContract, readable_text
+from ledger.perf_contract import PLATFORM_LINUX, PerfContract, readable_text
 from ledger.perf_gate import (
     ATTEMPTS,
     DecodeRecord,
@@ -23,6 +23,7 @@ from ledger.perf_gate import (
     HostSample,
     InvalidMeasurement,
     PerfDecision,
+    ProcessSample,
     ResidencySample,
     RunEvidence,
     _gpu_issues,
@@ -34,6 +35,7 @@ from ledger.perf_gate import (
     assess_warmup,
     baseline_rate,
     evaluate_run,
+    sw_thermal_outside_decode,
 )
 
 # A proposal's contract commits to its B provenance document through
@@ -76,6 +78,21 @@ GUARD_CHECKS = {
     "warmup": (
         "warmup",
         ("warmup_limit", "warmup_invalid", "unstable_warmup", "warmup_continued_after_stability"),
+    ),
+}
+# Amendment 5 checks, present in a Linux contract's audit view only (a Windows view is unchanged).
+LINUX_GUARD_CHECKS = {
+    "sw_thermal_in_decode": ("gpu", ("sw_thermal_slowdown_in_decode",)),  # 4.12 rule 2.
+    "enforced_power_limit": ("gpu", ("enforced_power_limit_changed",)),  # 4.5 rule 3 (O5).
+    "nvidia_powerd": ("host", ("nvidia_powerd_changed",)),  # 4.5, section 9 item 16.
+    # 4.9: pmon identity and coverage (unexpected_gpu_process / competing_gpu_load keep their
+    # registered names and already map to `competing_load`).
+    "gpu_processes": (
+        "core",
+        (
+            "gpu_process_identity_unreadable",
+            *(f"processes_{r}" for r in _GAP_REASONS),
+        ),
     ),
 }
 
@@ -154,6 +171,8 @@ def evidence_from_document(document: dict) -> RunEvidence:
             hosts.append(_object(HostSample, row))
         data["host"] = tuple(hosts)
         data["residency"] = tuple(_object(ResidencySample, row) for row in _array(data["residency"]))
+        if "processes" in data:  # Linux evidence (Amendment 5 4.9); absent from older documents.
+            data["processes"] = tuple(_object(ProcessSample, row) for row in _array(data["processes"]))
         return _object(RunEvidence, data)
     except (KeyError, TypeError) as exc:
         raise ValueError("incomplete evidence structure") from exc
@@ -387,13 +406,14 @@ def guard_checks(contract: PerfContract, evidence: RunEvidence, decision: PerfDe
         except _EVALUATION_ERRORS:
             pass
     checks = {}
-    for name, (source, names) in GUARD_CHECKS.items():
+    mapping = GUARD_CHECKS | (LINUX_GUARD_CHECKS if contract.platform == PLATFORM_LINUX else {})
+    for name, (source, names) in mapping.items():
         found = [code for code in names if code in codes]
         checks[name] = {
             "passed": None if source not in evaluated else not found,
             "issues": found if source in evaluated else [f"{source}_unreadable"],
         }
-    known = {code for _, names in GUARD_CHECKS.values() for code in names}
+    known = {code for _, names in mapping.values() for code in names}
     unmapped = sorted(codes - known)
     if unmapped:  # A new core code is never dropped from the audit view.
         checks["other"] = {"passed": False, "issues": unmapped}
@@ -440,14 +460,23 @@ def analyze_document(snapshot: dict, document: dict) -> tuple[dict, dict, dict, 
     except _EVALUATION_ERRORS:
         observed = {"residency": [], "memory": [], "unreadable": True}
     result = asdict(decision)
+    guards = {
+        "issues": issues,
+        "checks": checks,
+        "valid": all(check["passed"] is True for check in checks.values()),
+        "algorithm_version": contract.algorithm_version,
+    }
+    if contract.platform == PLATFORM_LINUX:
+        # Amendment 5 4.12 rule 3: every run reports the 0x20 samples that do not invalidate it.
+        try:
+            guards["sw_thermal_outside_decode"] = sw_thermal_outside_decode(
+                contract, evidence, (*evidence.warmup, *requests)
+            )
+        except _EVALUATION_ERRORS:
+            guards["sw_thermal_outside_decode"] = None
     return (
         result,
         observed,
-        {
-            "issues": issues,
-            "checks": checks,
-            "valid": all(check["passed"] is True for check in checks.values()),
-            "algorithm_version": contract.algorithm_version,
-        },
+        guards,
         reason_signals(contract, result, observed),
     )

@@ -12,18 +12,40 @@ from __future__ import annotations
 import hashlib
 import json
 import subprocess
+import tempfile
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import httpx
 
-from ledger.perf_collector import JsonlJournal, OllamaCollector
-from ledger.perf_contract import PerfContract
+from ledger.perf_collector import LINUX_PS_RUNNER, JsonlJournal, OllamaCollector
+from ledger.perf_contract import PLATFORM_LINUX, PerfContract
 from ledger.perf_evidence import document_sha256
+from ledger.perf_host_linux import LINUX_HOST_KEYS, parse_linux_host_line
+from ledger.perf_linux_setup import (
+    COMPUTE_APPS_ARGV,
+    COMPUTE_APPS_HEADER,
+    JOURNAL_ARGV,
+    LLAMA_SERVER,
+    executable_pins_record,
+    executable_pins_sha256,
+    server_settings_line,
+    server_settings_sha256,
+    unit_state_argv,
+)
 from ledger.perf_loop import GpuLineParser, LoopReader, PeriodicSampler, Telemetry, parse_host_line
 from ledger.perf_preflight import HARDWARE_QUERY, client_config_sha256
 from ledger.perf_protocol import STARTUP_S, RunEnvironment
-from ledger.perf_telemetry import GPU_HEADERS, UTILIZATION_HEADER
+from ledger.perf_telemetry import (
+    GPU_HEADERS,
+    LINUX_GPU_HEADERS,
+    LINUX_REASON_FIELDS,
+    PMON_HEADER,
+    PMON_UNITS,
+    UTILIZATION_HEADER,
+    PmonLineParser,
+)
 
 FAKE_MARK = "FAKE-DRY-RUN"
 FAKE_DIGEST = hashlib.sha256(b"FAKE-DRY-RUN model").hexdigest()
@@ -39,6 +61,42 @@ FAKE_SHOW = {
 }
 GPU_HEADER = ", ".join((*GPU_HEADERS, UTILIZATION_HEADER))  # Order of GPU_QUERY (utilization last).
 ZONE = timezone(timedelta(hours=5, minutes=30))
+# Linux dry run (Amendment 5; Run 9 5B item 10). The fake GPU stream carries the named reason
+# columns with their query names as headers (the real header text is unrecorded, UNVERIFIED).
+LINUX_GPU_HEADER = ", ".join((*LINUX_GPU_HEADERS, *LINUX_REASON_FIELDS))
+FAKE_DESKTOP, FAKE_DESKTOP_PID, FAKE_RUNNER_PID = "FAKE-desktop", 7992, 4242
+FAKE_SETTINGS_LINE = (
+    "2026-11-21T00:00:00+05:30 fake ollama[1]: time=2026-11-21T00:00:00.000+05:30 level=INFO "
+    'source=routes.go:1 msg="server config" env="map[OLLAMA_NUM_PARALLEL:1 OLLAMA_VULKAN:true FAKE:DRY-RUN]"'
+)
+
+
+def write_fake_linux_root(root: Path) -> Path:
+    """A fixed fake tree for the Linux preflights: same bytes every time, so pins are stable."""
+    files = {
+        "proc/sys/kernel/osrelease": PerfContract().kernel_release + "\n",
+        "proc/driver/nvidia/version": (
+            "NVRM version: NVIDIA UNIX Open Kernel Module for x86_64  "
+            f"{PerfContract().driver_version}  FAKE\n"
+        ),
+        "usr/local/bin/ollama": "FAKE-DRY-RUN ollama binary\n",
+        "usr/local/lib/ollama/llama-server": "FAKE-DRY-RUN llama-server\n",
+        "usr/local/lib/ollama/cuda_v13/libggml-cuda.so": "FAKE-DRY-RUN backend\n",
+    }
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8", newline="\n")
+    return root
+
+
+def _fake_linux_pins() -> dict:
+    with tempfile.TemporaryDirectory(prefix="ledger-fake-root-") as scratch:
+        record = executable_pins_record(write_fake_linux_root(Path(scratch)))
+    return {
+        "executable_pins_sha256": executable_pins_sha256(record),
+        "server_settings_sha256": server_settings_sha256(server_settings_line(FAKE_SETTINGS_LINE)),
+    }
 
 
 class _Stream(httpx.SyncByteStream):
@@ -51,10 +109,30 @@ class _Stream(httpx.SyncByteStream):
         yield from self.lines
 
 
-def fake_contract() -> PerfContract:
-    """Registered workload/guards with FAKE pins; unbound (an L8-style dry-run contract)."""
+def fake_contract(*, linux: bool = False) -> PerfContract:
+    """Registered workload/guards with FAKE pins; unbound (an L8-style dry-run contract).
+
+    `linux=True` (Run 9 5B item 10) is the Amendment 5 shape with FAKE executable and settings pins
+    computed from `write_fake_linux_root` and the fake server log line, and the fake desktop as the
+    only allowlisted GPU process (4.9).
+    """
+    if linux:
+        base = replace(
+            PerfContract(),
+            ollama_version=FAKE_MARK,
+            ollama_client_version=FAKE_MARK,
+            model_digest=FAKE_DIGEST,
+            model_export_sha256=document_sha256(FAKE_SHOW),
+            power_settings_sha256=hashlib.sha256(b"FAKE-DRY-RUN power settings").hexdigest(),
+            performance_mode=f"{FAKE_MARK} mode",
+            process_allowlist=(FAKE_DESKTOP,),
+            cuda_guard_reference=f"{FAKE_MARK} qualification",
+            model_store_pins=((f"{PerfContract().model}:latest", FAKE_DIGEST),),
+            **_fake_linux_pins(),
+        )
+        return replace(base, client_config_sha256=client_config_sha256(base))
     base = replace(
-        PerfContract(),
+        PerfContract.windows(),
         ollama_version=FAKE_MARK,
         ollama_client_version=FAKE_MARK,
         model_digest=FAKE_DIGEST,
@@ -92,6 +170,12 @@ class Scenario:
     gpu_stall_at: int | None = None
     timeout_at: int | None = None
     keep_loaded: bool = False  # Unload is ignored (model never leaves).
+    # Linux (Amendment 5): idle VRAM floor 12 MiB (4.10); injected faults count scored requests.
+    linux_idle_memory_mib: int = 12
+    powerd_active_at: int | None = None  # 4.5 / item 16: the daemon comes back mid-run.
+    power_limit_w_at: tuple[int, float] | None = None  # 4.5 rule 3: enforced limit moves.
+    foreign_process_at: int | None = None  # 4.9 / O6: a foreign CUDA process appears in pmon.
+    foreign_busy: bool = True  # Whether that process reports numeric sm over 5 %.
     prefill_cached_count: int | None = 0  # None simulates a missing terminal cache counter.
     # The injected L9 arm: any contract whose num_gpu is not the registered -1.
     injected_factor: float = 0.8
@@ -118,7 +202,10 @@ class VirtualEnv:
         self.last_busy_end = float("-inf")
         self.scored = 0
         self.telemetry: Telemetry | None = None
-        self.next_gpu = self.next_host = self.next_res = self.now
+        self.next_gpu = self.next_host = self.next_res = self.next_proc = self.now
+        self.linux = contract.platform == PLATFORM_LINUX
+        self._root_dir = tempfile.TemporaryDirectory(prefix="ledger-fake-root-") if self.linux else None
+        self.root = write_fake_linux_root(Path(self._root_dir.name)) if self._root_dir else Path("/")
 
     def clock(self) -> float:
         return self.now
@@ -132,7 +219,10 @@ class VirtualEnv:
     def sleep(self, seconds: float) -> None:
         end = self.now + max(0.0, seconds)
         while self.telemetry is not None:
-            tick = min(self.next_gpu, self.next_host, self.next_res)
+            channels = [self.next_gpu, self.next_host, self.next_res]
+            if self.telemetry.processes is not None:
+                channels.append(self.next_proc)
+            tick = min(channels)
             if tick > end:
                 break
             self.now = tick
@@ -140,8 +230,13 @@ class VirtualEnv:
                 self._gpu_line()
                 self.next_gpu += 0.25
             if tick == self.next_host:
-                self.telemetry.host.feed(self._host_line(), self.now)
+                self.telemetry.host.feed(
+                    self._linux_host_line() if self.linux else self._host_line(), self.now
+                )
                 self.next_host += 1.0
+            if self.telemetry.processes is not None and tick == self.next_proc:
+                self._pmon_lines()
+                self.next_proc += 1.0
             if tick == self.next_res:
                 self.telemetry.residency.capture_once()
                 self.next_res += 1.0
@@ -152,9 +247,10 @@ class VirtualEnv:
         if s.gpu_stall_at is not None and self.scored >= s.gpu_stall_at:
             return  # The loop process went quiet; LoopReader.check latches gpu_stalled.
         if self.telemetry.gpu.parse_line.header is None:
-            self.telemetry.gpu.feed(GPU_HEADER, self.now)
+            self.telemetry.gpu.feed(LINUX_GPU_HEADER if self.linux else GPU_HEADER, self.now)
         loaded_memory = s.injected_memory_mib if self._injected() else s.loaded_memory_mib
-        memory = loaded_memory if self.loaded else s.idle_memory_mib
+        idle_memory = s.linux_idle_memory_mib if self.linux else s.idle_memory_mib
+        memory = loaded_memory if self.loaded else idle_memory
         if self.loaded and s.memory_excursion_at is not None and self.scored >= s.memory_excursion_at:
             memory += 500
         hot = self.loaded and self.busy
@@ -171,7 +267,74 @@ class VirtualEnv:
             "0x0000000000000004" if hot else "0x0000000000000001",
             "95 %" if hot else "1 %",
         )
+        if self.linux:  # 11-column layout: limit after power.draw, utilisation before the mask.
+            limit = self.contract.power_default_limit_w
+            if s.power_limit_w_at is not None and self.scored >= s.power_limit_w_at[0]:
+                limit = s.power_limit_w_at[1]
+            *head, mask, util = fields
+            fields = (
+                *head[:5],
+                f"{limit:.2f} W",
+                *head[5:],
+                util,
+                mask,
+                *("Not Active",) * len(LINUX_REASON_FIELDS),
+            )
         self.telemetry.gpu.feed(", ".join(fields), self.now)
+
+    def _linux_host_line(self) -> str:
+        s = self.scenario
+        offline = s.ac_offline_at is not None and self.scored >= s.ac_offline_at
+        powerd = (
+            "active" if s.powerd_active_at is not None and self.scored >= s.powerd_active_at else "inactive"
+        )
+        values = dict.fromkeys(LINUX_HOST_KEYS)
+        values.update(
+            captured_at=self.utc(),
+            ac_online=s.ac_online and not offline,
+            power_profile="balanced",
+            platform_profile="balanced-performance",
+            nvidia_powerd_state=powerd,
+            nvidia_powerd_cgroup_present=powerd == "active",
+            auto_power_profile_timer_state="inactive",
+            # `wrong_scheme` on Linux: a different power record, hence a different 4.5 rule 5 hash.
+            power_settings_sha256=self.contract.power_settings_sha256
+            if s.power_scheme_guid is None
+            else hashlib.sha256(s.power_scheme_guid.encode()).hexdigest(),
+            free_ram_gib=s.free_ram_gib,
+            mem_free_gib=s.free_ram_gib / 2,
+            cpu_utilization_pct=5.0,
+            idle_input_s=self.now - self.origin + 600.0,  # Hands-off: idle since before the session.
+            foreground_non_ascii=False,
+        )
+        return json.dumps(values)
+
+    def _pmon_lines(self) -> None:
+        """One pmon sample: the desktop always, llama-server while loaded, the O6 foreign process.
+
+        Each line is received at its own instant (1 us apart), as lines of a real stream are; the
+        reader's strict receipt order is kept, never relaxed for the fake.
+        """
+        s, reader = self.scenario, self.telemetry.processes
+        lines = []
+        if not reader.parse_line.seen_header:
+            lines += [" ".join(PMON_HEADER), " ".join(PMON_UNITS)]
+        stamp = self.wall().astimezone(ZONE).strftime("%Y%m%d %H:%M:%S")
+
+        def row(pid, kind, sm, fb, name):
+            lines.append(f" {stamp} 0 {pid} {kind} {sm} - - - - - {fb} 0 {name}")
+
+        row(FAKE_DESKTOP_PID, "G", "-", 1, FAKE_DESKTOP)
+        if self.loaded:
+            row(FAKE_RUNNER_PID, "C", 95 if self.busy else 0, 3800, "llama-server")
+        if s.foreign_process_at is not None and self.scored >= s.foreign_process_at:
+            row(31337, "C", 60 if s.foreign_busy else "-", 500, "FAKE-foreign-cuda")
+        for n, line in enumerate(lines):
+            reader.feed(line, self.now + n * 1e-6)
+
+    def is_ollama(self, pid: int) -> bool:
+        """Control-group answer for the fake processes (Amendment 5 4.8)."""
+        return pid == FAKE_RUNNER_PID
 
     def _host_line(self) -> str:
         s = self.scenario
@@ -277,11 +440,15 @@ class VirtualEnv:
     def runner(self, argv: tuple[str, ...], *, timeout: float) -> subprocess.CompletedProcess:
         c = self.contract
         if argv == ("ollama", "ps"):
-            rows = ["NAME    ID    SIZE    PROCESSOR    CONTEXT    UNTIL"]
+            linux = c.platform == PLATFORM_LINUX  # Amendment 5 section 9 item 13: 0.40.16 layout.
+            runner = f"    {LINUX_PS_RUNNER}" if linux else ""
+            rows = [
+                "NAME    ID    SIZE    PROCESSOR    CONTEXT" + ("    RUNNER" if linux else "") + "    UNTIL"
+            ]
             if self.loaded:
                 rows.append(
                     f"{c.model}:latest    {FAKE_DIGEST[:12]}    {self.scenario.size}    "
-                    f"{self._split()}    {c.num_ctx}    9 minutes from now"
+                    f"{self._split()}    {c.num_ctx}{runner}    9 minutes from now"
                 )
             return subprocess.CompletedProcess(argv, 0, "\n".join(rows) + "\n", "")
         if argv == ("ollama", "--version"):
@@ -292,6 +459,27 @@ class VirtualEnv:
                 f"{c.power_default_limit_w:.2f} W, {c.power_max_limit_w:.2f} W\n"
             )
             return subprocess.CompletedProcess(argv, 0, text, "")
+        if self.linux and argv in (
+            unit_state_argv("auto-power-profile.timer"),
+            unit_state_argv("nvidia-powerd.service"),
+        ):
+            active = argv[-1] == "nvidia-powerd.service" and self.scenario.powerd_active_at == 0
+            return subprocess.CompletedProcess(
+                argv, 0 if active else 3, "active\n" if active else "inactive\n", ""
+            )
+        if self.linux and argv == JOURNAL_ARGV:
+            return subprocess.CompletedProcess(argv, 0, FAKE_SETTINGS_LINE + "\n", "")
+        if self.linux and argv == COMPUTE_APPS_ARGV:
+            stamp = self.wall().strftime("%Y/%m/%d %H:%M:%S.%f")[:-3]
+            rows = [", ".join(COMPUTE_APPS_HEADER)]
+            if self.loaded:
+                rows.append(f"{stamp}, {FAKE_RUNNER_PID}, {LLAMA_SERVER}, 3800 MiB")
+            if (
+                self.scenario.foreign_process_at is not None
+                and self.scored >= self.scenario.foreign_process_at
+            ):
+                rows.append(f"{stamp}, 31337, /tmp/FAKE-foreign-cuda, 500 MiB")
+            return subprocess.CompletedProcess(argv, 0, "\n".join(rows) + "\n", "")
         if argv and argv[0] == "powershell.exe":  # Gate 2 capture_conditions (record-only extras).
             conditions = {
                 "captured_at": self.utc(),
@@ -322,8 +510,8 @@ class VirtualEnv:
         )
         host = LoopReader(
             "host",
-            ("FAKE-powershell",),
-            parse_host_line,
+            ("FAKE-linux-host-sampler",) if self.linux else ("FAKE-powershell",),
+            parse_linux_host_line if self.linux else parse_host_line,
             max_gap_s=rules.max_host_gap_s,
             startup_s=STARTUP_S,
             clock=self.clock,
@@ -339,8 +527,21 @@ class VirtualEnv:
             sleep=self.sleep,
             journal=journal,
         )
-        self.telemetry = Telemetry(gpu, host, sampler)
-        self.next_gpu = self.next_host = self.next_res = self.now
+        processes = (
+            LoopReader(
+                "processes",
+                ("FAKE-nvidia-smi-pmon",),
+                PmonLineParser(self.is_ollama),
+                max_gap_s=rules.max_host_gap_s,
+                startup_s=STARTUP_S,
+                clock=self.clock,
+                journal=journal,
+            )
+            if self.linux
+            else None
+        )
+        self.telemetry = Telemetry(gpu, host, sampler, processes)
+        self.next_gpu = self.next_host = self.next_res = self.next_proc = self.now
         return RunEnvironment(
             contract,
             collector,
@@ -353,4 +554,5 @@ class VirtualEnv:
             journal=journal,
             fake=True,
             spawn=False,
+            linux_root=self.root,
         )

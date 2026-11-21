@@ -227,7 +227,7 @@ def test_l8_verdict_bands():
 
 # L9 candidates ------------------------------------------------------------------
 def frozen():
-    return PerfContract(
+    return PerfContract.windows(
         expected_residency=Residency("ollama-ps-text/v1:100% GPU", "ollama-ps-text/v1:3.9 GB"),
         loaded_memory_interval=MemoryInterval(4400, 4410),
         baseline_decode_tps=60.0,

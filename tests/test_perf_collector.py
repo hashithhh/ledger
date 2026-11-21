@@ -53,7 +53,7 @@ def collector(chunks, *, status=200, step=0.1, error=None, journal=None):
         return httpx.Response(status, stream=stream)
 
     instance = OllamaCollector(
-        PerfContract(), transport=httpx.MockTransport(respond), clock=clock, journal=journal
+        PerfContract.windows(), transport=httpx.MockTransport(respond), clock=clock, journal=journal
     )
     return instance, requests, stream
 
@@ -102,14 +102,14 @@ def test_effective_request_uses_contract_pins_never_fixture_num_predict():
         result = client.generate("a1-p01", "SYNTHETIC prompt")
     body = json.loads(requests[0].content)
     assert body == {
-        "model": PerfContract().model,
+        "model": PerfContract.windows().model,
         "prompt": "SYNTHETIC prompt",
         "stream": True,
         "raw": False,
         "keep_alive": "10m",
         "options": {"seed": 1, "temperature": 0.0, "num_predict": 400, "num_ctx": 8192, "num_gpu": -1},
     }
-    assert "context" not in body and result.contract_sha256 == PerfContract().sha256
+    assert "context" not in body and result.contract_sha256 == PerfContract.windows().sha256
 
 
 def test_partial_utf8_and_ndjson_objects_are_timed_when_complete_and_valid():
@@ -125,7 +125,7 @@ def test_partial_utf8_and_ndjson_objects_are_timed_when_complete_and_valid():
 
 @pytest.mark.parametrize("kind,field,value", [("empty", "response", ""), ("thinking", "thinking", "FAKE")])
 def test_first_complete_empty_or_thinking_object_counts_without_token_latency(kind, field, value):
-    first = json.dumps({"model": PerfContract().model, "done": False, field: value}).encode() + b"\n"
+    first = json.dumps({"model": PerfContract.windows().model, "done": False, field: value}).encode() + b"\n"
     client, _, _ = collector([first, fixture("generate-nonstream-response.json")])
     with client:
         result = client.generate("synthetic", "SYNTHETIC prompt")
@@ -209,23 +209,26 @@ def test_raw_request_and_partial_failure_are_written_as_structured_data(tmp_path
         result = client.generate("synthetic", "SYNTHETIC prompt")
     stored = json.loads(path.read_text(encoding="utf-8"))
     assert stored["kind"] == "generate" and stored["error"] == result.error
-    assert stored["clock"] == "perf_counter" and stored["contract_sha256"] == PerfContract().sha256
+    assert stored["clock"] == "perf_counter" and stored["contract_sha256"] == PerfContract.windows().sha256
     assert stored["raw_response_b64"] and stored["request"]["prompt"] == "SYNTHETIC prompt"
     assert stored["started_at"] == 100 and stored["ended_at"] >= stored["started_at"]
 
 
 def test_api_ps_is_captured_without_inventing_a_processor_split_or_expected_value():
-    observed = parse_api_ps(fixture("api-ps-loaded.json"), PerfContract())
+    observed = parse_api_ps(fixture("api-ps-loaded.json"), PerfContract.windows())
     assert observed["size"] == observed["size_vram"] == 3873366343
     assert observed["context_length"] == 8192
-    assert PerfContract().expected_residency is None and PerfContract().loaded_memory_interval is None
+    assert (
+        PerfContract.windows().expected_residency is None
+        and PerfContract.windows().loaded_memory_interval is None
+    )
 
 
 def test_text_ps_is_one_versioned_representation_for_freezing_and_replay():
-    row = parse_ollama_ps(fixture("ollama-ps.txt"), PerfContract())
+    row = parse_ollama_ps(fixture("ollama-ps.txt"), PerfContract.windows())
     assert row.residency.processor_split == "ollama-ps-text/v1:100% GPU"
     assert row.residency.model_size == "ollama-ps-text/v1:3.9 GB"
-    frozen = replace(PerfContract(), expected_residency=row.residency)
+    frozen = replace(PerfContract.windows(), expected_residency=row.residency)
     assert parse_ollama_ps(fixture("ollama-ps.txt"), frozen).residency == frozen.expected_residency
     changed = fixture("ollama-ps.txt").replace(b"3.9 GB", b"4.0 GB")
     assert parse_ollama_ps(changed, frozen).residency != frozen.expected_residency
@@ -242,7 +245,7 @@ def test_text_ps_is_one_versioned_representation_for_freezing_and_replay():
 )
 def test_unreadable_text_residency_never_assumes_api_full_gpu_match(raw):
     with pytest.raises(InvalidMeasurement):
-        parse_ollama_ps(raw, PerfContract())
+        parse_ollama_ps(raw, PerfContract.windows())
 
 
 def test_ps_capture_retains_both_sources_but_only_text_produces_residency():
@@ -253,7 +256,7 @@ def test_ps_capture_retains_both_sources_but_only_text_produces_residency():
         return subprocess.CompletedProcess(argv, 0, fixture("ollama-ps.txt").decode(), "")
 
     with OllamaCollector(
-        PerfContract(),
+        PerfContract.windows(),
         clock=clock,
         runner=run,
         transport=httpx.MockTransport(lambda r: httpx.Response(200, content=fixture("api-ps-loaded.json"))),
@@ -268,7 +271,7 @@ def test_failed_cli_capture_remains_unreadable_even_if_api_sizes_match():
         return subprocess.CompletedProcess(argv, 1, "", "FAKE error")
 
     with OllamaCollector(
-        PerfContract(),
+        PerfContract.windows(),
         runner=run,
         transport=httpx.MockTransport(lambda r: httpx.Response(200, content=fixture("api-ps-loaded.json"))),
     ) as client:
@@ -290,13 +293,13 @@ def test_unreadable_or_wrong_api_pins_are_infrastructure(field, value):
     body = json.loads(fixture("api-ps-loaded.json"))
     body["models"][0][field] = value
     with pytest.raises(InvalidMeasurement):
-        parse_api_ps(json.dumps(body).encode(), PerfContract())
+        parse_api_ps(json.dumps(body).encode(), PerfContract.windows())
 
 
 def test_empty_ps_model_list_verifies_unloaded_only_when_explicitly_requested():
-    assert parse_api_ps(b'{"models":[]}', PerfContract(), require_loaded=False) is None
+    assert parse_api_ps(b'{"models":[]}', PerfContract.windows(), require_loaded=False) is None
     with pytest.raises(InvalidMeasurement):
-        parse_api_ps(b'{"models":[]}', PerfContract())
+        parse_api_ps(b'{"models":[]}', PerfContract.windows())
 
 
 def test_residency_command_timeout_is_recorded_as_infrastructure():
@@ -304,7 +307,7 @@ def test_residency_command_timeout_is_recorded_as_infrastructure():
         raise subprocess.TimeoutExpired(argv, timeout)
 
     with OllamaCollector(
-        PerfContract(),
+        PerfContract.windows(),
         runner=run,
         transport=httpx.MockTransport(lambda r: httpx.Response(200, content=fixture("api-ps-loaded.json"))),
     ) as client:
@@ -331,9 +334,11 @@ def test_metadata_capture_verifies_fixture_version_and_full_tag_digest():
             content=fixture("api-version.json" if request.url.path == "/api/version" else "api-tags.json"),
         )
 
-    with OllamaCollector(PerfContract(), transport=httpx.MockTransport(respond)) as client:
+    with OllamaCollector(PerfContract.windows(), transport=httpx.MockTransport(respond)) as client:
         metadata = client.capture_identity()
-    assert metadata["version"] == "0.35.1" and metadata["model"]["digest"] == PerfContract().model_digest
+    assert (
+        metadata["version"] == "0.35.1" and metadata["model"]["digest"] == PerfContract.windows().model_digest
+    )
     assert metadata["model"]["size"] == 2497293446  # Disk bytes, distinct from resident ps size.
     assert seen == ["/api/version", "/api/tags"]
 
@@ -347,7 +352,7 @@ def test_metadata_identity_changes_are_not_silently_accepted(changed):
         body["models"][1]["digest"] = "e" * 64
         return httpx.Response(200, json=body)
 
-    with OllamaCollector(PerfContract(), transport=httpx.MockTransport(respond)) as client:
+    with OllamaCollector(PerfContract.windows(), transport=httpx.MockTransport(respond)) as client:
         with pytest.raises(InvalidMeasurement):
             client.capture_identity()
 
@@ -367,7 +372,7 @@ def test_failed_api_residency_capture_retains_raw_body_and_cli_stderr(tmp_path):
     # Malformed API JSON still needs durable raw evidence, not an assumed match.
     journal = JsonlJournal(tmp_path / "metadata.jsonl")
     with OllamaCollector(
-        PerfContract(),
+        PerfContract.windows(),
         journal=journal,
         transport=httpx.MockTransport(lambda r: httpx.Response(200, content=b'{"models":')),
     ) as client:
@@ -380,7 +385,7 @@ def test_cli_stderr_and_status_are_retained_on_failure():
         return subprocess.CompletedProcess(argv, 9, "FAKE partial text", "FAKE stderr")
 
     with OllamaCollector(
-        PerfContract(),
+        PerfContract.windows(),
         runner=run,
         transport=httpx.MockTransport(lambda r: httpx.Response(200, content=fixture("api-ps-loaded.json"))),
     ) as client:
@@ -405,7 +410,7 @@ def test_nonstream_is_diagnostic_only_and_never_silently_substitutes_for_registe
 def test_other_residency_representation_is_never_compared_to_text_source():
     from ledger.perf_contract import Residency
 
-    contract = replace(PerfContract(), expected_residency=Residency("api/ps/v1:1", "api/ps/v1:2"))
+    contract = replace(PerfContract.windows(), expected_residency=Residency("api/ps/v1:1", "api/ps/v1:2"))
     with OllamaCollector(
         contract, transport=httpx.MockTransport(lambda r: pytest.fail("must fail before HTTP"))
     ) as client:

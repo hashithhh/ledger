@@ -58,15 +58,24 @@ from datetime import datetime
 from ledger.perf_collector import JsonlJournal, strict_json
 from ledger.perf_contract import GuardParameters
 from ledger.perf_gate import EngineActivity, GpuSample, HostSample, InvalidMeasurement, ResidencySample
-from ledger.perf_telemetry import GPU_FIELDS, GpuReading, parse_gpu_csv
+from ledger.perf_telemetry import (
+    GPU_FIELDS,
+    LINUX_GPU_FIELDS,
+    LINUX_REASON_FIELDS,
+    GpuReading,
+    parse_gpu_csv,
+)
 
 GPU_QUERY = (*GPU_FIELDS, "utilization.gpu")  # Same fields and order as Gate 2's NvidiaSampler.
 HOST_INSTANCE_REFRESH_S = 5.0  # Discovery budget, not a contract/guard parameter.
 
 
-def nvidia_loop_argv(rules: GuardParameters) -> tuple[str, ...]:
+def nvidia_loop_argv(rules: GuardParameters, *, linux: bool = False) -> tuple[str, ...]:
+    """Windows: the registered query. Linux (Amendment 5): the probe's 11 fields, then the named
+    reason fields as record-only columns (section 9 items 6, 14, 17)."""
     period_ms = round(rules.gpu_period_s * 1000)
-    return ("nvidia-smi", "--query-gpu=" + ",".join(GPU_QUERY), "--format=csv", f"--loop-ms={period_ms}")
+    query = (*LINUX_GPU_FIELDS, *LINUX_REASON_FIELDS) if linux else GPU_QUERY
+    return ("nvidia-smi", "--query-gpu=" + ",".join(query), "--format=csv", f"--loop-ms={period_ms}")
 
 
 # Owner-reviewed before hashing; UNVERIFIED channel sources (see module docstring).
@@ -323,6 +332,7 @@ class GpuLineParser:
             r.utilization_pct,
             r.memory_used_mib,
             r.power_draw_w,
+            r.enforced_power_limit_w,
         )
         return sample, r
 
@@ -690,11 +700,12 @@ def run_gpu_smoke(
     popen: Callable = _popen,
     journal: JsonlJournal | None = None,
     startup_s: float = 15.0,
+    linux: bool = False,
 ) -> dict:
     """The GPU loop reader alone for `seconds`: no Ollama, no inference, nothing scored."""
     reader = reader or LoopReader(
         "gpu",
-        nvidia_loop_argv(rules),
+        nvidia_loop_argv(rules, linux=linux),
         GpuLineParser(),
         max_gap_s=rules.max_gpu_gap_s,
         startup_s=startup_s,
@@ -714,9 +725,17 @@ def run_gpu_smoke(
         ended = clock()
     finally:
         reader.stop()
-    return smoke_report(
+    report = smoke_report(
         reader, started_at=started, ended_at=ended, period_s=rules.gpu_period_s, max_gap_s=rules.max_gpu_gap_s
     )
+    if linux:  # Amendment 5 4.12: named fields vs raw mask, and the enforced limit seen (report only).
+        from ledger.perf_linux_setup import named_reason_agreement  # noqa: PLC0415
+
+        report["named_reason_agreement"] = named_reason_agreement(reader.details)
+        report["enforced_power_limit_w"] = sorted(
+            {d.enforced_power_limit_w for d in reader.details if d.enforced_power_limit_w is not None}
+        )
+    return report
 
 
 def host_smoke_report(reader: LoopReader, *, started_at: float, ended_at: float, max_gap_s: float) -> dict:
@@ -810,9 +829,16 @@ def run_host_smoke(
 class Telemetry:
     """The run's three channels; any latched channel failure makes the run exit 2."""
 
-    def __init__(self, gpu: LoopReader, host: LoopReader, residency: PeriodicSampler):
-        self.gpu, self.host, self.residency = gpu, host, residency
-        self.channels = (gpu, host, residency)
+    def __init__(
+        self,
+        gpu: LoopReader,
+        host: LoopReader,
+        residency: PeriodicSampler,
+        processes: LoopReader | None = None,
+    ):
+        """`processes` is the Linux pmon channel (Amendment 5 4.9); Windows runs have none."""
+        self.gpu, self.host, self.residency, self.processes = gpu, host, residency, processes
+        self.channels = (gpu, host, residency) if processes is None else (gpu, host, residency, processes)
         self.ended_at: float | None = None
 
     def start(self, *, spawn: bool = True) -> Telemetry:

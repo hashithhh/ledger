@@ -20,10 +20,11 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from pathlib import Path
 
 from ledger.perf_collector import JsonlJournal, strict_json
 from ledger.perf_contract import GuardParameters, readable_text
-from ledger.perf_gate import GpuSample, InvalidMeasurement, gap_issues
+from ledger.perf_gate import GpuSample, InvalidMeasurement, ProcessSample, gap_issues
 
 GPU_FIELDS = (
     "timestamp",
@@ -47,9 +48,48 @@ GPU_HEADERS = (
     "memory.total [MiB]",
     "clocks_event_reasons.active",
 )
+# Amendment 5 (Linux): the recorded probe layout, VERIFIED in
+# docs/results/evidence/linux-probe-20261111/loaded-*/gpu.csv:1. It adds `enforced.power.limit`
+# (4.5 rule 3, a guard channel) after power.draw; utilization precedes the reason mask. The named
+# clocks_event_reasons.* fields (4.12) are not here: no recording shows their CSV headers
+# (UNVERIFIED, added with the Linux sampler in Run 9 5B and checked at gpu-smoke).
+ENFORCED_LIMIT_HEADER = "enforced.power.limit [W]"
+LINUX_GPU_FIELDS = (
+    *GPU_FIELDS[:5],
+    "enforced.power.limit",
+    *GPU_FIELDS[5:8],
+    "utilization.gpu",
+    GPU_FIELDS[8],
+)
+# Amendment 5 4.12 / section 9 item 14: the named reason fields, recorded beside the raw mask so the
+# driver's mapping can be checked at gpu-smoke. Query names from `nvidia-smi --help-query-gpu`
+# (A5:909-914); UNVERIFIED on 595.99.02 until gpu-smoke (a wrong name makes nvidia-smi refuse the
+# query, so the GPU channel fails loudly, never silently). Their CSV headers are unrecorded, so the
+# parser accepts any trailing header that starts with this prefix, as record-only columns.
+NAMED_REASON_PREFIX = "clocks_event_reasons."
+LINUX_REASON_FIELDS = tuple(
+    NAMED_REASON_PREFIX + name
+    for name in (
+        "gpu_idle",
+        "applications_clocks_setting",
+        "sw_power_cap",
+        "hw_slowdown",
+        "hw_thermal_slowdown",
+        "hw_power_brake_slowdown",
+        "sw_thermal_slowdown",
+        "sync_boost",
+    )
+)
 # Required by the approved idle-load guard; VERIFIED in query-with-util.csv.
 # Its header precedes throttle bits. The old nine-column capture lacks it.
 UTILIZATION_HEADER = "utilization.gpu [%]"
+LINUX_GPU_HEADERS = (
+    *GPU_HEADERS[:5],
+    ENFORCED_LIMIT_HEADER,
+    *GPU_HEADERS[5:8],
+    UTILIZATION_HEADER,
+    GPU_HEADERS[8],
+)
 
 
 def run_command(argv: tuple[str, ...], *, timeout: float) -> subprocess.CompletedProcess:
@@ -93,6 +133,16 @@ class GpuReading:
     utilization_pct: int | None
     raw: dict[str, str]
     issues: tuple[str, ...]
+    enforced_power_limit_w: float | None = None  # Linux layout only.
+
+
+def _linux_header_with_named_reasons(cells: tuple[str, ...]) -> bool:
+    extra = cells[len(LINUX_GPU_HEADERS) :]
+    return (
+        cells[: len(LINUX_GPU_HEADERS)] == LINUX_GPU_HEADERS
+        and 0 < len(extra) == len(set(extra))
+        and all(c.startswith(NAMED_REASON_PREFIX) and len(c) > len(NAMED_REASON_PREFIX) for c in extra)
+    )
 
 
 def parse_gpu_csv(text: str) -> tuple[GpuReading, ...]:
@@ -112,7 +162,8 @@ def parse_gpu_csv(text: str) -> tuple[GpuReading, ...]:
                 GPU_HEADERS,
                 (*GPU_HEADERS, UTILIZATION_HEADER),
                 (*GPU_HEADERS[:-1], UTILIZATION_HEADER, GPU_HEADERS[-1]),
-            }:
+                LINUX_GPU_HEADERS,
+            } or _linux_header_with_named_reasons(cells):
                 if header is not None and cells != header:
                     raise InvalidMeasurement("gpu_header_changed")
                 header = cells  # Repeated headers before EVERY captured sample are valid.
@@ -144,6 +195,11 @@ def parse_gpu_csv(text: str) -> tuple[GpuReading, ...]:
             ):
                 if value is None:
                     issues.append(name + "_unreadable")
+            limit = None
+            if ENFORCED_LIMIT_HEADER in raw:
+                limit = _number(raw[ENFORCED_LIMIT_HEADER], "W", integer=False)
+                if limit is None:
+                    issues.append("enforced_power_limit_unreadable")
             utilization = _number(raw[UTILIZATION_HEADER], "%") if UTILIZATION_HEADER in raw else None
             if UTILIZATION_HEADER in raw and (utilization is None or not 0 <= utilization <= 100):
                 utilization = None
@@ -162,6 +218,7 @@ def parse_gpu_csv(text: str) -> tuple[GpuReading, ...]:
                     utilization,
                     raw,
                     tuple(issues),
+                    limit,
                 )
             )
     except (csv.Error, TypeError, AttributeError) as exc:
@@ -333,6 +390,7 @@ class NvidiaSampler:
                 reading.utilization_pct,
                 reading.memory_used_mib,
                 reading.power_draw_w,
+                reading.enforced_power_limit_w,
             )
             if reading.issues or reading.utilization_pct is None:
                 error = error or "gpu_required_fields_unreadable"
@@ -363,3 +421,141 @@ class NvidiaSampler:
             remaining = self.rules.gpu_period_s - (self.clock() - start)
             if remaining > 0 and not stop():
                 sleep(remaining)
+
+
+# Amendment 5 4.9 and section 9 item 18: `nvidia-smi pmon -d 1 -s um -o DT` (one long-lived process,
+# the channel itself is Run 9 5B). Layout VERIFIED in
+# docs/results/evidence/linux-probe-20261111/loaded-*/pmon.txt:1-2.
+PMON_HEADER = (
+    "#Date",
+    "Time",
+    "gpu",
+    "pid",
+    "type",
+    "sm",
+    "mem",
+    "enc",
+    "dec",
+    "jpg",
+    "ofa",
+    "fb",
+    "ccpm",
+    "command",
+)
+PMON_UNITS = ("#YYYYMMDD", "HH:MM:SS", "Idx", "#", "C/G", "%", "%", "%", "%", "%", "%", "MB", "MB", "name")
+PMON_METRICS = ("sm", "mem", "enc", "dec", "jpg", "ofa", "fb", "ccpm")
+
+
+@dataclass(frozen=True, slots=True)
+class PmonRow:
+    """One pmon row. Metric values are None where pmon printed `-` ("no value reported").
+
+    `-` is not zero and not busy (Amendment 5 4.9). `stamp` is pmon's local `YYYYMMDD HH:MM:SS`
+    (1 s resolution); converting it to the run clock is the channel's job.
+    """
+
+    stamp: str
+    gpu: int
+    pid: int
+    type: str
+    metrics: dict[str, int | None]
+    command: str
+
+
+def _pmon_row(line: str) -> PmonRow:
+    cells = line.split(None, len(PMON_HEADER) - 1)
+    if len(cells) != len(PMON_HEADER):
+        raise InvalidMeasurement("pmon_unreadable")
+    date, time_, gpu, pid, kind, *values, command = cells
+    try:
+        datetime.strptime(f"{date} {time_}", "%Y%m%d %H:%M:%S")
+    except ValueError as exc:
+        raise InvalidMeasurement("pmon_unreadable") from exc
+    if not (gpu.isdigit() and pid.isdigit()) or kind not in {"C", "G", "C+G"}:
+        raise InvalidMeasurement("pmon_unreadable")
+    metrics = {}
+    for name, value in zip(PMON_METRICS, values, strict=True):
+        if value == "-":
+            metrics[name] = None
+        elif value.isdigit():
+            metrics[name] = int(value)
+        else:
+            raise InvalidMeasurement("pmon_unreadable")
+    return PmonRow(f"{date} {time_}", int(gpu), int(pid), kind, metrics, command.strip())
+
+
+def parse_pmon(text: str) -> tuple[PmonRow, ...]:
+    """Skip repeated `#` header pairs (pmon reprints them), read `-` as no value, refuse anything else.
+
+    A header that differs from the registered layout, a row before the first header, a wrong column
+    count, a non-numeric metric or an unknown process type is `pmon_unreadable`.
+    """
+    rows, seen_header = [], False
+    for line in text.lstrip("\ufeff").splitlines():
+        if not line.strip():
+            continue
+        if line.startswith("#"):
+            if tuple(line.split()) not in (PMON_HEADER, PMON_UNITS):
+                raise InvalidMeasurement("pmon_unreadable")
+            seen_header = True
+            continue
+        if not seen_header:
+            raise InvalidMeasurement("pmon_unreadable")
+        rows.append(_pmon_row(line))
+    return tuple(rows)
+
+
+PMON_ARGV = ("nvidia-smi", "pmon", "-d", "1", "-s", "um", "-o", "DT")  # Amendment 5 4.9, one process.
+OLLAMA_CGROUP = "ollama.service"
+
+
+def read_is_ollama(pid: int, root: Path = Path("/")) -> bool | None:
+    """Amendment 5 4.8: Ollama by control group. None when `/proc/<pid>/cgroup` is unreadable
+    (the process exited, or another user's entry is hidden); never inferred from the name."""
+    try:
+        text = (root / "proc" / str(pid) / "cgroup").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    return any(line.rstrip().endswith("/" + OLLAMA_CGROUP) for line in text.splitlines())
+
+
+class PmonLineParser:
+    """Streaming parse for the pmon LoopReader: header lines return None, rows become samples.
+
+    The control group is read when the row is received, while the process is most likely alive.
+    """
+
+    def __init__(self, is_ollama=read_is_ollama):
+        self.is_ollama, self.seen_header = is_ollama, False
+
+    def __call__(self, line: str, received_at: float):
+        text = line.strip("\r\n").lstrip("\ufeff")
+        if not text.strip():
+            return None
+        if text.startswith("#"):
+            if tuple(text.split()) not in (PMON_HEADER, PMON_UNITS):
+                raise InvalidMeasurement("pmon_unreadable")
+            self.seen_header = True
+            return None
+        if not self.seen_header:
+            raise InvalidMeasurement("pmon_row_before_header")
+        row = _pmon_row(text)
+        sample = ProcessSample(
+            received_at,
+            row.stamp,
+            row.pid,
+            row.type,
+            row.command,
+            row.metrics["sm"],
+            row.metrics["fb"],
+            self.is_ollama(row.pid),
+        )
+        return sample, {"raw": text}
+
+
+def pmon_by_pid(rows: tuple[PmonRow, ...]) -> dict[int, tuple[PmonRow, ...]]:
+    """Rows keyed by pid, in recorded order (two successive samples = two successive rows of a pid)."""
+    keyed: dict[int, list[PmonRow]] = {}
+    for row in rows:
+        keyed.setdefault(row.pid, []).append(row)
+    return {pid: tuple(found) for pid, found in keyed.items()}

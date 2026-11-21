@@ -9,7 +9,13 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 from ledger.perf_collector import parse_ollama_ps, strict_json
-from ledger.perf_contract import MemoryInterval, PerfContract, readable_text
+from ledger.perf_contract import (
+    PLATFORM_LINUX,
+    MemoryInterval,
+    PerfContract,
+    readable_text,
+    registered_platform,
+)
 from ledger.perf_evidence import document_sha256
 from ledger.perf_loop import (
     HOST_LOOP_SCRIPT,
@@ -58,7 +64,84 @@ try {
     return (*host_loop_argv("")[:4], base64.b64encode(script.encode("utf-16-le")).decode("ascii"))
 
 
-def capture_pins(args, *, runner=run_command):
+# Amendment 5 4.3: the four digests read from the Linux model store on 2026-11-11. Capture-pins
+# re-reads them from /api/tags and that reading is the pin; a mismatch with this table stops the port.
+AMENDMENT5_STORE = {
+    "nomic-embed-text:latest": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f",
+    "qwen3:4b-instruct-2507-q4_K_M": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+    "qwen3:8b": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "ledger-judge-qwen3-4b-8k:latest": "814d45e79cc776294ae4fafa9a7acd47cbe3e614d20b80ee83e4096fdf9e1782",
+}
+
+
+def capture_pins_linux(
+    args, show: dict, *, runner, root: Path = Path("/"), sampler=None, transport=None
+) -> dict:
+    """Amendment 5 capture-pins: power hash (4.5 rule 5), model store (4.3), server settings (4.2),
+    executables (item 19), performance mode = platform profile (4.5 rule 6), pmon allowlist (4.9)."""
+    from ledger.perf_collector import OllamaCollector  # noqa: PLC0415
+    from ledger.perf_host_linux import DBusConnection, LinuxHostSampler  # noqa: PLC0415
+    from ledger.perf_linux_setup import (  # noqa: PLC0415
+        JOURNAL_ARGV,
+        executable_pins_record,
+        executable_pins_sha256,
+        never_deniable,
+        server_settings_line,
+        server_settings_sha256,
+    )
+
+    processes = json.loads(args.process_allowlist.read_text(encoding="utf-8"))
+    if (
+        not isinstance(processes, list)
+        or not processes
+        or any(not readable_text(p) or "/" in p or never_deniable(p, set()) for p in processes)
+    ):
+        raise ValueError(
+            "ambiguous process allowlist: declare pmon command names (e.g. gnome-shell); "
+            "ollama* and llama-server are identified by control group and never allowlisted"
+        )
+    if sampler is None:
+        bus = DBusConnection("unix:path=/run/dbus/system_bus_socket").connect()
+        sampler = LinuxHostSampler(root, system_bus=bus)
+    sample = sampler.sample()
+    for key, expected in (
+        ("ac_online", True),
+        ("nvidia_powerd_state", "inactive"),
+        ("auto_power_profile_timer_state", "inactive"),
+    ):
+        if sample[key] != expected:
+            raise ValueError(f"capture-pins needs {key}={expected!r} (Amendment 5 4.5); read {sample[key]!r}")
+    if sample["power_settings_sha256"] is None:
+        raise ValueError(f"power settings hash unreadable: {sample['error']}")
+    if args.performance_mode != sample["platform_profile"]:
+        raise ValueError(
+            f"performance mode must be the platform profile (Amendment 5 4.5 rule 6): "
+            f"declared {args.performance_mode!r}, read {sample['platform_profile']!r}"
+        )
+    with OllamaCollector(PerfContract(), transport=transport) as collector:
+        tags = strict_json(collector.capture_json("/api/tags"))
+    store = {m["name"]: m["digest"] for m in tags.get("models", []) if isinstance(m, dict)}
+    if store != AMENDMENT5_STORE:
+        raise ValueError("model store differs from Amendment 5 4.3: the port stops here; report it")
+    journal = runner(JOURNAL_ARGV, timeout=30)
+    if journal.returncode:
+        raise ValueError("journalctl failed: is the owner in the adm or systemd-journal group?")
+    settings = server_settings_line(journal.stdout or "")
+    executables = executable_pins_record(root)
+    return {
+        "model_export_sha256": document_sha256(show),
+        "power_settings_sha256": sample["power_settings_sha256"],
+        "performance_mode": args.performance_mode,
+        "process_allowlist": processes,
+        "cuda_guard_reference": args.cuda_guard_reference,
+        "model_store_pins": sorted([name, digest] for name, digest in store.items()),
+        "server_settings_sha256": server_settings_sha256(settings),
+        "executable_pins_sha256": executable_pins_sha256(executables),
+        "_record": {"power": sample, "server_settings": settings, "executables": executables},
+    }
+
+
+def capture_pins(args, *, runner=run_command, linux_kw=None):
     if args.out.exists():
         raise ValueError("refuse to overwrite pins output")
     show = strict_json(args.model_export_json.read_bytes())
@@ -69,6 +152,18 @@ def capture_pins(args, *, runner=run_command):
         or any(not isinstance(show.get(key), str) for key in ("modelfile", "parameters", "template"))
     ):
         raise ValueError("ambiguous/incomplete model export: provide the complete /api/show JSON")
+    if not readable_text(args.performance_mode) or not readable_text(args.cuda_guard_reference):
+        raise ValueError(
+            "performance mode and CUDA qualification must be explicit, nonblank owner declarations"
+        )
+    if registered_platform() == PLATFORM_LINUX:
+        pins = capture_pins_linux(args, show, runner=runner, **(linux_kw or {}))
+        record = pins.pop("_record")
+        for key, value in pins.items():
+            print(f"{key}: {json.dumps(value)}", flush=True)
+        write_new(args.out, pins)
+        write_new(args.out.with_name(args.out.stem + ".record.json"), record)  # What was read, for review.
+        return 0
     processes = json.loads(args.process_allowlist.read_text(encoding="utf-8"))
     if not isinstance(processes, list) or any(
         not readable_text(p) or p != p.lower() or not re.match(r"^[a-z]:\\", p) for p in processes

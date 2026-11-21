@@ -12,10 +12,11 @@ from types import SimpleNamespace
 import httpx
 
 from ledger.perf_collector import JsonlJournal
-from ledger.perf_contract import PerfContract
+from ledger.perf_contract import PLATFORM_LINUX, PerfContract, registered_platform
 from ledger.perf_fake import Scenario, VirtualEnv, fake_contract
 from ledger.perf_gate import ATTEMPTS, REQUESTS_PER_ATTEMPT
 from ledger.perf_labels import REHEARSAL_LABEL, REHEARSAL_WORKLOAD
+from ledger.perf_linux_setup import closed_process_config_linux
 from ledger.perf_manifest import file_sha256, runner_hashes
 from ledger.perf_preflight import (
     client_config_sha256,
@@ -48,6 +49,39 @@ class RehearsalJournal(JsonlJournal):
         )
 
 
+O6_RULES = (
+    "unexpected_gpu_process",
+    "competing_gpu_load",
+    "gpu_process_identity_unreadable",
+    "compute_apps_unexpected",
+)
+
+
+def o6_outcome(capture, result, foreign_at: int) -> dict:
+    """Amendment 5 4.9 (O6): "shown" means the foreign process appears as a pmon row while a request
+    is in flight and the run ends exit 2 by the identity or utilisation rule. Report which rule fired
+    and whether pmon reported a numeric `sm` for it. Never evidence."""
+    reasons = list(result["decision"]["reasons"]) if result else []
+    processes = capture.evidence.processes if capture is not None and capture.evidence is not None else ()
+    allow = set(capture.contract_snapshot["contract"]["process_allowlist"]) if capture is not None else set()
+    foreign = [p for p in processes if p.is_ollama is not True and p.command not in allow]
+    steady = [r for r in (capture.requests if capture is not None else []) if r["phase"] == "steady"]
+    in_flight = [p for p in foreign if any(r["started_at"] <= p.timestamp <= r["ended_at"] for r in steady)]
+    exit_code = result["decision"]["exit_code"] if result else None
+    return {
+        "foreign_workload_before_scored_index": foreign_at,
+        "rules_fired": [r for r in O6_RULES if r in reasons],
+        "exit_code": exit_code,
+        "foreign_commands": sorted({p.command for p in foreign}),
+        "foreign_rows": len(foreign),
+        "foreign_rows_during_a_scored_request": len(in_flight),
+        "foreign_numeric_sm_rows": sum(type(p.sm_pct) is int for p in foreign),
+        "shown": bool(in_flight)
+        and exit_code == 2
+        and any(r in reasons for r in ("unexpected_gpu_process", "competing_gpu_load")),
+    }
+
+
 def rehearse(args, *, script, ask=None):
     from ledger.perf_runners import DRY_START, ROOT, Refuse, _out_dir, _say, _write, production_environment
 
@@ -57,16 +91,29 @@ def rehearse(args, *, script, ask=None):
     _say(REHEARSAL_LABEL + (" - SHORT" if args.short else " - FULL"))
     wall_start = time.perf_counter()
     count = SHORT_REQUESTS_PER_ATTEMPT if args.short else REQUESTS_PER_ATTEMPT
-    base = fake_contract() if args.dry_run else PerfContract()
+    linux = registered_platform() == PLATFORM_LINUX
+    base = fake_contract(linux=linux) if args.dry_run else PerfContract()
+    foreign_at = getattr(args, "foreign_workload", None)
+    if foreign_at is not None and (not linux or foreign_at < 0):
+        raise Refuse(
+            "--foreign-workload is the Linux O6 rehearsal (Amendment 5 4.9); give a scored index >= 0"
+        )
     contract = replace(base, workload_id=REHEARSAL_WORKLOAD)
     contract = replace(contract, client_config_sha256=client_config_sha256(contract))
     virtual = None
     try:
         if args.dry_run:
-            closed = closed_process_config()
+            closed = (  # Amendment 5 4.8: the platform's own deny list.
+                closed_process_config_linux()
+                if contract.platform == PLATFORM_LINUX
+                else closed_process_config()
+            )
             _say(f"deny-list status: {closed['status']}")
             virtual = VirtualEnv(
-                contract, Scenario(), utc_start=DRY_START, boot_time=DRY_START - timedelta(minutes=10)
+                contract,
+                Scenario(foreign_process_at=foreign_at),
+                utc_start=DRY_START,
+                boot_time=DRY_START - timedelta(minutes=10),
             )
             build_preflight = {
                 "label": "FAKE SESSION PREFLIGHT - CORRECTNESS ONLY",
@@ -130,6 +177,15 @@ def rehearse(args, *, script, ask=None):
                 utc=lambda: datetime.now(UTC).astimezone().isoformat(),
             )
         env.rehearsal = True
+        if foreign_at is not None and not args.dry_run:
+
+            def owner_starts_foreign_workload(index: int) -> None:
+                if index == foreign_at:
+                    _say("O6: START YOUR FOREIGN GPU WORKLOAD NOW, then press Enter. The next scored")
+                    _say("request runs with it; this rehearsal is expected to end exit 2 (Amendment 5 4.9).")
+                    (ask or input)("press Enter once the foreign workload is running: ")
+
+            env.before_scored = owner_starts_foreign_workload
         # Only this explicitly labelled mode permits an absent export pin and reduced scored count.
         capture = run_once(env, scored_requests_per_attempt=count)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -184,6 +240,8 @@ def rehearse(args, *, script, ask=None):
         "journal_sizes_bytes": {journal_path.name: journal_size},
         "journal_sha256": file_sha256(journal_path),
     }
+    if foreign_at is not None:
+        report["o6"] = o6_outcome(capture, result, foreign_at)
     _write(out / "rehearsal.json", report)
     _say(f"verdict: {verdict}; {'SHORT' if args.short else 'FULL'}; exit {report['exit_code']}")
     _say("Completion is not condition validity; inspect the unchanged core decision and all guard reasons.")
@@ -201,12 +259,14 @@ def rehearse(args, *, script, ask=None):
         "failure",
     )
     _say("channel | " + " | ".join(columns))
-    for channel in ("gpu", "host", "residency"):
+    for channel in ("gpu", "host", "residency", "processes"):
         row = report["telemetry"].get(channel, {})
         _say(channel + " | " + " | ".join(str(row.get(key)) for key in columns))
     _say("owner activity: " + json.dumps(report["meta"].get("owner_activity", {}), sort_keys=True))
     _say(f"total wall time: {wall_seconds:.3f} s")
     _say(f"journal sizes on disk: {journal_path.name} = {journal_size} bytes")
     _say(f"manifest sha256: {manifest_sha}; contract sha256: {contract.sha256}")
+    if "o6" in report:
+        _say("O6 foreign-workload outcome: " + json.dumps(report["o6"], sort_keys=True))
     _say(f"{REHEARSAL_LABEL}; written to {out}")
     return report["exit_code"]

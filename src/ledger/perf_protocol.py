@@ -16,13 +16,14 @@ import hashlib
 import json
 import re
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 import httpx
 
 from ledger.perf_collector import CollectedRequest, JsonlJournal, OllamaCollector, strict_json
-from ledger.perf_contract import PerfContract
+from ledger.perf_contract import PLATFORM_LINUX, GuardParameters, PerfContract
 from ledger.perf_evidence import analyze_document, document_sha256
 from ledger.perf_gate import (
     ATTEMPTS,
@@ -34,6 +35,7 @@ from ledger.perf_gate import (
     assess_warmup,
 )
 from ledger.perf_labels import REHEARSAL_WORKLOAD
+from ledger.perf_linux_setup import compute_apps_issue, preflight_linux_platform
 from ledger.perf_loop import Telemetry, activity_summary
 from ledger.perf_preflight import (
     HARDWARE_QUERY,
@@ -108,6 +110,12 @@ class RunEnvironment:
     fake: bool = False
     spawn: bool = True
     rehearsal: bool = False
+    # Linux (Amendment 5): where /proc, /sys and /usr/local are read. The dry run points it at a
+    # fake tree; real runs read the machine.
+    linux_root: Path = Path("/")
+    # Amendment 5 4.9 / O6, rehearsal only: called with the scored-request index before each scored
+    # request, so the owner can start a foreign GPU workload while a measured request is in flight.
+    before_scored: Callable[[int], None] | None = None
 
 
 @dataclass
@@ -126,6 +134,35 @@ class RunCapture:
     @property
     def evidence_document(self) -> dict | None:
         return None if self.evidence is None else asdict(self.evidence)
+
+
+def preload_settled(samples: Sequence, absent_at: float, rules: GuardParameters) -> bool:
+    """Whether the pre-load window may start (Amendment 5 4.10 settle rule, O2).
+
+    Every GPU sample in a continuous span of `rules.preload_settle_s` after verified absence must
+    be at or under the pre-load bound (and at or over its minimum). The span is the trailing run of
+    in-bound samples taken after `absent_at`; an out-of-bound or unreadable sample, or a gap longer
+    than `max_gpu_gap_s` between two samples, restarts it. With `preload_settle_s` 0 (the Windows
+    registration) this is the old rule: the latest fresh sample is inside the envelope.
+    """
+    span_start = None
+    previous = None
+    for sample in samples:
+        if sample.timestamp <= absent_at:
+            continue
+        memory = sample.memory_used_mib
+        inside = (
+            type(memory) is int and rules.preload_memory_min_mib <= memory <= rules.preload_memory_max_mib
+        )
+        gap = previous is not None and sample.timestamp - previous > rules.max_gpu_gap_s
+        if not inside:
+            span_start = None
+        elif span_start is None or gap:
+            span_start = sample.timestamp
+        previous = sample.timestamp
+    if span_start is None or previous is None:
+        return False
+    return previous - span_start >= rules.preload_settle_s
 
 
 def _latest(samples: list):
@@ -243,18 +280,12 @@ def _unload_and_verify(env: RunEnvironment, waits: dict) -> bool:
     waits["unload_absence"] = _wait_record(began, env.clock(), UNLOAD_WAIT_S, not absent)
     if not absent:
         return False
-    # VRAM release can lag the API: wait for a GPU sample taken after absence was verified that is
-    # inside the pre-load envelope. Preflight judges it; the 10 s idle check covers all later samples.
+    # VRAM release can lag the API: wait until the GPU samples taken after absence was verified
+    # settle inside the pre-load envelope (preload_settled). Preflight judges the latest one; the 10 s
+    # idle check covers all later samples. Samples before that point are recorded, not judged.
     absent_at, settled = env.clock(), False
     while env.clock() - began <= UNLOAD_WAIT_S:
-        sample = _latest(env.telemetry.gpu.snapshot())
-        memory = None if sample is None else sample.memory_used_mib
-        fresh = sample is not None and sample.timestamp > absent_at
-        if (
-            fresh
-            and type(memory) is int
-            and rules.preload_memory_min_mib <= memory <= rules.preload_memory_max_mib
-        ):
+        if preload_settled(env.telemetry.gpu.snapshot(), absent_at, rules):
             settled = True
             break
         _check(env)
@@ -345,12 +376,22 @@ def run_once(
         query = env.runner(HARDWARE_QUERY, timeout=rules.max_host_gap_s)
         capture.meta["hardware_raw"] = query.stdout
         hardware = parse_hardware(query.stdout or "", env.checklist.performance_mode)
-        conditions = capture_conditions(runner=env.runner, clock=env.clock, journal=env.journal)
-        capture.meta["conditions"] = {
-            "raw": conditions.raw,
-            "parsed": conditions.conditions,
-            "error": conditions.error,
-        }
+        linux = contract.platform == PLATFORM_LINUX
+        if linux:
+            # Amendment 5 4.1, 4.2, 4.4, 4.5 rule 3, items 16 and 19; the record replaces the
+            # PowerShell conditions capture (record-only extras live in the host channel).
+            linux_failures, linux_record = preflight_linux_platform(
+                contract, runner=env.runner, root=env.linux_root, rehearsal=env.rehearsal
+            )
+            capture.meta["conditions"] = {"raw": None, "parsed": linux_record, "error": None}
+        else:
+            linux_failures = []
+            conditions = capture_conditions(runner=env.runner, clock=env.clock, journal=env.journal)
+            capture.meta["conditions"] = {
+                "raw": conditions.raw,
+                "parsed": conditions.conditions,
+                "error": conditions.error,
+            }
         capture.meta["checklist"] = asdict(env.checklist)
         waits = capture.meta["waits"] = {"cooldown": _cool(env)}
         failures = preflight_conditions(
@@ -358,7 +399,7 @@ def run_once(
             _latest(env.telemetry.host.snapshot()),
             _latest(env.telemetry.gpu.snapshot()),
             env.checklist,
-        )
+        ) + [PreflightFailure(f.code, f.message) for f in linux_failures]
         timeouts = ["cooldown_timeout"] if waits["cooldown"]["timed_out"] else []
         if failures or timeouts:
             raise Abort("preflight_failed", *timeouts, preflight=failures)
@@ -371,6 +412,11 @@ def run_once(
         ]
         if failures or timeouts:
             raise Abort("preflight_failed", *timeouts, preflight=failures)
+        if linux and (issue := compute_apps_issue(env.runner, loaded=False)):
+            # 4.9: with the model absent, --query-compute-apps must list nothing.
+            raise Abort(
+                "preflight_failed", preflight=[PreflightFailure(issue, "a compute process holds the GPU")]
+            )
         _check(env)
         marks["monitor_start"] = env.clock()
         env.sleep(rules.idle_check_s)
@@ -380,6 +426,8 @@ def run_once(
         if cold.error:
             raise Abort(f"cold_request_failed:{cold.error}")
         marks["cold_completed_at"] = cold.ended_at
+        if linux and (issue := compute_apps_issue(env.runner, loaded=True)):
+            raise Abort(issue)  # 4.9: after load, only Ollama's llama-server.
         stable = False
         while len(warmup) < rules.warmup_max_requests:
             result = _request(env, capture, f"warmup-{len(warmup) + 1:02d}", WARMUP_PROMPT, "warmup")
@@ -403,6 +451,10 @@ def run_once(
                 records = []
                 start = (a - 1) * REQUESTS_PER_ATTEMPT
                 for item in manifest[start : start + scored_requests_per_attempt]:
+                    if env.before_scored is not None:
+                        if not env.rehearsal:
+                            raise Abort("before_scored_outside_rehearsal")
+                        env.before_scored(sum(map(len, scored)) + len(records))
                     result = _request(env, capture, item["id"], item["prompt"], "steady")
                     if result.error:
                         raise Abort(f"scored_request_failed:{item['id']}:{result.error}")
@@ -411,6 +463,8 @@ def run_once(
                 _check(env)
         marks["monitor_end"] = env.clock()
         _check(env)
+        if linux and (issue := compute_apps_issue(env.runner, loaded=True)):
+            capture.infra.append(issue)  # 4.9: at the end, only llama-server; diagnostics still run.
         if diagnostic is None:
             env.sleep(POST_IDLE_S)
             for phase in ("first_after_idle_60s", "wake", "after_wake"):  # Record-only, never gated.
@@ -458,6 +512,7 @@ def run_once(
             gpu,
             window(env.telemetry.host.snapshot()),
             window(env.telemetry.residency.snapshot()),
+            window(env.telemetry.processes.snapshot()) if env.telemetry.processes is not None else (),
         )
         capture.meta["marks"] = marks
     return capture

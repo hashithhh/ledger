@@ -129,7 +129,7 @@ def test_l8_dry_run_binds_b_only_from_the_l8_run_files(dry):
         ("low_ram", "[ram_below_floor]"),
         ("hot_start", "[gpu_start_temperature_high]"),
         ("preload_vram", "[preload_vram_invalid]"),
-        ("wrong_scheme", "[power_scheme_changed]"),
+        ("wrong_scheme", "[power_settings_changed]"),  # Linux dry run: the 4.5 rule 5 hash, not a GUID.
         ("no_unload", "[model_not_unloaded]"),
         ("gpu_stall", "gpu_stalled"),
         ("timeout", "request_timeout"),

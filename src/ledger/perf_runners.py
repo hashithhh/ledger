@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import subprocess
 import sys
 import time
@@ -28,8 +29,8 @@ from pathlib import Path
 
 import httpx
 
-from ledger.perf_collector import JsonlJournal, OllamaCollector
-from ledger.perf_contract import MemoryInterval, PerfContract, Residency
+from ledger.perf_collector import JsonlJournal, OllamaCollector, residency_source
+from ledger.perf_contract import PLATFORM_LINUX, MemoryInterval, PerfContract, Residency, registered_platform
 from ledger.perf_evidence import document_sha256
 from ledger.perf_experiments import (
     L9_PAIR_ORDER,
@@ -45,7 +46,9 @@ from ledger.perf_experiments import (
     sensitivity_verdict,
 )
 from ledger.perf_fake import FAKE_ARTIFACT_URI, FAKE_LABEL, ZONE, Scenario, VirtualEnv, fake_contract, is_fake
+from ledger.perf_host_linux import linux_host_argv, parse_linux_host_line
 from ledger.perf_labels import RehearsalNotEvidence
+from ledger.perf_linux_setup import linux_host_smoke_summary
 from ledger.perf_loop import (
     HOST_SMOKE_LABEL,
     SMOKE_LABEL,
@@ -81,7 +84,7 @@ from ledger.perf_preflight import (
     session_preflight,
 )
 from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once
-from ledger.perf_telemetry import run_command
+from ledger.perf_telemetry import PMON_ARGV, PmonLineParser, run_command
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRATCH = ROOT / "scratchpad"
@@ -100,7 +103,7 @@ SCENARIOS = {
     "timeout": Scenario(timeout_at=5),
     "low_ram": Scenario(free_ram_gib=2.5),
     "hot_start": Scenario(idle_temperature_c=45),
-    "preload_vram": Scenario(idle_memory_mib=1000),
+    "preload_vram": Scenario(idle_memory_mib=1000, linux_idle_memory_mib=1000),
     "wrong_scheme": Scenario(power_scheme_guid="00000000-0000-0000-0000-000000000000"),
     "no_unload": Scenario(keep_loaded=True),
     "dose_no_effect": Scenario(injected_factor=1.0),
@@ -210,21 +213,36 @@ def production_environment(contract, checklist, journal, *, ollama_exe, utc):
     rules = contract.guards
     collector = OllamaCollector(contract, journal=journal)
     residency = OllamaCollector(contract, journal=journal)
+    linux = contract.platform == PLATFORM_LINUX
     gpu = LoopReader(
         "gpu",
-        nvidia_loop_argv(rules),
+        nvidia_loop_argv(rules, linux=linux),
         GpuLineParser(),
         max_gap_s=rules.max_gpu_gap_s,
         startup_s=STARTUP_S,
         journal=journal,
     )
+    # Linux (Amendment 5 section 9 items 1, 5, 18): the Python host sampler and the pmon channel;
+    # Ollama is identified by control group, so `ollama_exe` is unused there.
     host = LoopReader(
         "host",
-        host_loop_argv(ollama_exe),
-        parse_host_line,
+        linux_host_argv() if linux else host_loop_argv(ollama_exe),
+        parse_linux_host_line if linux else parse_host_line,
         max_gap_s=rules.max_host_gap_s,
         startup_s=STARTUP_S,
         journal=journal,
+    )
+    processes = (
+        LoopReader(
+            "processes",
+            PMON_ARGV,
+            PmonLineParser(),
+            max_gap_s=rules.max_host_gap_s,
+            startup_s=STARTUP_S,
+            journal=journal,
+        )
+        if linux
+        else None
     )
     sampler = PeriodicSampler(
         "residency",
@@ -237,7 +255,7 @@ def production_environment(contract, checklist, journal, *, ollama_exe, utc):
     return RunEnvironment(
         contract,
         collector,
-        Telemetry(gpu, host, sampler),
+        Telemetry(gpu, host, sampler, processes),
         checklist,
         run_command,
         time.perf_counter,
@@ -711,13 +729,18 @@ PIN_FIELDS = (
     "process_allowlist",
     "cuda_guard_reference",
 )
+# Amendment 5 (Linux): capture-pins also binds the model store, server settings and executables.
+LINUX_PIN_FIELDS = (*PIN_FIELDS, "model_store_pins", "server_settings_sha256", "executable_pins_sha256")
 
 
 def l8_contract(pins: dict) -> PerfContract:
     """Registered defaults plus owner pins only; B, residency, interval and binding stay unbound."""
-    if not isinstance(pins, dict) or set(pins) != set(PIN_FIELDS):
-        raise Refuse(f"pins file needs exactly {list(PIN_FIELDS)}")
+    fields = LINUX_PIN_FIELDS if registered_platform() == PLATFORM_LINUX else PIN_FIELDS
+    if not isinstance(pins, dict) or set(pins) != set(fields):
+        raise Refuse(f"pins file needs exactly {list(fields)}")
     changes = {k: tuple(v) if k == "process_allowlist" else v for k, v in pins.items()}
+    if "model_store_pins" in changes and isinstance(changes["model_store_pins"], list):
+        changes["model_store_pins"] = tuple(tuple(pair) for pair in changes["model_store_pins"])
     try:
         base = replace(PerfContract(), **changes)
     except (TypeError, ValueError) as exc:
@@ -732,7 +755,11 @@ def fake_candidates(bound: PerfContract, *, kind: str = "gross", doses=((24, 1),
         dose = replace(
             bound,
             num_gpu=num_gpu,
-            expected_residency=Residency("ollama-ps-text/v1:37%/63% CPU/GPU", "ollama-ps-text/v1:3.9 GB"),
+            expected_residency=Residency(  # The platform's own `ollama ps` representation (A5 section 6).
+                f"{residency_source(bound)}:37%/63% CPU/GPU"
+                + (";runner=llamacpp" if bound.platform == PLATFORM_LINUX else ""),
+                f"{residency_source(bound)}:3.9 GB",
+            ),
             loaded_memory_interval=MemoryInterval(3250, 3250),
         )
         dose = replace(dose, client_config_sha256=client_config_sha256(dose))
@@ -760,18 +787,19 @@ def gpu_smoke(seconds: float, out_root: Path, *, popen: Callable | None = None, 
     out = root / f"gpu-smoke-{datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')}"
     out.mkdir(parents=True, exist_ok=False)
     rules = PerfContract().guards  # Registered 250 ms period and 2 s maximum GPU gap.
+    linux = registered_platform() == PLATFORM_LINUX  # Amendment 5: 11 fields + named reasons.
     journal = JsonlJournal(out / "gpu-smoke.journal.jsonl")
     _say(SMOKE_LABEL)
-    _say("command: " + " ".join(nvidia_loop_argv(rules)))
+    _say("command: " + " ".join(nvidia_loop_argv(rules, linux=linux)))
     kw = {"popen": popen} if popen is not None else {}
-    report = run_gpu_smoke(seconds, rules, journal=journal, **kw)
+    report = run_gpu_smoke(seconds, rules, journal=journal, linux=linux, **kw)
     _write(
         out / "gpu-smoke.json",
         {
             "label": SMOKE_LABEL,
             "fake": True,
             "smoke": True,
-            "argv": list(nvidia_loop_argv(rules)),
+            "argv": list(nvidia_loop_argv(rules, linux=linux)),
             "seconds": seconds,
             "report": report,
         },
@@ -781,6 +809,10 @@ def gpu_smoke(seconds: float, out_root: Path, *, popen: Callable | None = None, 
         f"(registered maximum {report['registered_max_gap_s']} s); tail gap: {report['tail_gap_s']:.3f} s"
     )
     _say(f"stall/failure: {report['failure']}; verdict: {report['verdict']} (exit {report['exit_code']})")
+    if linux:
+        _say(f"enforced power limit seen: {report.get('enforced_power_limit_w')} (registered 60.00 W)")
+        for name, counts in report.get("named_reason_agreement", {}).items():
+            _say(f"named reason {name}: {counts}")
     if report["verdict"] == "BUFFERED_DELIVERY":
         _say(
             "nvidia-smi produced rows on schedule (its own timestamps) but the pipe delivered them in bursts:"
@@ -801,6 +833,9 @@ def host_smoke(seconds: float, out_root: Path, *, ollama_exe: str, popen: Callab
     out.mkdir(parents=True, exist_ok=False)
     rules = PerfContract().guards
     journal = JsonlJournal(out / "host-smoke.journal.jsonl")
+    if registered_platform() == PLATFORM_LINUX:
+        _say(LINUX_HOST_SMOKE_LABEL)
+        return _linux_host_smoke(seconds, out, rules, journal, popen=popen)
     _say(HOST_SMOKE_LABEL)
     _say("command: powershell.exe -NoProfile -NonInteractive -EncodedCommand <host sampler>")
     kw = {"popen": popen} if popen is not None else {}
@@ -825,6 +860,160 @@ def host_smoke(seconds: float, out_root: Path, *, ollama_exe: str, popen: Callab
     return report["exit_code"]
 
 
+LINUX_HOST_SMOKE_LABEL = (
+    "FAKE-LABELLED SMOKE TEST - real Linux host sampler and pmon, NO inference, NOT scored - NOT EVIDENCE"
+)
+
+
+def _channel_report(reader: LoopReader, started: float, ended: float, max_gap_s: float) -> dict:
+    times = [s.timestamp for s in reader.samples if started <= s.timestamp <= ended]
+    gaps = [b - a for a, b in zip(times, times[1:], strict=False)]
+    tail = ended - times[-1] if times else ended - started
+    failure = reader.failure[0] if reader.failure else None
+    if failure is None and (len(times) < 2 or tail > max_gap_s or any(g > max_gap_s for g in gaps)):
+        failure = f"{reader.name}_silent" if not times else f"{reader.name}_stalled"
+    return {
+        "samples": len(times),
+        "max_receipt_gap_s": max(gaps, default=None),
+        "tail_gap_s": tail,
+        "registered_max_gap_s": max_gap_s,
+        "failure": failure,
+    }
+
+
+def _linux_host_smoke(seconds, out: Path, rules, journal, *, popen=None, clock=time.perf_counter) -> int:
+    """Amendment 5: the Linux host sampler and the pmon channel together; report only, NOT EVIDENCE.
+
+    Reports what the amendment left TO BE MEASURED here: the powerd source (4.5 rule 2), profile
+    persistence (4.5), idle-input availability (4.7) and GPU process identity by control group (4.8).
+    Run it with the model loaded too, so llama-server's control group is read (runbook step 4).
+    """
+    kw = {"popen": popen} if popen is not None else {}
+    host = LoopReader(
+        "host",
+        linux_host_argv(),
+        parse_linux_host_line,
+        max_gap_s=rules.max_host_gap_s,
+        startup_s=STARTUP_S,
+        journal=journal,
+        clock=clock,
+        **kw,
+    )
+    processes = LoopReader(
+        "processes",
+        PMON_ARGV,
+        PmonLineParser(),
+        max_gap_s=rules.max_host_gap_s,
+        startup_s=STARTUP_S,
+        journal=journal,
+        clock=clock,
+        **kw,
+    )
+    _say("command: " + " ".join(linux_host_argv()) + "  +  " + " ".join(PMON_ARGV))
+    host.start()
+    processes.start()
+    started = min(host.started_at, processes.started_at)
+    try:
+        while clock() - started < seconds:
+            if any(
+                (r := reader.check()) is not None and r.endswith(("_exited", "_start_failed"))
+                for reader in (host, processes)
+            ):
+                break
+            time.sleep(min(rules.host_period_s / 4, max(0.0, seconds - (clock() - started))))
+        host.check()
+        processes.check()
+        ended = clock()
+    finally:
+        host.stop()
+        processes.stop()
+    channels = {
+        reader.name: _channel_report(reader, started, ended, rules.max_host_gap_s)
+        for reader in (host, processes)
+    }
+    unreadable = sum(
+        not (
+            type(s.ac_online) is bool
+            and isinstance(s.power_settings_sha256, str)
+            and type(s.free_ram_gib) in (int, float)
+            and isinstance(s.nvidia_powerd_state, str)
+        )
+        for s in host.samples
+    )
+    failure = next((c["failure"] for c in channels.values() if c["failure"]), None)
+    if failure is None and unreadable:
+        failure = "host_channels_unreadable"
+    report = {
+        "channels": channels,
+        "unreadable_host_samples": unreadable,
+        "summary": linux_host_smoke_summary(host.details, processes.samples),
+        "failure": failure,
+        "verdict": "OK" if failure is None else "FAILED",
+        "exit_code": 0 if failure is None else 2,
+    }
+    _write(
+        out / "host-smoke.json",
+        {
+            "label": LINUX_HOST_SMOKE_LABEL,
+            "fake": True,
+            "smoke": True,
+            "argv": [list(linux_host_argv()), list(PMON_ARGV)],
+            "seconds": seconds,
+            "report": report,
+        },
+    )
+    for name, channel in channels.items():
+        _say(
+            f"{name}: samples {channel['samples']}; max gap {channel['max_receipt_gap_s']} s; "
+            f"tail {channel['tail_gap_s']:.3f} s; failure {channel['failure']}"
+        )
+    summary = report["summary"]
+    for key in (
+        "ac_online",
+        "power_profile",
+        "platform_profile",
+        "auto_power_profile_timer_state",
+        "nvidia_powerd_state_vs_cgroup",
+        "idle_input_readable",
+        "errors",
+        "gpu_processes",
+    ):
+        _say(f"{key}: {summary[key]}")
+    _say(f"verdict: {report['verdict']} (exit {report['exit_code']}); written to {out}")
+    return report["exit_code"]
+
+
+def linux_processes(out: Path, *, snapshot=None) -> int:
+    """Amendment 5 4.8 closed-app check: what is running now, as exe basename and comm, so the owner
+    can build `perf_closed_processes_linux.json` (run once with apps open and once closed; the deny
+    list is the difference the owner chooses). Never-deniable names and kernel threads are left out."""
+    from ledger.perf_linux_setup import ancestor_names, never_deniable, process_snapshot
+
+    listed = (snapshot or process_snapshot)()
+    protected = ancestor_names(listed, os.getpid())
+    rows = sorted(
+        {
+            (p.exe, p.comm)
+            for p in listed
+            if p.exe is not None
+            and not never_deniable(p.exe, protected)
+            and not never_deniable(p.comm or "", protected)
+        }
+    )
+    document = {
+        "format": "ledger-perf-linux-processes/v1",
+        "label": "OWNER CLOSED-APP CHECK - NOT A DENY LIST UNTIL THE OWNER WRITES ONE",
+        "captured_utc": datetime.now(UTC).isoformat(),
+        "processes": [{"exe_basename": exe, "comm": comm} for exe, comm in rows],
+        "excluded": (
+            "ollama*, llama-server, this runner and its ancestors, and processes whose exe is unreadable"
+        ),
+    }
+    _write(out, document)
+    _say(f"{len(rows)} running processes written to {out}")
+    return 0
+
+
 def main_setup(
     argv: list[str] | None = None,
     *,
@@ -837,6 +1026,11 @@ def main_setup(
     contract = sub.add_parser("l8-contract", help="registered defaults + owner pins (no B)")
     contract.add_argument("--pins", type=Path)
     contract.add_argument("--dry-run", action="store_true", help="write the FAKE contract instead")
+    contract.add_argument(
+        "--windows",
+        action="store_true",
+        help="dry run only: the pre-Amendment-5 Windows shape (history/tests)",
+    )
     contract.add_argument("--out", required=True, type=Path)
     manifest = sub.add_parser("manifest", help="hash every runner file and pin the contract")
     manifest.add_argument("--experiment", required=True, choices=EXPERIMENTS)
@@ -852,7 +1046,9 @@ def main_setup(
     smoke = sub.add_parser("gpu-smoke", help="hardware check: nvidia-smi loop reader alone, no inference")
     smoke.add_argument("--seconds", type=float, default=60.0)
     smoke.add_argument("--out-root", type=Path, default=SCRATCH / "perf-runs")
-    host = sub.add_parser("host-smoke", help="hardware check: Windows host loop alone, no inference")
+    host = sub.add_parser(
+        "host-smoke", help="hardware check: host sampler (Linux: with the pmon channel) alone, no inference"
+    )
     host.add_argument("--seconds", type=float, default=60.0)
     host.add_argument("--out-root", type=Path, default=SCRATCH / "perf-runs")
     host.add_argument("--ollama-exe", default=r"C:\Users\hashi\AppData\Local\Programs\Ollama\ollama.exe")
@@ -861,6 +1057,18 @@ def main_setup(
     rehearsal.add_argument("--ollama-exe", default=r"C:\Users\hashi\AppData\Local\Programs\Ollama\ollama.exe")
     rehearsal.add_argument("--short", action="store_true", help="four scored requests per attempt only")
     rehearsal.add_argument("--dry-run", action="store_true", help="synthetic transport and virtual time")
+    rehearsal.add_argument(
+        "--foreign-workload",
+        type=int,
+        metavar="N",
+        help="Linux O6 (Amendment 5 4.9): pause before scored request N for the owner to start a foreign GPU "
+        "workload; expected to end exit 2; never evidence",
+    )
+    processes = sub.add_parser(
+        "linux-processes",
+        help="Linux closed-app check (Amendment 5 4.8): list running exe/comm names to build the deny list",
+    )
+    processes.add_argument("--out", required=True, type=Path)
     from ledger.perf_owner_setup import add_setup_commands, build_candidates, capture_pins, observe_dose
 
     add_setup_commands(sub)
@@ -887,6 +1095,8 @@ def main_setup(
                 return build_candidates(args)
             except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
                 raise Refuse(str(exc)) from exc
+        if args.cmd == "linux-processes":
+            return linux_processes(args.out)
         if args.cmd == "host-smoke":
             return host_smoke(args.seconds, args.out_root, ollama_exe=args.ollama_exe, popen=popen)
         if args.cmd == "gpu-smoke":
@@ -894,7 +1104,10 @@ def main_setup(
         if args.cmd == "l8-contract":
             if args.dry_run == (args.pins is not None):
                 raise Refuse("give exactly one of --pins or --dry-run")
-            built = fake_contract() if args.dry_run else l8_contract(load_json(args.pins))
+            if args.windows and not args.dry_run:
+                raise Refuse("--windows applies to --dry-run only; real contracts follow the registration")
+            linux = registered_platform() == PLATFORM_LINUX and not args.windows
+            built = fake_contract(linux=linux) if args.dry_run else l8_contract(load_json(args.pins))
             _write(args.out, built.to_snapshot())
             _say(f"contract sha256: {built.sha256}")
             return 0

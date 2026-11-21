@@ -29,7 +29,7 @@ from ledger.perf_gate import (
 @pytest.fixture
 def synthetic_run():
     """Fake expected values deliberately differ from exploratory machine observations."""
-    contract = PerfContract(
+    contract = PerfContract.windows(
         expected_residency=Residency("SYNTHETIC-GPU", "SYNTHETIC-SIZE"),
         loaded_memory_interval=MemoryInterval(900, 1100),
         baseline_decode_tps=100,

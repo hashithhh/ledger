@@ -65,7 +65,9 @@ def test_rehearsal_exact_protocol_counts_and_all_artifacts_labelled(rehearsals, 
             assert document["rehearsal"] is True and document["fake"] is True
             assert (
                 document["closed_file_status"]
-                == load_json(ROOT / "src/ledger/perf_closed_processes.json")["status"]
+                == load_json(ROOT / "src/ledger/perf_closed_processes_linux.json")[
+                    "status"
+                ]  # Amendment 5 4.8.
             )
 
 
@@ -109,7 +111,7 @@ def test_rehearsal_hashes_liveness_activity_and_journal_sizes(rehearsals):
         "rehearsal.journal.jsonl": (directory / "rehearsal.journal.jsonl").stat().st_size
     }
     assert report["journal_sha256"] == file_sha256(directory / "rehearsal.journal.jsonl")
-    assert set(report["telemetry"]) == {"gpu", "host", "residency"}
+    assert set(report["telemetry"]) == {"gpu", "host", "residency", "processes"}  # + pmon (A5 4.9).
     for channel in report["telemetry"].values():
         assert channel["samples"] > 0
         assert set(channel) >= {
