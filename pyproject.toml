@@ -28,6 +28,7 @@ ledger-entrypoint = "ledger.entrypoint:main"
 dev = [
     "actionlint-py>=1.7.12.25",
     "check-jsonschema>=0.38.2",
+    "pre-commit==4.7.0",
     "pytest>=8",
     "ruff>=0.6",
 ]
