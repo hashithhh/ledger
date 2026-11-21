@@ -9,9 +9,9 @@ service that aims to make that loop **auditable and measured**: every score carr
 confidence flag, low scores become candidate regression cases that a **human must approve with a written
 expected behaviour** (audited), and a CI gate re-runs promoted cases and exits non-zero on regressions
 so a required check can block a merge.
-The gate is shown only locally on synthetic data: 5 of 5 injected regression kinds caught with content storage
-on (L5), **1 of 5 with the default metadata-only storage (L5c)**. A synthetic three-case Action test
-also passes on GitHub; real-agent CI quality remains unmeasured. Ledger
+The gate is shown only on synthetic data. Locally: 5 of 5 injected regression kinds caught with content storage
+on (L5), **1 of 5 with the default metadata-only storage (L5c)**. On GitHub: a synthetic three-case Action test
+passes. Real-agent CI quality remains unmeasured. Ledger
 **publishes measurements of its own pipeline**, including the ones that fail. It is an engineering and
 measurement project, not a new product category.
 
@@ -137,7 +137,7 @@ design before any number existed and are never edited. Current status:
 | L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
 | L5c | Gate on a metadata-only project (content off, the default) | **measured: 1/5 caught (path_loop only) — kill threshold fired**, as predicted before the run; 0/20 false blocks (certain by construction). Deterministic agent, programmatic scorers, simulated reviewer supplying the replay input |
 | L6 | CI wall-clock of the gate in an agent repository | not measured: the synthetic Action exercise in this repo is separate evidence; the Nexus gate has not run |
-| Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s** on the compose defaults, hardware in the ledger |
+| Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s with the two programmatic scorers only** (no judge: throughput with an LLM judge is unmeasured and bounded by the judge) on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
 
 L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
