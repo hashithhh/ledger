@@ -1,0 +1,24 @@
+{
+  "instruction": "Read the following text, then reply with exactly one short sentence summarizing it.",
+  "paragraph_with_space": "The scheduler assigns runnable tasks to processors while the memory manager tracks pages, caches and permissions across address spaces. ",
+  "repeat": 90,
+  "measured_ids": [
+    "L1",
+    "L2",
+    "L3",
+    "L4",
+    "L5"
+  ],
+  "warmup_ids": [
+    "W01",
+    "W02",
+    "W03",
+    "W04",
+    "W05",
+    "W06",
+    "W07",
+    "W08",
+    "W09",
+    "W10"
+  ]
+}

@@ -1,0 +1,72 @@
+## 0-preload 1794412692.024271 2026-11-11 21:28:12 +0530
+ac_online=1
+battery=Not charging 80
+ppd=balanced
+platform_profile=balanced-performance
+timer=inactive
+nvidia_powerd=inactive
+MemTotal:       15126632 kB
+MemFree:         4533596 kB
+MemAvailable:   11621200 kB
+SwapTotal:       4194300 kB
+SwapFree:        4194300 kB
+## 1-loaded 1794412760.161986 2026-11-11 21:29:20 +0530
+ac_online=1
+battery=Not charging 80
+ppd=balanced
+platform_profile=balanced-performance
+timer=inactive
+nvidia_powerd=inactive
+MemTotal:       15126632 kB
+MemFree:         4158480 kB
+MemAvailable:   11175680 kB
+SwapTotal:       4194300 kB
+SwapFree:        4194300 kB
+## 2-after-load 1794413263.618427 2026-11-11 21:37:43 +0530
+ac_online=1
+battery=Not charging 80
+ppd=balanced
+platform_profile=balanced-performance
+timer=inactive
+nvidia_powerd=inactive
+MemTotal:       15126632 kB
+MemFree:         4041692 kB
+MemAvailable:   11066216 kB
+SwapTotal:       4194300 kB
+SwapFree:        4194300 kB
+## 3-after-idle 1794413329.397454 2026-11-11 21:38:49 +0530
+ac_online=1
+battery=Not charging 80
+ppd=balanced
+platform_profile=balanced-performance
+timer=inactive
+nvidia_powerd=inactive
+MemTotal:       15126632 kB
+MemFree:         4073960 kB
+MemAvailable:   11098748 kB
+SwapTotal:       4194300 kB
+SwapFree:        4194300 kB
+## 4-unloaded 1794413329.568340 2026-11-11 21:38:49 +0530
+ac_online=1
+battery=Not charging 80
+ppd=balanced
+platform_profile=balanced-performance
+timer=inactive
+nvidia_powerd=inactive
+MemTotal:       15126632 kB
+MemFree:         4444052 kB
+MemAvailable:   11477084 kB
+SwapTotal:       4194300 kB
+SwapFree:        4194300 kB
+## 5-end 1794413629.784218 2026-11-11 21:43:49 +0530
+ac_online=1
+battery=Not charging 80
+ppd=balanced
+platform_profile=balanced-performance
+timer=inactive
+nvidia_powerd=inactive
+MemTotal:       15126632 kB
+MemFree:         5182380 kB
+MemAvailable:   12278332 kB
+SwapTotal:       4194300 kB
+SwapFree:        4194300 kB

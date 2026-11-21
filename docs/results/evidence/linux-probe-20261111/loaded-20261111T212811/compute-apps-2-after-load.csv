@@ -1,0 +1,2 @@
+timestamp, pid, process_name, used_gpu_memory [MiB]
+2026/11/11 21:37:43.768, 34324, /usr/local/lib/ollama/llama-server, 3800 MiB

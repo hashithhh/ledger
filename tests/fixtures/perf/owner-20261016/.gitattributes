@@ -1,0 +1,7 @@
+# Preserve owner-captured bytes, including CRLF, for SHA-256 fixture checks.
+* -text !eol whitespace=cr-at-eol
+.gitattributes text eol=lf
+README.md text eol=lf
+sha256.json text eol=lf
+# Column padding is part of the captured CLI output.
+ollama-ps.txt whitespace=cr-at-eol,-blank-at-eol
