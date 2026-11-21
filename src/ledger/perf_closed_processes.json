@@ -1,0 +1,18 @@
+{
+  "format": "ledger-perf-closed-processes/v1",
+  "status": "OWNER_REVIEWED",
+  "source": "Owner host-smoke-20261019T120739811413Z first host row; observed executable basenames, not inferred friendly names. Owner must review before rebuilding manifests. Owner added Radeon helpers, NVIDIA Web Helper, Codex daemon and browsers on 2026-10-19 from Get-Process. 2026-10-20: NVIDIA Share, NVIDIA Web Helper, RadeonSoftware removed: respawned by driver services within 30 s of being killed; left running in every session, still watched by the GPU-engine guard.",
+  "processes": [
+    {"application": "Rainmeter", "executable": "Rainmeter.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "NitroSense", "executable": "NitroSense.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "QuickPanel", "executable": "QuickPanel.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "Claude", "executable": "Claude.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "ChatGPT", "executable": "ChatGPT Classic.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "WhatsApp", "executable": "WhatsApp.Root.exe", "verification": "OBSERVED in owner journal; future versions UNVERIFIED"},
+    {"application": "Radeon software (source extension)", "executable": "AMDRSSrcExt.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
+    {"application": "Radeon software (overlay)", "executable": "amdow.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
+    {"application": "Codex app-server daemon", "executable": "codex.exe", "verification": "OBSERVED via owner Get-Process 2026-10-19; future versions UNVERIFIED"},
+    {"application": "Google Chrome", "executable": "chrome.exe", "verification": "Owner decision; not running when checked; name UNVERIFIED"},
+    {"application": "Microsoft Edge", "executable": "msedge.exe", "verification": "Owner decision; not running when checked; name UNVERIFIED"}
+  ]
+}
