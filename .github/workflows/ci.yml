@@ -105,3 +105,41 @@ jobs:
           test "$REGRESSION_OUTCOME" = failure
       - if: always()
         run: docker compose down -v
+
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - run: pip install uv==0.13.7   # the uv that wrote uv.lock revision 5
+      - run: uv sync --frozen --group dev
+      # gitleaks-staged scans staged changes only and CI stages nothing; gitleaks-history covers history.
+      - run: SKIP=gitleaks-staged uv run pre-commit run --all-files --show-diff-on-failure
+
+  gitleaks-history:
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: "8.30.1"
+      # SHA-256 of gitleaks_8.30.1_linux_x64.tar.gz. Sources, checked 2026-11-12: line 7 of the
+      # release file gitleaks_8.30.1_checksums.txt, and the asset digest from the GitHub releases API.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0}   # all history for all branches and tags
+      - name: Install gitleaks from the release tarball (SHA-256 verified)
+        working-directory: ${{ runner.temp }}
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          checksums="gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          curl -fsSL -O "${base}/${tarball}" -O "${base}/${checksums}"
+          # The tarball must match the pinned digest, and the release checksums file must list the same digest.
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          grep -Fx "${GITLEAKS_SHA256}  ${tarball}" "${checksums}"
+          tar -xzf "${tarball}" gitleaks
+          ./gitleaks version
+      - name: Scan the full history of every fetched ref
+        # No --log-opts: gitleaks then runs `git log -p -U0 --full-history --all`.
+        run: |
+          "${RUNNER_TEMP}/gitleaks" git --config .gitleaks.toml --redact .

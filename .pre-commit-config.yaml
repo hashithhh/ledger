@@ -1,0 +1,63 @@
+# pre-commit configuration (issue #1). Run with: uv run pre-commit run --all-files
+#
+# The protected paths are excluded only from the hooks that can modify files
+# (trailing-whitespace, end-of-file-fixer, ruff-format). Hooks that only read run on every file.
+# Sources for the protected list: scripts/owner_check.py MODULES (owner modules, frozen and
+# review tests) and RUNNER_FILES in src/ledger/perf_manifest.py (perf-manifest hashed files).
+# Every recorded perf fixture directory and all of scripts/perf/ are excluded (owner ruling,
+# 2026-11-21): recorded fixtures must never be rewritten by the whitespace and EOF hooks.
+# Patch and diff files are excluded too: trailing whitespace is part of the unified-diff format.
+# That entry matters for trailing-whitespace and end-of-file-fixer; ruff-format only sees Python.
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks-staged
+        name: gitleaks (staged changes, pinned 8.30.1)
+        # Fails unless `gitleaks version` prints exactly 8.30.1, then scans the staged changes.
+        # It scans staged changes only, so CI skips it (SKIP=gitleaks-staged) and the
+        # gitleaks-history CI job scans the full history.
+        entry: >-
+          bash -c 'v="$(gitleaks version 2>/dev/null)";
+          if [ "$v" != "8.30.1" ]; then
+          echo "gitleaks-staged: gitleaks 8.30.1 is required on PATH, found: ${v:-none}" >&2; exit 1; fi;
+          exec gitleaks git --pre-commit --redact --staged --verbose --config .gitleaks.toml'
+        language: system
+        pass_filenames: false
+        always_run: true
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: &protected |
+          (?x)^(
+            probe/.*
+            | tests/fixtures/perf/.*
+            | docs/results/evidence/.*
+            | docs/results/perf-gate-preregistration\.md
+            | docs/results/perf-gate-amendment-[^/]*\.md
+            | src/ledger/(identity|schema|queue)\.py
+            | src/ledger/api/ingest\.py
+            | src/ledger/scorers/base\.py
+            | tests/test_(identity|trace_schema|ingest|queue|queue_hardening|scorer_interface)\.py
+            | tests/test_review_(identity|schema|schema_fixes|ingest|queue)\.py
+            | tests/test_review_scorer_base(_fixes|_hardening)?\.py
+            | tests/test_judge_retry_semantics\.py
+            | scripts/perf/.*
+            | src/ledger/perf_(runners|protocol|experiments|loop|preflight|manifest|fake|gate)\.py
+            | src/ledger/perf_(contract|collector|telemetry|evidence|prefill|owner_setup|labels|rehearsal)\.py
+            | src/ledger/perf_(prefill_prompts|closed_processes)\.json
+            | .*\.(patch|diff)
+          )$
+      - id: end-of-file-fixer
+        exclude: *protected
+      - id: check-added-large-files
+        args: [--maxkb=200]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9  # same ruff version as uv.lock
+    hooks:
+      - id: ruff-check
+        args: []  # no --fix: report only
+      - id: ruff-format
+        types: [python]  # upstream also formats code blocks in Markdown
+        exclude: *protected
