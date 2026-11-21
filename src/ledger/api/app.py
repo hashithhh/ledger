@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from psycopg_pool import PoolTimeout
 
-from ledger.api import audit, eval_runs, ingest, regressions, stats, turns
+from ledger.api import audit, eval_runs, ingest, performance, regressions, stats, turns
 from ledger.config import Settings
 from ledger.db import make_pool
 
@@ -100,6 +100,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(regressions.router)
     app.include_router(audit.router)
     app.include_router(eval_runs.router)
+    performance.install(app)
     ui = Path(settings.ui_dir)
     if (ui / "index.html").is_file():  # the review queue (vault 3.5); absent in API-only builds
         app.mount("/ui", StaticFiles(directory=ui, html=True), name="ui")

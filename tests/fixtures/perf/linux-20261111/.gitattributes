@@ -1,0 +1,5 @@
+# Preserve owner-recorded bytes for SHA-256 fixture checks; column padding is part of the CLI output.
+* -text -whitespace
+.gitattributes text eol=lf whitespace
+README.md text eol=lf whitespace
+sha256.json text eol=lf whitespace

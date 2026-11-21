@@ -1,0 +1,1 @@
+{"model":"ledger-judge-qwen3-4b-8k","prompt":"Wake calibration: Explain how a computer executes a program, in about 300 words. Use concrete examples and complete sentences. Continue until the explanation is complete.","stream":true,"raw":false,"keep_alive":"10m","options":{"num_ctx":8192,"seed":1,"temperature":0,"num_predict":400,"num_gpu":-1}}

@@ -1,0 +1,2 @@
+name, driver_version, memory.total [MiB], power.default_limit [W], power.max_limit [W], enforced.power.limit [W], clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA GeForce RTX 4050 Laptop GPU, 595.99.02, 6141 MiB, 60.00 W, 75.00 W, 60.00 W, 3105 MHz, 8001 MHz

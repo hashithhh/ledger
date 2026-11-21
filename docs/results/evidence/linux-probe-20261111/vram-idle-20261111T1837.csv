@@ -1,0 +1,2 @@
+timestamp, memory.used [MiB], memory.total [MiB], pstate, temperature.gpu, power.draw [W], clocks.current.graphics [MHz], clocks.current.memory [MHz]
+2026/11/11 18:37:46.976, 12 MiB, 6141 MiB, P8, 37, 1.51 W, 210 MHz, 405 MHz
