@@ -1,6 +1,25 @@
 {
   "format": "ledger-perf-closed-processes-linux/v1",
-  "status": "PROPOSED",
+  "status": "OWNER_REVIEWED",
   "source": "Amendment 5 4.8: the list is not written by the agent. The owner builds it from a closed-app check on this machine (docs/runbooks/run9-linux-owner.md, step 2) and sets status OWNER_REVIEWED. Each entry records the exe basename and comm as observed. PROPOSED is accepted only for dry runs and rehearsals.",
-  "processes": []
+  "processes": [
+    {
+      "application": "Claude desktop",
+      "exe_basename": "claude-desktop",
+      "comm": "claude-desktop",
+      "verification": "OBSERVED 2026-11-21 linux-processes"
+    },
+    {
+      "application": "Claude desktop helper",
+      "exe_basename": "cowork-linux-helper",
+      "comm": "cowork-linux-he",
+      "verification": "OBSERVED 2026-11-21 linux-processes"
+    },
+    {
+      "application": "Electron/Chrome crash handler",
+      "exe_basename": "chrome_crashpad_handler",
+      "comm": "chrome_crashpad",
+      "verification": "OBSERVED 2026-11-21 linux-processes"
+    }
+  ]
 }
