@@ -24,7 +24,7 @@ import httpx
 
 from ledger.perf_collector import CollectedRequest, JsonlJournal, OllamaCollector, strict_json
 from ledger.perf_contract import PLATFORM_LINUX, GuardParameters, PerfContract
-from ledger.perf_evidence import analyze_document, document_sha256
+from ledger.perf_evidence import analyze_document, document_sha256, model_export_sha256_of
 from ledger.perf_gate import (
     ATTEMPTS,
     REQUESTS_PER_ATTEMPT,
@@ -244,7 +244,7 @@ def _post(env: RunEnvironment, kind: str, path: str, body: dict, timeout: float)
 def model_export_sha256(env: RunEnvironment) -> str:
     """sha256 of the canonical /api/show JSON for the pinned model (no inference)."""
     show = _post(env, "show", "/api/show", {"model": env.contract.model}, env.contract.guards.max_host_gap_s)
-    return document_sha256(show)
+    return model_export_sha256_of(show)
 
 
 def client_version(text: str) -> str | None:
