@@ -1058,6 +1058,12 @@ def main_setup(
     rehearsal.add_argument("--short", action="store_true", help="four scored requests per attempt only")
     rehearsal.add_argument("--dry-run", action="store_true", help="synthetic transport and virtual time")
     rehearsal.add_argument(
+        "--contract",
+        type=Path,
+        help="real Linux rehearsals: the l8-contract.json built from capture-pins (Amendment 5 10.5: pins "
+        "before rehearsals); not used with --dry-run",
+    )
+    rehearsal.add_argument(
         "--foreign-workload",
         type=int,
         metavar="N",
