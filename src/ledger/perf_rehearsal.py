@@ -13,11 +13,11 @@ import httpx
 
 from ledger.perf_collector import JsonlJournal
 from ledger.perf_contract import PLATFORM_LINUX, PerfContract, registered_platform
-from ledger.perf_fake import Scenario, VirtualEnv, fake_contract
+from ledger.perf_fake import Scenario, VirtualEnv, fake_contract, is_fake
 from ledger.perf_gate import ATTEMPTS, REQUESTS_PER_ATTEMPT
 from ledger.perf_labels import REHEARSAL_LABEL, REHEARSAL_WORKLOAD
 from ledger.perf_linux_setup import closed_process_config_linux
-from ledger.perf_manifest import file_sha256, runner_hashes
+from ledger.perf_manifest import file_sha256, load_contract, runner_hashes
 from ledger.perf_preflight import (
     client_config_sha256,
     closed_process_config,
@@ -92,7 +92,31 @@ def rehearse(args, *, script, ask=None):
     wall_start = time.perf_counter()
     count = SHORT_REQUESTS_PER_ATTEMPT if args.short else REQUESTS_PER_ATTEMPT
     linux = registered_platform() == PLATFORM_LINUX
-    base = fake_contract(linux=linux) if args.dry_run else PerfContract()
+    contract_path = getattr(args, "contract", None)
+    if args.dry_run:
+        if contract_path is not None:
+            raise Refuse("--contract applies to real rehearsals only; --dry-run uses the FAKE contract")
+        base = fake_contract(linux=linux)
+    elif linux:
+        # Amendment 5 10.5: capture-pins, contract and manifest come before the rehearsals. The Linux
+        # power-settings hash (4.5 rule 5) and the process allowlist (4.8) exist only as owner pins, so a
+        # real Linux rehearsal runs on the owner's pinned contract; the registered defaults alone would
+        # fail preflight with power_settings_changed on every machine.
+        if contract_path is None:
+            raise Refuse(
+                "a real Linux rehearsal needs --contract (the l8-contract.json built from capture-pins; "
+                "Amendment 5 10.5: pins before rehearsals)"
+            )
+        try:
+            base = load_contract(contract_path)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise Refuse(f"rehearsal contract refused: {exc}") from exc
+        if is_fake(base) or base.platform != PLATFORM_LINUX:
+            raise Refuse("a real Linux rehearsal needs a real Linux contract, not a FAKE or Windows one")
+    else:
+        if contract_path is not None:
+            raise Refuse("--contract is for real Linux rehearsals (Amendment 5 10.5)")
+        base = PerfContract()
     foreign_at = getattr(args, "foreign_workload", None)
     if foreign_at is not None and (not linux or foreign_at < 0):
         raise Refuse(
