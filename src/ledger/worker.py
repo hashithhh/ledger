@@ -17,6 +17,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from ledger.config import Settings
 from ledger.db import make_pool
+from ledger.observability import WorkerMetrics, job_span, serve_worker_metrics, setup_tracing
 from ledger.queue import Job, LeaseLost, claim, complete, dead, fail, reap
 from ledger.scorers.base import NotScorable
 
@@ -26,6 +27,11 @@ log = logging.getLogger("ledger.worker")
 # callable persist(conn) that is run inside the completing transaction.
 Handler = Callable[[Any, Job], Callable[[Any], None] | None]
 
+# Operational metrics (vault 4.17), served by main() on LEDGER_WORKER_METRICS_PORT. The tracer stays
+# None (no spans, nothing imported) unless main() finds OTEL_EXPORTER_OTLP_ENDPOINT set (vault 4.16).
+METRICS = WorkerMetrics()
+_tracer = None
+
 
 def run_once(pool: ConnectionPool, handler: Handler, worker_id: str, settings: Settings) -> bool:
     """Process at most one job. Returns False when there was nothing to claim."""
@@ -34,15 +40,20 @@ def run_once(pool: ConnectionPool, handler: Handler, worker_id: str, settings: S
         job = claim(conn, worker_id, settings.visibility_timeout_s)
         if job is None:
             return False
+        started, outcome = time.perf_counter(), "error"
         try:
-            persist = handler(conn, job)
-            with conn.transaction():
-                if persist is not None:
-                    persist(conn)
-                complete(conn, job)
+            with job_span(_tracer, job):
+                persist = handler(conn, job)
+                with conn.transaction():
+                    if persist is not None:
+                        persist(conn)
+                    complete(conn, job)
+            outcome = "done"
         except LeaseLost:
+            outcome = "lease_lost"
             log.warning("lease lost on job %s; result discarded", job.id)
         except NotScorable as exc:
+            outcome = "not_scorable"
             # Retrying cannot help (e.g. content not stored): dead-letter now, reason kept.
             try:
                 with conn.transaction():
@@ -56,6 +67,8 @@ def run_once(pool: ConnectionPool, handler: Handler, worker_id: str, settings: S
                 log.warning("job %s failed (%s): %s", job.id, state, exc)
             except LeaseLost:
                 log.warning("lease lost on job %s while recording failure", job.id)
+        finally:
+            METRICS.job(outcome, time.perf_counter() - started)
         return True
 
 
@@ -73,6 +86,7 @@ def serve(
     re-claimed after its lease expires (ADR-011). Any other exception is a bug and propagates."""
     outage = 0
     while not should_stop():
+        METRICS.beat()
         try:
             worked = step(pool, handler, worker_id, settings)
         except (psycopg.OperationalError, PoolTimeout) as exc:
@@ -107,6 +121,12 @@ def main(argv: list[str] | None = None) -> int:
 
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
+    global _tracer
+    _tracer = setup_tracing("ledger-worker")
+    try:
+        serve_worker_metrics(METRICS, settings.worker_metrics_port)
+    except OSError as exc:  # metrics must never stop scoring
+        log.warning("worker metrics port %s unavailable: %s", settings.worker_metrics_port, exc)
     pool = make_pool(settings)
     pool.open(wait=True, timeout=60)
     log.info("worker %s started; scorers=%s", worker_id, ",".join(settings.scorers))
