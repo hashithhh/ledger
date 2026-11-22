@@ -23,6 +23,8 @@ class Settings:
     retry_backoff_s: float = 5.0
     poll_interval_s: float = 1.0
     db_retry_max_s: float = 30.0  # worker backoff cap while the database is unreachable (ADR-011)
+    # Worker Prometheus port (vault 4.17); 0 disables it. The API serves /metrics on its own port.
+    worker_metrics_port: int = 9091
     # Scores written before this many per (project, scorer) are low_confidence (ADR-015).
     cold_start_min_samples: int = 30
     # A score strictly below the case threshold proposes a candidate case (ADR-016);
