@@ -54,10 +54,14 @@ Still pinned:
 Not sorted: a line that begins `PARAMETER ` inside a `"""` block (TEMPLATE,
 SYSTEM, LICENSE), and a PARAMETER line that itself holds `"""`. Block state
 toggles on each line with an odd number of `"""`. If Ollama ever printed an
-unbalanced `"""` inside a block, the fault is fail-closed for top-level lines
-(they would stop being sorted and a reorder would refuse again), not a silent
-pass. UNVERIFIED: whether Ollama 0.40.16 can also reorder lines outside the
-PARAMETER run; the two recorded exports show no such change.
+unbalanced `"""`, the block state would invert after it: top-level PARAMETER
+lines would stop being sorted (a reorder refuses again, fail-closed), and
+adjacent lines beginning `PARAMETER ` inside a later block could be sorted (a
+weaker pin for that block's line order only). Both recorded exports are
+balanced: TEMPLATE opens at line 6 and closes at 53, LICENSE opens at 61 and
+closes at 257, and no other line holds `"""`. UNVERIFIED: whether Ollama
+0.40.16 can also reorder lines outside the PARAMETER run; the two recorded
+exports show no such change.
 
 ## 4. Status of the attempt
 
