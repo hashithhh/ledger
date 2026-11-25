@@ -1,0 +1,7 @@
+# D1 checks, 2026-11-22, branch deploy/observability, worktree ~/projects/Ledger-deploy
+$ uv run ruff check .
+All checks passed!
+$ uv run ruff format --check src tests migrations
+179 files already formatted
+$ uv run pytest -q -m 'not slow'   (LEDGER_TEST_DATABASE_URL set: throwaway PostgreSQL 16.2 on 127.0.0.1)
+1613 passed, 7 deselected, 1 warning in 181.92s (0:03:01)
