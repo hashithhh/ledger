@@ -51,3 +51,31 @@ their migrate init containers) get `LEDGER_SCORERS=tool_call_correctness,path_ef
 Deployment has `replicas: 3`.
 
 Run 2: the same criteria. One run; its file is the verdict for O4.
+
+## Run 2 result (reported unchanged) and run 3 (pre-registered here, before it runs)
+
+Run 2, `docs/results/deploy/k8s-chaos-20261125T212917Z.txt` (+ `.json`): INCOMPLETE. Precondition
+"at least 40 kills during a non-empty backlog" not met: 39 of 40. Kill 1 came at backlog 0, before
+the first ingest wave had created any job (harness race). The checks themselves: lost 0,
+double-scored 0, done_unscored 0; 14,800 turns, 29,600/29,600 jobs `done`, 0 dead; kill phase 523.6 s,
+drained 135.2 s after the last kill.
+
+Observed, and important for reading any result of this design: every job has `attempts = 1`. No job
+was ever re-claimed, so no kill interrupted a job holding a lease, and the lease-expiry path was not
+exercised. Likely reasons (UNVERIFIED): the programmatic scorers take milliseconds, so a job is
+`running` for a tiny fraction of the time; and the worker traps SIGTERM (`src/ledger/worker.py`,
+`signal.signal(signal.SIGTERM, _stop)`) and stops after its current job, while `kubectl delete pod
+--grace-period=0 --force` removes the Pod object at once but leaves the container to the kubelet's
+own stop, which may still deliver SIGTERM first. Run 2 shows "no loss and no double scoring under
+repeated forced pod deletion", not "no loss when a worker dies mid-job" (that is what L7 measured,
+with a fake judge and SIGKILL).
+
+Fix in this commit (harness only, criteria unchanged; the kill method stays the one the owner
+prescribed): the first kill waits until the backlog is > 0 (at most 120 s). Added, reported without
+a target: for each kill, the number of `running` jobs leased by the victim pod just before the kill
+(`locked_by` = `<pod hostname>:<pid>`, `src/ledger/worker.py`), read in the same read-only
+transaction as the backlog; and the count of kills whose victim held a lease.
+
+Run 3: the same criteria and preconditions. One run, the last for O4 (second fix of at most three);
+its file is the verdict. If it passes with 0 kills holding a lease, the report says the lease path was
+not exercised.
