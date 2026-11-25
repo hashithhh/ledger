@@ -8,3 +8,5 @@ Ledger {{ include "ledger.image" . }} is deployed as release {{ .Release.Name }}
 
 The bundled Postgres keeps its data in a PersistentVolumeClaim that `helm uninstall` does not delete.
 {{- end }}
+
+{{- /* GitOps evidence marker (vault 4.14): merging this line proves a merged PR deploys through Argo CD. */}}
