@@ -79,3 +79,25 @@ transaction as the backlog; and the count of kills whose victim held a lease.
 Run 3: the same criteria and preconditions. One run, the last for O4 (second fix of at most three);
 its file is the verdict. If it passes with 0 kills holding a lease, the report says the lease path was
 not exercised.
+
+## Run 3 result (reported unchanged): O4 ends without a valid verdict
+
+Run 3, `docs/results/deploy/k8s-chaos-20261125T214210Z.txt` (+ `.json`): INCOMPLETE. Precondition
+not met again, 39 of 40 kills during a non-empty backlog: kill 1 was at backlog 0. The new gate did
+see jobs (it waits for backlog > 0), but the first kill comes 5-15 s later, and in that time the
+3 workers had drained the first wave's 400 jobs. The checks: lost 0, double-scored 0, done_unscored 0;
+15,000 turns, 30,000/30,000 jobs `done`, 0 dead; kill phase 506.3 s, drained 144.5 s after the last kill.
+
+Victim leases (reported without a target): 15 of 40 victims held a lease (one `running` job) when
+read just before their deletion. Still every job has `attempts = 1`: none of those 15 jobs was ever
+re-claimed. Two readings fit, and this data cannot tell them apart (UNVERIFIED): the worker finished
+the job after SIGTERM before it exited (graceful stop, `src/ledger/worker.py`), or the
+millisecond-long job finished in the gap between the read and the delete. Either way the lease-expiry
+path (a job re-claimed after its holder died) was not exercised on Kubernetes.
+
+This was the last pre-registered run (two fixes used, run 3 named as the last), so O4 stops here
+with no valid verdict. What would make a valid run (not done): start the kill clock only when the
+backlog is large (for example after the first few waves), or check the backlog-precondition per kill
+against a floor rather than > 0; and to exercise the lease path, slow jobs (a fake judge, as L7 does)
+or an abrupt container kill (SIGKILL) instead of a pod deletion. Both change the owner's design and
+are the owner's call.
