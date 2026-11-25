@@ -48,3 +48,21 @@ Gaps and notes:
 - `/metrics` is unauthenticated, like `/healthz`; it carries route templates and counts only.
 
 Hardware: not relevant to D1 (no cluster). RAM gate: NOT RUN (phase D3).
+
+## Run 2, 2026-11-25: D1 gaps closed (cloud session; owner's laptop not reachable)
+
+Work done in a cloud dev container from a fresh clone, not in `~/projects/Ledger-deploy`; the L8
+checkout on the laptop was not touched. Hardware for the numbers below: Intel Xeon @ 2.10GHz,
+2 vCPU, 8 GiB RAM, PostgreSQL 16.15 (named in each evidence file).
+
+| Gap from run 1 | Verdict | Evidence |
+|---|---|---|
+| Queue gauge scanned the whole `jobs` table | FIXED | Migration `0012_jobs_dead_index.py` adds `jobs_dead` (partial, `state = 'dead'`); `QUEUE_SQL` now counts `queued`, `running`, `dead` only, each an index-only scan. 2,000,000 jobs: old `GROUP BY` 144 ms, new query 0.8 ms (`docs/results/deploy/d1-queue-gauge-bench-2026-11-25.txt`). `done` is no longer exported; the dashboard never used it. Test: `tests/test_observability.py::test_queue_depth_counts_are_index_only_and_skip_done` |
+| "FastAPI imports the OpenTelemetry API" was unverified | VERIFIED | `fastapi.telemetry` in FastAPI 0.142.0 imports `opentelemetry` (API 1.45.2); with the endpoint unset, `create_app()` loads no SDK, exporter or instrumentation module (`docs/results/deploy/d1-fastapi-otel-import-2026-11-25.txt`) |
+| `/metrics` unauthenticated | FIXED (opt-in) | `LEDGER_METRICS_TOKEN` set -> `/metrics` needs `Authorization: Bearer <token>` (constant-time compare), else 401; unset = open for in-cluster scraping. The token is kept out of `Settings` repr. Tests: `test_metrics_token_when_set_is_required`, `test_metrics_token_is_not_in_settings_repr` |
+
+Checks (this container): `ruff check .` and `ruff format --check src tests migrations` pass.
+`pytest -q -m "not slow"` on PostgreSQL 16.15: 1615 passed, 1 failed, 7 deselected (290 s). The one
+failure is `tests/test_perf_loop.py::test_real_block_buffered_child_is_diagnosed_not_scored`; it
+fails 3/3 on the unchanged `deploy/layer` base in the same container and passes in CI, so it is this
+container's pipe timing, not this change. `perf_loop.py` is an L8 runner file and was not edited.

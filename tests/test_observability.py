@@ -151,7 +151,7 @@ class _Recorder:
 def test_queue_query_is_one_read_only_select_with_a_timeout():
     pool = _Recorder()
     counts = QueueDepthCollector(lambda: pool, 1.0).read()
-    assert counts == {"queued": 3, "running": 0, "done": 0, "dead": 1}
+    assert counts == {"queued": 3, "running": 0, "dead": 1}
     assert pool.sql[0] == "BEGIN" and pool.sql[1] == "SET TRANSACTION READ ONLY"
     assert pool.sql[2].startswith("SET LOCAL statement_timeout")
     assert pool.sql[3] == QUEUE_SQL and QUEUE_SQL.lstrip().upper().startswith("SELECT")
@@ -162,13 +162,42 @@ def test_queue_depth_against_postgres_is_read_only(db_url, monkeypatch):
     with client(db_url) as c:
         text = c.get("/metrics").text
         collector = QueueDepthCollector(lambda: c.app.state.pool, 1.0)
-        assert collector.read() == {"queued": 0, "running": 0, "done": 0, "dead": 0}
+        assert collector.read() == {"queued": 0, "running": 0, "dead": 0}
         # The collector's transaction is read-only: the same path with a write is refused, not run.
         monkeypatch.setattr("ledger.observability.QUEUE_SQL", "DELETE FROM jobs RETURNING state, 1")
         assert collector.read() is None
     assert samples(text, "ledger_queue_scrape_success")[0].value == 1.0
     by_state = {s.labels["state"]: s.value for s in samples(text, "ledger_queue_jobs")}
-    assert by_state == {"queued": 0.0, "running": 0.0, "done": 0.0, "dead": 0.0}
+    assert by_state == {"queued": 0.0, "running": 0.0, "dead": 0.0}
+
+
+def test_queue_depth_counts_are_index_only_and_skip_done(db_url):
+    """Each exported state is counted through a partial index (0003, 0012), so the scrape cost
+    does not grow with the unbounded `done` history; `done` itself is never exported."""
+    assert "done" not in QUEUE_SQL
+    with client(db_url) as c, c.app.state.pool.connection() as conn:
+        conn.execute("SET enable_seqscan = off")  # make the planner reveal a missing index
+        plan = "\n".join(r[0] for r in conn.execute(f"EXPLAIN {QUEUE_SQL}").fetchall())
+    assert "Seq Scan" not in plan, plan
+    for index in ("jobs_claimable", "jobs_leased", "jobs_dead"):
+        assert index in plan, plan
+
+
+def test_metrics_token_when_set_is_required():
+    token = "t0ken-" + uuid.uuid4().hex
+    with client(metrics_token=token) as c:
+        assert c.get("/metrics").status_code == 401
+        assert c.get("/metrics", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        assert c.get("/metrics", headers={"Authorization": token}).status_code == 401
+        ok = c.get("/metrics", headers={"Authorization": f"Bearer {token}"})
+        assert c.get("/healthz").status_code in (200, 503)  # other routes are unaffected
+    assert ok.status_code == 200 and "ledger_http_request_duration_seconds" in ok.text
+
+
+def test_metrics_token_is_not_in_settings_repr():
+    token = "secret-" + uuid.uuid4().hex
+    settings = Settings.from_env({"LEDGER_DATABASE_URL": DOWN, "LEDGER_METRICS_TOKEN": token})
+    assert settings.metrics_token == token and token not in repr(settings)
 
 
 # --- worker --------------------------------------------------------------------------------------
