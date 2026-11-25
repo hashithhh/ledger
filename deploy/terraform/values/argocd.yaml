@@ -1,0 +1,16 @@
+# Small Argo CD for one local cluster (argo/argo-cd 10.20.0 values keys).
+dex: {enabled: false}
+notifications: {enabled: false}
+configs:
+  params:
+    server.insecure: true   # reached only through kubectl port-forward
+controller:
+  resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 768Mi}}
+repoServer:
+  resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+server:
+  resources: {requests: {cpu: 50m, memory: 96Mi}, limits: {memory: 256Mi}}
+applicationSet:
+  resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 192Mi}}
+redis:
+  resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {memory: 128Mi}}
