@@ -285,10 +285,17 @@ jobs:
           kubectl --context "$CTX" -n ledger-gitops-ci create secret generic ledger-secrets \
             --from-literal=postgres-password="$password"
           python3 deploy/argocd/ci_application.py "$GITHUB_SHA" | kubectl --context "$CTX" apply -f -
-          kubectl --context "$CTX" -n argocd wait application/ledger-ci --timeout=8m \
-            --for=jsonpath='{.status.health.status}'=Healthy
+          # Health reads Healthy for an instant before any resource exists, so wait in order:
+          # the revision, Synced, the Deployments Available, then Healthy.
+          app() { kubectl --context "$CTX" -n argocd wait application/ledger-ci --timeout=8m "$@"; }
+          app --for=jsonpath='{.status.sync.revision}'="$GITHUB_SHA"
+          app --for=jsonpath='{.status.sync.status}'=Synced
+          kubectl --context "$CTX" -n ledger-gitops-ci wait deploy --all --for=condition=Available --timeout=8m
+          app --for=jsonpath='{.status.health.status}'=Healthy
           rev=$(kubectl --context "$CTX" -n argocd get application ledger-ci -o jsonpath='{.status.sync.revision}')
-          img=$(kubectl --context "$CTX" -n ledger-gitops-ci get deploy ledger-api -o jsonpath='{.spec.template.spec.containers[0].image}')
+          # Argo CD uses the Application name as the Helm release name, so select by label.
+          img=$(kubectl --context "$CTX" -n ledger-gitops-ci get deploy -l app.kubernetes.io/component=api \
+            -o jsonpath='{.items[0].spec.template.spec.containers[0].image}')
           kubectl --context "$CTX" -n argocd get application ledger-ci -o jsonpath='{.status.sync.status} {.status.health.status}{"\n"}'
           kubectl --context "$CTX" -n ledger-gitops-ci get pods -o wide
           echo "sync revision: $rev"; echo "api image:     $img"
