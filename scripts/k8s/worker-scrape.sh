@@ -45,13 +45,13 @@ query() { curl -sS --max-time 10 -G http://127.0.0.1:19090/api/v1/query --data-u
 # prints "<sample unix time> <value>" of the first series, or nothing
 parse() { python3 -c 'import json,sys
 r=json.load(sys.stdin)["data"]["result"]
-print(f"{r[0][\"value\"][0]} {r[0][\"value\"][1]}" if r else "")'; }
+print(r[0]["value"][0], r[0]["value"][1]) if r else None'; }
 
 echo "> query: $q (every 10 s; first sample within 180 s, second within 180 s more)" >>"$out"
 first=""; end=$((SECONDS + 180))
 while [ $SECONDS -lt $end ]; do
   resp=$(query 2>&1 || true); echo "$(date -u +%FT%TZ) $resp" >>"$out"
-  first=$(printf '%s' "$resp" | parse 2>/dev/null || true); [ -n "$first" ] && break; sleep 10
+  first=$(printf '%s' "$resp" | parse 2>>"$out" || true); [ -n "$first" ] && break; sleep 10
 done
 second=""; ok_gap=no; ok_adv=no
 # Phase 2: the raw scraped samples (range selector), until two of them are >= 30 s apart.
@@ -68,7 +68,7 @@ r=json.load(sys.stdin)["data"]["result"]
 v=r[0]["values"] if r else []
 if len(v) >= 2 and float(v[-1][0]) - float(v[0][0]) >= 30:
     a = ("no", "yes")[float(v[-1][1]) > float(v[0][1])]
-    print(v[0][0], v[0][1], v[-1][0], v[-1][1], a)' 2>/dev/null || true)
+    print(v[0][0], v[0][1], v[-1][0], v[-1][1], a)' 2>>"$out" || true)
     if [ -n "$verdict" ]; then
       read -r t1 v1 t2 v2 adv <<<"$verdict"; first="$t1 $v1"; second="$t2 $v2"; ok_gap=yes; ok_adv=$adv; break
     fi
