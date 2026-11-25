@@ -160,3 +160,45 @@ until that run shows it.
 Known gap: a commit Argo CD syncs before `publish-image` finishes starts new pods that sit in
 `ImagePullBackOff` until the image exists (then the kubelet pulls it); old pods keep serving
 (`maxUnavailable: 0`). A commit whose CI fails never gets an image, so it never rolls out.
+
+## Run 3 (laptop), 2026-11-26: phases R and S (4.18 RAM gate, 4.13)
+
+Run in `~/projects/Ledger-deploy`, detached at `origin/deploy/terraform` `3662c88` (#33 not merged).
+`deploy/helm` and `deploy/terraform` are identical on `deploy/terraform` and `deploy/gitops`. L8 check
+before each phase: no matching process; `~/projects/Ledger` at `57203d6`, untouched. Hardware: AMD
+Ryzen 7 7735HS, 16 CPUs, 14,772 MiB RAM, 11,481 MiB swap, kernel 7.0.0-44-generic; Docker without sudo.
+
+| Task | Verdict | Evidence |
+|---|---|---|
+| 4.18 RAM gate on the laptop | DONE: all three stages up, MemAvailable never below 9,791 MiB (gate 3,072 MiB). Stage 3 needed one manual retry (below) | `docs/results/deploy/ram-gate-20261125T191521Z.txt`, `docs/results/deploy/ram-gate-20261125T191521Z-stage3-retry.txt` |
+| `ram-gate.sh` stops on a failed apply | FAILED (script bug) | see "Stage 3" below |
+| 4.13 chart running on the local cluster | DONE: API, worker, Postgres Running with 0 restarts; `helm test` "Phase: Succeeded", `healthz ok: {'status': 'ok', 'db': 'ok'}` | `docs/results/deploy/d3-chart-smoke-20261125T192539Z.txt` (chart at `3662c88`) |
+| 4.17 Prometheus scraping Ledger on the laptop | UNVERIFIED (Prometheus and Grafana were up during the smoke; the scrape was not queried before the script removed the release). CI showed it, run 45670190412 | - |
+| 4.14 GitOps on the laptop | NOT RUN: #30-#33 open, both token files missing | - |
+
+RAM (`free -m` "available"; kind node container from `docker stats`):
+
+| Stage | MemAvailable MiB | kind node |
+|---|---|---|
+| 0 nothing up | 10,683 | - |
+| 1 kind cluster | 9,933 | 551.5 MiB |
+| 2 + Argo CD v3.6.3 | 9,872 | 1.098 GiB |
+| 3 + Prometheus, Grafana (retry) | 9,791 | 1.85 GiB |
+
+Stage 3: the script's third `terraform apply` FAILED. Helm timed out downloading `argo-cd-10.20.0.tgz`
+and `prometheus-30.0.1.tgz` from `release-assets.githubusercontent.com` ("context deadline
+exceeded"), so Prometheus and Grafana were not created. The script still wrote a
+"stage 3: + Prometheus, Grafana" record and exited 0. That record (node 1.036 GiB) shows the
+stage 2 state, not monitoring. Cause: `set -e` is ignored inside a function called from an `&&`/`||`
+list, so `stage` carried on after `apply` failed. One manual retry with the same 3 GiB gate
+applied 4 resources (Prometheus, Grafana, Grafana admin secret and password), and all 16 pods were
+Running with 0 restarts. The fix (for example `apply ... || return 1` inside `stage`) belongs in the
+`deploy/terraform` PR; not made in this run.
+
+Notes:
+
+- The kind provider writes the cluster kubeconfig (with a client key) to `deploy/terraform/ledger-config`,
+  mode 600. `.gitignore` does not cover it. Not committed. An ignore rule is needed.
+- The `*.apply.log` files stay local and are not committed (they hold signed, already-expired
+  download URLs).
+- The cluster is left up (Argo CD and monitoring applied) for phase G.
