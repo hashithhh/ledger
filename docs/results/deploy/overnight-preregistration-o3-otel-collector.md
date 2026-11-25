@@ -47,3 +47,21 @@ response shapes from that directory's `snapshots/`), and parses OTLP JSON (`reso
 criterion 4 now counts only if the operations query returned a parsed `operations` list.
 
 Run 2: the same four criteria. One run; its file is the verdict for O3.
+
+## Run 2 result (reported unchanged) and run 3 (pre-registered here, before it runs)
+
+Run 2, `docs/results/deploy/d1-otel-collector-20261125T212113Z.txt` (+ `.json`): FAIL against the
+criteria (all four "no"). Every query got "curl: (7) Failed to connect to 127.0.0.1 port 19686" for
+the whole 120 s poll: the port-forward to Jaeger had exited, and its stderr went to /dev/null, so the
+cause is UNVERIFIED. Ingest again worked (20 jobs done, 0 dead). Nothing was learned about spans.
+
+Debug step (no measurement): Jaeger 2.23.0 alone in `ledger-otel`, the same manifest; the
+port-forward came up within 2 s and `GET /api/v3/services` answered `{"services":[]}`; the pod logged
+"Everything is ready". Namespace deleted afterwards. This confirms the run 2 fix (the v3 API) and
+points at the port-forward, not Jaeger.
+
+Fix in this commit (harness only, criteria unchanged): the port-forward's output goes to the evidence
+file; the harness waits until it answers and restarts it if it has exited (also during the services
+poll); the Jaeger pod's state at query time is recorded.
+
+Run 3: the same four criteria, the last run for O3 (second fix of at most three). Its file is the verdict.
