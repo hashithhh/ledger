@@ -96,7 +96,8 @@ echo "ingest + drain finished at $(date -u +%FT%TZ); waiting 15 s for the batch 
 sleep 15
 
 pflog="$(mktemp)"
-start_pf() { k port-forward svc/jaeger 19686:16686 >>"$pflog" 2>&1 & pf=$!; }
+# kubectl itself in the background (not the `k` function), so $! is kubectl's pid and cleanup kills it
+start_pf() { kubectl --context "$ctx" -n "$ns" port-forward svc/jaeger 19686:16686 >>"$pflog" 2>&1 & pf=$!; }
 j() { curl -sS --max-time 15 "http://127.0.0.1:19686$1"; }
 # Wait until the port-forward answers; restart it if it has exited (run 2 lost it silently).
 start_pf
