@@ -98,17 +98,25 @@ sleep 15
 k port-forward svc/jaeger 19686:16686 >/dev/null 2>&1 & pf=$!
 sleep 3
 j() { curl -sS --max-time 15 "http://127.0.0.1:19686$1"; }
+# Jaeger v2.21.0 removed the v1 /api/services etc. ("Feat(query)!: remove v1 http endpoints the ui no
+# longer calls", jaeger#9260); v2.23.0 serves /api/v3 (apiv3/http_gateway.go, query_parser.go).
+tmin=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ); tmax=$(date -u -d '+5 min' +%Y-%m-%dT%H:%M:%SZ)
+jfind() {  # jfind <service> [operation]
+  local url="/api/v3/traces?query.serviceName=$1&query.startTimeMin=$tmin&query.startTimeMax=$tmax&query.searchDepth=200"
+  [ -n "${2:-}" ] && url="$url&query.operationName=$2"
+  j "$url"
+}
 end=$((SECONDS + 120))
 while :; do
-  services=$(j /api/services 2>&1 || true)
+  services=$(j /api/v3/services 2>&1 || true)
   if printf '%s' "$services" | grep -q ledger-api && printf '%s' "$services" | grep -q ledger-worker; then break; fi
   [ $SECONDS -ge $end ] && break; sleep 10
 done
-api_ops=$(j /api/services/ledger-api/operations 2>&1 || true)
-worker_ops=$(j /api/services/ledger-worker/operations 2>&1 || true)
-api_traces=$(j "/api/traces?service=ledger-api&limit=200&lookback=1h" 2>&1 || true)
-post_traces=$(j "/api/traces?service=ledger-api&operation=POST%20%2Fv1%2Ftraces&limit=50&lookback=1h" 2>&1 || true)
-worker_traces=$(j "/api/traces?service=ledger-worker&operation=ledger.job&limit=50&lookback=1h" 2>&1 || true)
+api_ops=$(j "/api/v3/operations?service=ledger-api" 2>&1 || true)
+worker_ops=$(j "/api/v3/operations?service=ledger-worker" 2>&1 || true)
+api_traces=$(jfind ledger-api 2>&1 || true)
+post_traces=$(jfind ledger-api "POST%20%2Fv1%2Ftraces" 2>&1 || true)
+worker_traces=$(jfind ledger-worker ledger.job 2>&1 || true)
 
 SERVICES="$services" API_OPS="$api_ops" WORKER_OPS="$worker_ops" API_TRACES="$api_traces" POST_TRACES="$post_traces" \
 WORKER_TRACES="$worker_traces" python3 - "$raw" >>"$out" <<'PY'
@@ -125,17 +133,28 @@ with open(sys.argv[1], "w", encoding="utf-8", newline="\n") as f:
     json.dump(doc, f, indent=1)
     f.write("\n")
 
-def spans(d):
-    for t in (d.get("data") or []) if isinstance(d, dict) else []:
-        procs = t.get("processes", {})
-        for s in t.get("spans", []):
-            svc = procs.get(s.get("processID"), {}).get("serviceName")
-            tags = {x["key"]: x.get("value") for x in s.get("tags", [])}
-            yield svc, s.get("operationName"), tags
+def val(v):  # OTLP JSON AnyValue -> python value
+    for k in ("stringValue", "intValue", "doubleValue", "boolValue"):
+        if k in v:
+            return v[k]
+    return None
 
-services = doc["SERVICES"].get("data") or [] if isinstance(doc["SERVICES"], dict) else []
-api_ops = doc["API_OPS"].get("data") or [] if isinstance(doc["API_OPS"], dict) else []
-worker_ops = doc["WORKER_OPS"].get("data") or [] if isinstance(doc["WORKER_OPS"], dict) else []
+def spans(d):  # OTLP JSON from /api/v3/traces: {"result": {"resourceSpans": [...]}}
+    rs = ((d.get("result") or {}).get("resourceSpans") or []) if isinstance(d, dict) else []
+    for r in rs:
+        rattrs = {a["key"]: val(a.get("value", {})) for a in (r.get("resource") or {}).get("attributes", [])}
+        for ss in r.get("scopeSpans", []):
+            for s in ss.get("spans", []):
+                tags = {a["key"]: val(a.get("value", {})) for a in s.get("attributes", [])}
+                yield rattrs.get("service.name"), s.get("name"), tags
+
+def names(d, key, field=None):
+    items = (d.get(key) or []) if isinstance(d, dict) else []
+    return [i.get(field) if field else i for i in items]
+
+services = names(doc["SERVICES"], "services")
+api_ops = names(doc["API_OPS"], "operations", "name")
+worker_ops = names(doc["WORKER_OPS"], "operations", "name")
 api_spans = list(spans(doc["API_TRACES"]))
 job_spans = [s for s in spans(doc["WORKER_TRACES"]) if s[1] == "ledger.job"]
 post_spans = [s for s in spans(doc["POST_TRACES"]) if s[0] == "ledger-api" and s[1] == "POST /v1/traces"]
@@ -143,7 +162,7 @@ scored = [s for s in job_spans if s[0] == "ledger-worker" and s[2].get("ledger.j
 excluded = sorted({op for op in api_ops if "healthz" in op or "metrics" in op}
                   | {s[1] for s in api_spans if "healthz" in (s[1] or "") or "metrics" in (s[1] or "")})
 
-print("\n## Jaeger query API (raw responses in", sys.argv[1] + ")")
+print("\n## Jaeger query API /api/v3 (raw responses in", sys.argv[1] + ")")
 print("services:", services)
 print("ledger-api operations:", api_ops)
 print("ledger-worker operations:", worker_ops)
@@ -155,7 +174,9 @@ print()
 print("services list ledger-api and ledger-worker:", "yes" if {"ledger-api", "ledger-worker"} <= set(services) else "no")
 print("at least one POST /v1/traces span:", "yes" if post_spans else "no")
 print("at least one ledger.job span with ledger.job.scorer:", "yes" if scored else "no")
-print("no spans for /healthz or /metrics:", "yes" if not excluded else "no")
+ops_ok = isinstance(doc["API_OPS"], dict) and "operations" in doc["API_OPS"]  # an error page proves nothing
+print("ledger-api operations query answered:", "yes" if ops_ok else "no")
+print("no spans for /healthz or /metrics:", "yes" if ops_ok and not excluded else "no")
 PY
 { echo; free -m; } >>"$out"
 echo "done: $out (namespace removed on exit)"
