@@ -6,16 +6,21 @@ or score-trend value is ever exported here.
 Prometheus
 - API: `GET /metrics` serves a per-app registry. HTTP metrics are labelled by route *template*
   (`/v1/turns/{turn_id}`), never by raw path, and every label has a fixed, capped value set.
-- Queue depth is read at scrape time with one read-only `SELECT` against `jobs`, bounded by a
-  statement timeout. If the database is down the gauge is absent, `ledger_queue_scrape_success`
-  is 0 and `/metrics` still answers 200.
+- Queue depth (queued, running, dead) is read at scrape time with one read-only `SELECT` against
+  `jobs`, bounded by a statement timeout. Each count is an index-only scan on a partial index
+  (0003, 0012), so the cost does not grow with the unbounded `done` history; `done` is not
+  exported (throughput is the worker's `ledger_worker_jobs_processed_total`). If the database is
+  down the gauge is absent, `ledger_queue_scrape_success` is 0 and `/metrics` still answers 200.
+- `/metrics` is open by default (in-cluster scraping). Set `LEDGER_METRICS_TOKEN` to require
+  `Authorization: Bearer <token>`; Prometheus sends it with `authorization.credentials_file`.
 - Worker: a registry in `ledger.worker`, served on its own port (`LEDGER_WORKER_METRICS_PORT`).
 
 OpenTelemetry
 - Off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. While it is unset Ledger imports none of the
   OpenTelemetry SDK, exporter or instrumentation packages and installs no tracer provider, so no
-  span is recorded or exported. (FastAPI itself imports the OpenTelemetry *API*; that API is a
-  no-op without a provider.)
+  span is recorded or exported. (FastAPI 0.142's `fastapi.telemetry` imports the OpenTelemetry
+  *API* when it is installed; that API is a no-op without a provider. Verified in
+  docs/results/deploy/d1-fastapi-otel-import-2026-11-25.txt.)
 - These spans describe Ledger's own requests and jobs (service names `ledger-api`,
   `ledger-worker`). They are separate from the GenAI agent spans Ledger ingests as data (vault 1.6),
   which never pass through this tracer.
@@ -39,8 +44,14 @@ OTHER_ROUTE = "__other__"
 UNMATCHED_ROUTE = "__unmatched__"  # a 404 for a path no route matches: never the raw path
 METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
 INGEST_ROUTE = ("POST", "/v1/traces")
-JOB_STATES = ("queued", "running", "done", "dead")  # migrations/versions/0003_jobs.py
-QUEUE_SQL = "SELECT state, count(*) FROM jobs GROUP BY state"
+# Exported states: the live queue plus the dead letters. `done` grows without bound and has no
+# partial index, so it is never counted at scrape time (see the module docstring).
+JOB_STATES = ("queued", "running", "dead")  # migrations/versions/0003_jobs.py
+QUEUE_SQL = (
+    "SELECT 'queued', count(*) FROM jobs WHERE state = 'queued'"
+    " UNION ALL SELECT 'running', count(*) FROM jobs WHERE state = 'running'"
+    " UNION ALL SELECT 'dead', count(*) FROM jobs WHERE state = 'dead'"
+)
 QUEUE_TIMEOUT_MS = 2000  # statement timeout for the scrape-time query
 EXCLUDED_PATHS = frozenset({"/metrics"})  # the scrape itself is not an operational request
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import math
 import time
 from collections.abc import AsyncIterator
@@ -108,8 +109,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             template = routed or route_template(app.router.routes, request.scope)
             metrics.observe(template, request.method, status, time.perf_counter() - start)
 
+    expected_auth = f"Bearer {settings.metrics_token}".encode() if settings.metrics_token else None
+
     @app.get("/metrics", include_in_schema=False)
-    def prometheus_metrics() -> Response:
+    def prometheus_metrics(request: Request) -> Response:
+        if expected_auth is not None:
+            given = request.headers.get("authorization", "").encode("utf-8", "surrogateescape")
+            if not hmac.compare_digest(given, expected_auth):
+                return JSONResponse({"detail": "metrics token required"}, status_code=401)
         return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/healthz")
