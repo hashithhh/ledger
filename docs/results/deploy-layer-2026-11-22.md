@@ -131,3 +131,32 @@ Choices and sources (all checked 2026-11-25):
   apply and measure one stage at a time. Token files are variables holding paths, read with `file()`
   only when `enable_gitops` is true. State is git-ignored and the scripts keep it mode 600.
 - Both owner scripts refuse to run while an L8 perf session is running.
+
+## Run 2 (cont.), 2026-11-25: phase D4, Argo CD GitOps (4.14)
+
+Branch `deploy/gitops` (stacked on `deploy/terraform`).
+
+| Task | Verdict | Evidence |
+|---|---|---|
+| `publish-image` gate in CI | BUILT; NOT RUN (it runs only on a push to `deploy/layer`; skipped on this branch, as designed) | `.github/workflows/ci.yml` job `publish-image`: `needs` all six test jobs, `packages: write` on that job only, tag `ghcr.io/hashithhh/ledger:<full sha>` |
+| Argo CD substitutes `$ARGOCD_APP_REVISION` in Helm parameters (v3.6.3) | VERIFIED live on a CI runner, after the docs (argo-cd v3.6.3 `docs/user-guide/helm.md` "Build Environment", `build-environment.md`) | `docs/results/deploy/d4-argocd-ci-2026-11-25.txt`: sync revision `e20876d2…` = the commit, API image `ledger:e20876d2…`, `Synced Healthy`, pods Running with 0 restarts. Run 45674183811 |
+| 4.14 GitOps on the laptop (merged PR -> CI image -> Argo CD sync, no manual apply) | NOT RUN | owner steps below; `deploy/argocd/gitops-evidence.sh` records and checks it |
+
+The first CI attempt of this check failed on two bugs in the check itself, both fixed before the
+passing run: the Application reads `Healthy` for an instant before any resource exists, and Argo CD
+names the Helm release after the Application (`ledger-ci-api`, not `ledger-api`). One earlier
+`local-env` failure was an image-registry rate limit (`ecr-public.aws.com` HTTP 429 on Argo CD's
+Redis image); the re-run passed the apply.
+
+What 4.14 still needs, all owner steps (merges were refused to this session by its safety check):
+merge #30 -> #31 -> #32 -> this PR into `deploy/layer`; wait for `publish-image` on the last merge;
+create the two token files; `terraform apply -var enable_argocd=true -var enable_gitops=true`
+(plus `enable_monitoring` if the RAM gate allows); then the trivial NOTES.txt PR, merge it, and run
+`bash deploy/argocd/gitops-evidence.sh`. 4.14 is DONE only if its sync revision, the merge SHA and
+the API image tag are equal and only Argo CD's controller wrote to namespace `ledger`.
+`field_managers.py` prints every writer; which manager name Argo CD v3.6.3 records is UNVERIFIED
+until that run shows it.
+
+Known gap: a commit Argo CD syncs before `publish-image` finishes starts new pods that sit in
+`ImagePullBackOff` until the image exists (then the kubelet pulls it); old pods keep serving
+(`maxUnavailable: 0`). A commit whose CI fails never gets an image, so it never rolls out.
