@@ -95,9 +95,17 @@ unset key
 echo "ingest + drain finished at $(date -u +%FT%TZ); waiting 15 s for the batch span processors" >>"$out"
 sleep 15
 
-k port-forward svc/jaeger 19686:16686 >/dev/null 2>&1 & pf=$!
-sleep 3
+pflog="$(mktemp)"
+start_pf() { k port-forward svc/jaeger 19686:16686 >>"$pflog" 2>&1 & pf=$!; }
 j() { curl -sS --max-time 15 "http://127.0.0.1:19686$1"; }
+# Wait until the port-forward answers; restart it if it has exited (run 2 lost it silently).
+start_pf
+for i in $(seq 1 15); do
+  curl -s -o /dev/null --max-time 3 http://127.0.0.1:19686/ && break
+  kill -0 "$pf" 2>/dev/null || { echo "port-forward exited; restarting (attempt $i)" >>"$out"; start_pf; }
+  sleep 2
+done
+{ echo "Jaeger pod at query time:"; k get pods -l app=jaeger -o wide; echo; } >>"$out"
 # Jaeger v2.21.0 removed the v1 /api/services etc. ("Feat(query)!: remove v1 http endpoints the ui no
 # longer calls", jaeger#9260); v2.23.0 serves /api/v3 (apiv3/http_gateway.go, query_parser.go).
 tmin=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ); tmax=$(date -u -d '+5 min' +%Y-%m-%dT%H:%M:%SZ)
@@ -108,6 +116,7 @@ jfind() {  # jfind <service> [operation]
 }
 end=$((SECONDS + 120))
 while :; do
+  kill -0 "$pf" 2>/dev/null || { echo "port-forward exited during the services poll; restarting" >>"$out"; start_pf; sleep 3; }
   services=$(j /api/v3/services 2>&1 || true)
   if printf '%s' "$services" | grep -q ledger-api && printf '%s' "$services" | grep -q ledger-worker; then break; fi
   [ $SECONDS -ge $end ] && break; sleep 10
@@ -178,5 +187,5 @@ ops_ok = isinstance(doc["API_OPS"], dict) and "operations" in doc["API_OPS"]  # 
 print("ledger-api operations query answered:", "yes" if ops_ok else "no")
 print("no spans for /healthz or /metrics:", "yes" if ops_ok and not excluded else "no")
 PY
-{ echo; free -m; } >>"$out"
+{ echo; echo "port-forward log:"; cat "$pflog"; echo "port-forward alive at the end: $(kill -0 "$pf" 2>/dev/null && echo yes || echo no)"; echo; free -m; } >>"$out"
 echo "done: $out (namespace removed on exit)"
