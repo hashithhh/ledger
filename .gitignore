@@ -45,3 +45,10 @@ web/coverage/
 
 # Repo-local scratch
 scratchpad/
+
+# Terraform (deploy/terraform): state holds generated passwords; never committed
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
