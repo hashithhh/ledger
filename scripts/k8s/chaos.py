@@ -30,6 +30,7 @@ import random
 import secrets
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -202,9 +203,9 @@ def install(c: Cluster, tag: str) -> None:
         "ledger-secrets",
         f"--from-literal=postgres-password={secrets.token_hex(24)}",
     )
-    sets = []
-    for key, value in CONFIG.items():
-        sets += ["--set-string", f"config.{key}={value}"]
+    # `config` as a values file: --set-string splits on commas (LEDGER_SCORERS has one).
+    values = Path(tempfile.mkstemp(prefix="chaos-values-", suffix=".json")[1])
+    values.write_text(json.dumps({"config": CONFIG, "worker": {"replicas": 3}}), encoding="utf-8")
     run(
         [
             "helm",
@@ -228,7 +229,8 @@ def install(c: Cluster, tag: str) -> None:
             "secrets.existingSecret=ledger-secrets",
             "--set",
             "worker.replicas=3",
-            *sets,
+            "--values",
+            str(values),
         ],
         timeout=900,
     )
