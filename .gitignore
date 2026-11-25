@@ -45,3 +45,12 @@ web/coverage/
 
 # Repo-local scratch
 scratchpad/
+
+# Terraform (deploy/terraform): state holds generated passwords; never committed
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+# ram-gate.sh apply logs: they hold signed provider download URLs
+docs/results/deploy/*.apply.log
