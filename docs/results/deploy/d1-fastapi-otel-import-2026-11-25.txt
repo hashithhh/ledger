@@ -1,0 +1,10 @@
+# Does importing FastAPI import the OpenTelemetry API? 2026-11-25, uv-locked env
+fastapi 0.142.0 | opentelemetry-api 1.45.2
+> python -c 'import sys, fastapi; print(any(m == "opentelemetry" for m in sys.modules))'
+True
+> python -X importtime -c 'import fastapi' | importer chain (top of the opentelemetry import):
+import time:      1642 |      13999 |               fastapi.telemetry._api
+import time:       121 |      14120 |             fastapi.telemetry
+import time:        26 |      14145 |           fastapi.telemetry._api
+> SDK/exporter/instrumentation loaded by create_app() with OTEL_EXPORTER_OTLP_ENDPOINT unset?
+none
