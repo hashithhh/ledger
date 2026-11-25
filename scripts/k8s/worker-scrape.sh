@@ -8,7 +8,6 @@ root=$(git rev-parse --show-toplevel); cd "$root"
 cluster=${CLUSTER:-ledger}; ns=ledger-scrape; ctx="kind-$cluster"
 sha=$(git rev-parse HEAD); tag="smoke-$sha"
 out="docs/results/deploy/d3-laptop-worker-scrape-$(date -u +%Y%m%dT%H%M%SZ).txt"
-q="ledger_worker_heartbeat_timestamp_seconds{namespace=\"$ns\"}"
 
 if pgrep -af "[s]cripts/perf/|[l]edger.perf_host_linux|[n]vidia-smi pmon" >/dev/null; then
   echo "an L8 perf session is running; nothing done" >&2; exit 3
@@ -37,6 +36,9 @@ helm --kube-context "$ctx" install ledger deploy/helm/ledger -n "$ns" --wait --t
   --set image.repository=ledger --set-string image.tag="$tag" --set image.pullPolicy=Never \
   --set secrets.existingSecret=ledger-secrets >/dev/null
 ready=$(date -u +%FT%TZ)
+# Only this run's worker pod: a [5m] range can still hold an earlier install's series in $ns.
+wpod=$(kubectl --context "$ctx" -n "$ns" get pods -l app.kubernetes.io/component=worker -o jsonpath='{.items[0].metadata.name}')
+q="ledger_worker_heartbeat_timestamp_seconds{namespace=\"$ns\",pod=\"$wpod\"}"
 { echo "helm install --wait returned at $ready"; kubectl --context "$ctx" -n "$ns" get pods -o wide; echo; } >>"$out"
 
 kubectl --context "$ctx" -n monitoring port-forward svc/prometheus-server 19090:80 >/dev/null 2>&1 & pf=$!
