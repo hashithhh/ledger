@@ -35,3 +35,20 @@ def test_rollouts_never_drop_serving_pods():
     for name in ("api-deployment.yaml", "worker-deployment.yaml"):
         text = (CHART / "templates" / name).read_text(encoding="utf-8")
         assert "maxUnavailable: 0" in text, name
+
+
+def test_argocd_application_deploys_this_chart_at_the_synced_commit():
+    app = yaml.safe_load((ROOT / "deploy" / "argocd" / "ledger-app.yaml").read_text(encoding="utf-8"))
+    src = app["spec"]["source"]
+    assert (src["repoURL"], src["targetRevision"], src["path"]) == (
+        "https://github.com/hashithhh/ledger.git",
+        "deploy/layer",
+        "deploy/helm/ledger",
+    )
+    params = {p["name"]: p["value"] for p in src["helm"]["parameters"]}
+    assert params["image.tag"] == "$ARGOCD_APP_REVISION"  # the full SHA CI tags the image with
+    values = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))
+    for name in params:  # every parameter names a real chart value
+        assert name.split(".")[0].split("[")[0] in values, name
+    auto = app["spec"]["syncPolicy"]["automated"]
+    assert auto["prune"] is True and auto["selfHeal"] is True
