@@ -52,3 +52,5 @@ scratchpad/
 *.tfstate.*
 *.tfplan
 crash.log
+# ram-gate.sh apply logs: they hold signed provider download URLs
+docs/results/deploy/*.apply.log

@@ -41,9 +41,16 @@ apply() { terraform apply -input=false -auto-approve "$@" >>"$out.apply.log" 2>&
 
 terraform init -input=false >/dev/null
 record "stage 0: nothing up"
-stage() {  # stage <label> <enable_argocd> <enable_monitoring>; a failed apply stops the script (set -e)
+# stage <label> <enable_argocd> <enable_monitoring>. Returns 1 only at the memory gate. A failed
+# apply exits the script with status 1 explicitly: `set -e` does not apply inside a function called
+# from an && list, so without the check a failed apply was recorded as a finished stage.
+stage() {
   gate "$1" || return 1
-  apply -var "enable_argocd=$2" -var "enable_monitoring=$3"
+  if ! apply -var "enable_argocd=$2" -var "enable_monitoring=$3"; then
+    echo "FAILED at $1: terraform apply exited non-zero (log: $out.apply.log)" | tee -a "$out"
+    [ -f terraform.tfstate ] && chmod 600 terraform.tfstate
+    exit 1
+  fi
   chmod 600 terraform.tfstate
   record "$1"
 }
