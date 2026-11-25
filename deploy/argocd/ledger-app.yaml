@@ -23,6 +23,7 @@ spec:
       parameters:
         - name: image.tag
           value: $ARGOCD_APP_REVISION
+          forceString: true
         - name: secrets.existingSecret
           value: ledger-secrets
         - name: imagePullSecrets[0].name
