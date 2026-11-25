@@ -1,4 +1,5 @@
-# CI: lint, tests against real Postgres, web tests, image build, compose smoke test.
+# CI: lint, tests against real Postgres, web tests, image build, compose smoke test, Helm chart
+# install on a kind cluster.
 # This repository workflow first ran on 2026-10-02; it is separate from the agent regression gate.
 # L6 measures that gate in an agent repository, not this workflow.
 name: ci
@@ -105,3 +106,76 @@ jobs:
           test "$REGRESSION_OUTCOME" = failure
       - if: always()
         run: docker compose down -v
+
+  # Vault 4.12. Versions verified 2026-11-25 against their release tags: azure/setup-helm v5.1.0,
+  # helm v4.3.2, kubeconform v0.8.0, helm/kind-action v1.15.2, kind v0.33.0 and its default node image.
+  helm-chart:
+    runs-on: ubuntu-latest
+    env:
+      CHART: deploy/helm/ledger
+      KUBE_VERSION: "1.37.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5.1.0
+        with: {version: v4.3.2, checksum-policy: required}
+      - name: Install kubeconform v0.8.0 (sha256 checked)
+        run: |
+          base=https://github.com/yannh/kubeconform/releases/download/v0.8.0
+          curl -fsSLO "$base/kubeconform-linux-amd64.tar.gz"
+          curl -fsSL "$base/CHECKSUMS" | grep ' kubeconform-linux-amd64.tar.gz$' | sha256sum -c
+          tar xzf kubeconform-linux-amd64.tar.gz kubeconform
+          sudo install kubeconform /usr/local/bin/
+      - name: Lint and validate the rendered chart
+        run: |
+          cmp deploy/grafana/ledger-operational.json "$CHART/dashboards/ledger-operational.json"
+          helm lint "$CHART" --strict --set-string image.tag=lint --set secrets.existingSecret=lint
+          for extra in "" "--set postgres.enabled=false" "--set metrics.tokenEnabled=true"; do
+            # shellcheck disable=SC2086 # $extra is a deliberate list of flags
+            helm template ledger "$CHART" --set-string image.tag=lint \
+              --set secrets.existingSecret=lint $extra \
+              | kubeconform -strict -summary -kubernetes-version "$KUBE_VERSION" -
+          done
+          if helm template ledger "$CHART" --set secrets.existingSecret=lint 2>err.txt; then
+            echo "rendering without image.tag must fail" >&2; exit 1
+          fi
+          grep -q "image.tag is required" err.txt
+      - name: Build the image
+        run: docker build -t "ledger:ci-${GITHUB_SHA}" .
+      - uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.33.0
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+          cluster_name: ledger-ci
+          wait: 180s
+      - name: Install the chart and check it
+        run: |
+          kind load docker-image "ledger:ci-${GITHUB_SHA}" --name ledger-ci
+          kubectl create namespace ledger-ci
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          kubectl -n ledger-ci create secret generic ledger-secrets \
+            --from-literal=postgres-password="$password"
+          helm install ledger "$CHART" -n ledger-ci --wait --timeout 6m \
+            --set image.repository=ledger --set-string image.tag="ci-${GITHUB_SHA}" \
+            --set image.pullPolicy=Never --set secrets.existingSecret=ledger-secrets
+          kubectl -n ledger-ci get pods,svc -o wide
+          kubectl -n ledger-ci port-forward svc/ledger-api 18080:8080 >pf.log 2>&1 &
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:18080/healthz && break; sleep 1; done
+          echo
+          test "$(curl -fsS http://127.0.0.1:18080/healthz)" = '{"status":"ok","db":"ok"}'
+          curl -fsS http://127.0.0.1:18080/metrics | grep -q '^ledger_queue_scrape_success 1'
+          helm test ledger -n ledger-ci --timeout 3m --logs
+      - name: Upgrade rolls without downtime and re-runs migrations idempotently
+        run: |
+          helm upgrade ledger "$CHART" -n ledger-ci --wait --timeout 6m --reuse-values \
+            --set-string config.LEDGER_MAX_ATTEMPTS=4
+          kubectl -n ledger-ci rollout status deploy/ledger-api --timeout 3m
+          kubectl -n ledger-ci logs deploy/ledger-api -c migrate | tail -5
+          helm test ledger -n ledger-ci --timeout 3m
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl -n ledger-ci get all -o wide || true
+          kubectl -n ledger-ci describe pods || true
+          kubectl -n ledger-ci logs -l app.kubernetes.io/instance=ledger --all-containers --tail=100 || true
+          kubectl -n ledger-ci get events --sort-by=.lastTimestamp || true
