@@ -98,3 +98,36 @@ Design changes from the loop prompt, with reasons:
 
 Not shown: a real Prometheus scraping the pod annotations, the Grafana sidecar loading the
 dashboard, and an install on the owner's laptop (4.13, phase D3).
+
+## Run 2 (cont.), 2026-11-25: phase D3, Terraform local environment (4.18, 4.13)
+
+Branch `deploy/terraform` (stacked on `deploy/helm-chart`).
+
+| Task | Verdict | Evidence |
+|---|---|---|
+| 4.18 Terraform (code) | DONE in CI: `fmt -check`, `validate`, and a full `apply` on a GitHub runner | `deploy/terraform/`; jobs `terraform` and `local-env`, run 45670190412 (https://github.com/hashithhh/ledger/actions/runs/45670190412/job/139404514325); `docs/results/deploy/d3-local-env-ci-2026-11-25.txt` |
+| 4.18 RAM gate on the laptop | NOT RUN | owner: `bash deploy/terraform/ram-gate.sh` |
+| 4.13 chart running on the local cluster | NOT RUN on the laptop (vault: DONE only on the laptop). The same install into the Terraform-built cluster passed on the CI runner | owner: `bash deploy/terraform/smoke-chart.sh`; CI analogue in the evidence file above |
+
+What the `local-env` job proved (GitHub `ubuntu-26.04` runner, 7,931 MiB RAM, NOT the laptop):
+`terraform apply` with Argo CD and monitoring on created 11 resources; all Argo CD, Prometheus and
+Grafana pods Running with 0 restarts; the chart installed into the Terraform-built cluster and
+`helm test` Succeeded; Prometheus's stock `kubernetes-pods` job scraped the API
+(`ledger_queue_scrape_success{namespace="ledger-smoke"} = 1`) and the worker (heartbeat series
+present) through the chart's pod annotations; Grafana's sidecar loaded "Ledger operational" from the
+chart's ConfigMap. Memory with cluster + Argo CD + monitoring up, before Ledger: kind node container
+2.04 GiB, runner `available` 5,481 MiB (from 7,025 MiB before apply). This is a reference point for
+the laptop's RAM gate, not a substitute for it.
+
+Choices and sources (all checked 2026-11-25):
+
+- kind provider `tehcyx/kind` 0.13.0 (registry, published 2026-10-22, maintained); `hashicorp/kubernetes`
+  3.5.0, `hashicorp/helm` 3.3.0, `hashicorp/random` 3.9.1; the lock file is committed.
+- Charts from the repos' `index.yaml`: `argo/argo-cd` 10.20.0 (Argo CD v3.6.3), `argo/argocd-apps`
+  2.0.10, `prometheus-community/prometheus` 30.0.1 (server only: Alertmanager, kube-state-metrics,
+  node-exporter and Pushgateway off), `grafana-community/grafana` 14.6.0 (the `grafana/helm-charts`
+  index marks its `grafana` chart deprecated).
+- The stages are flags (`enable_argocd`, `enable_monitoring`, `enable_gitops`), so `ram-gate.sh` can
+  apply and measure one stage at a time. Token files are variables holding paths, read with `file()`
+  only when `enable_gitops` is true. State is git-ignored and the scripts keep it mode 600.
+- Both owner scripts refuse to run while an L8 perf session is running.
