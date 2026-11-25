@@ -1,0 +1,19 @@
+# D2 (4.12) Helm chart in CI: excerpt of job helm-chart, run 45669184841, commit a776978
+# https://github.com/hashithhh/ledger/actions/runs/45669184841/job/139399483977
+# Runner image ubuntu-26.04; kind v0.33.0, node kindest/node:v1.37.0@sha256:a1ed56cf...; helm v4.3.2; kubeconform v0.8.0
+
+Summary: 7 resources found parsing stdin - Valid: 7, Invalid: 0, Errors: 0, Skipped: 0
+Summary: 5 resources found parsing stdin - Valid: 5, Invalid: 0, Errors: 0, Skipped: 0
+Summary: 7 resources found parsing stdin - Valid: 7, Invalid: 0, Errors: 0, Skipped: 0
+pod/ledger-api-96d7d5bf8-bqzv8    1/1     Running   0          28s   10.244.0.5   ledger-ci-control-plane   <none>           <none>
+pod/ledger-postgres-0             1/1     Running   0          28s   10.244.0.8   ledger-ci-control-plane   <none>           <none>
+pod/ledger-worker-db885b8-cfnzz   1/1     Running   0          28s   10.244.0.6   ledger-ci-control-plane   <none>           <none>
+service/ledger-api        ClusterIP   10.96.17.105   <none>        8080/TCP   28s   app.kubernetes.io/component=api,app.kubernetes.io/instance=ledger,app.kubernetes.io/name=ledger
+service/ledger-postgres   ClusterIP   None           <none>        5432/TCP   28s   app.kubernetes.io/component=postgres,app.kubernetes.io/instance=ledger,app.kubernetes.io/name=ledger
+{"status":"ok","db":"ok"}
+TEST SUITE:     ledger-test-healthz
+Phase:          Succeeded
+healthz ok: {'status': 'ok', 'db': 'ok'}
+deployment "ledger-api" successfully rolled out
+TEST SUITE:     ledger-test-healthz
+Phase:          Succeeded

@@ -66,3 +66,35 @@ Checks (this container): `ruff check .` and `ruff format --check src tests migra
 failure is `tests/test_perf_loop.py::test_real_block_buffered_child_is_diagnosed_not_scored`; it
 fails 3/3 on the unchanged `deploy/layer` base in the same container and passes in CI, so it is this
 container's pipe timing, not this change. `perf_loop.py` is an L8 runner file and was not edited.
+
+## Run 2 (cont.), 2026-11-25: phase D2, Helm chart (4.12)
+
+Branch `deploy/helm-chart` (stacked on `deploy/observability`; PR #30 must merge first).
+
+| Task | Verdict | Evidence |
+|---|---|---|
+| 4.12 Helm chart | DONE in CI (PR open, not merged) | `deploy/helm/ledger/`; CI job `helm-chart`, run 45669184841 (https://github.com/hashithhh/ledger/actions/runs/45669184841/job/139399483977); excerpt `docs/results/deploy/d2-helm-ci-2026-11-25.txt` |
+
+What the CI job proved on a kind v0.33.0 cluster (Kubernetes v1.37.0, GitHub `ubuntu-26.04` runner):
+`helm lint --strict`; `helm template | kubeconform -strict` against 1.37.0 for three value sets
+(7/5/7 resources valid); rendering without `image.tag` fails with the intended message; the image
+built in the job, `kind load`ed, `helm install --wait` with the bundled Postgres: API, worker and
+Postgres pods Running with 0 restarts; `/healthz` = `{"status":"ok","db":"ok"}` and
+`ledger_queue_scrape_success 1` on `/metrics` through a port-forward; `helm test` Succeeded;
+`helm upgrade` rolled the API out and `helm test` passed again.
+
+Design changes from the loop prompt, with reasons:
+
+- **Migrations run in an init container, not a `pre-install`/`PreSync` hook Job.** With the bundled
+  Postgres, a pre-install hook (and Argo CD's PreSync, which Argo maps it to) runs before the
+  StatefulSet exists, so the Job can never reach a database and the first install never finishes.
+  The init container runs `ledger-entrypoint migrate` (idempotent `alembic upgrade head`) and retries
+  every 2 s, up to 90 attempts, until the database answers. Old pods keep serving during the
+  rollout (`maxUnavailable: 0`), the same ordering a pre-upgrade hook gives.
+- **Liveness is TCP, readiness is `/healthz`.** `/healthz` answers 503 while the database is down;
+  as a liveness probe it would restart every API pod during a database outage.
+- **The Grafana dashboard is copied into the chart** (`dashboards/`), because Helm cannot read files
+  outside the chart directory. CI (`cmp`) and `tests/test_helm_chart.py` fail if the copies differ.
+
+Not shown: a real Prometheus scraping the pod annotations, the Grafana sidecar loading the
+dashboard, and an install on the owner's laptop (4.13, phase D3).
