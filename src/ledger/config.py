@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 
 
 @dataclass(frozen=True)
@@ -25,6 +25,9 @@ class Settings:
     db_retry_max_s: float = 30.0  # worker backoff cap while the database is unreachable (ADR-011)
     # Worker Prometheus port (vault 4.17); 0 disables it. The API serves /metrics on its own port.
     worker_metrics_port: int = 9091
+    # When set, GET /metrics requires "Authorization: Bearer <token>" (LEDGER_METRICS_TOKEN). Empty =
+    # open, for in-cluster scraping behind a ClusterIP Service. Never shown in repr or logs.
+    metrics_token: str = field(default="", repr=False)
     # Scores written before this many per (project, scorer) are low_confidence (ADR-015).
     cold_start_min_samples: int = 30
     # A score strictly below the case threshold proposes a candidate case (ADR-016);
