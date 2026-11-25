@@ -62,3 +62,8 @@ def test_too_few_kills_or_turns_is_incomplete_not_pass():
 def test_kills_on_an_empty_or_unknown_backlog_do_not_count():
     kills = [{"backlog": 0}, {"backlog": None}, {"backlog": 1}, {}]
     assert kills_with_backlog(kills) == 1
+
+
+def test_kills_with_lease_counts_only_victims_holding_a_job():
+    kills_with_lease = chaos["kills_with_lease"]
+    assert kills_with_lease([{"victim_leases": 0}, {"victim_leases": 2}, {"victim_leases": None}, {}]) == 1
