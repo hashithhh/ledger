@@ -27,3 +27,23 @@ PASS only if all four hold (script: `scripts/k8s/otel-collector.sh`, committed w
    names `healthz` or `metrics`.
 
 FAIL if any does not hold. NOT RUN if MemAvailable < 3 GiB before the install.
+
+## Run 1 result (reported unchanged) and run 2 (pre-registered here, before it runs)
+
+Run 1, `docs/results/deploy/d1-otel-collector-20261125T211543Z.txt` (+ `.json`): FAIL against the
+criteria above. Criteria 1-3: no. Every Jaeger query returned "404 page not found" (raw responses in
+the .json), because Jaeger v2.21.0 removed the v1 HTTP endpoints the harness called
+(`/api/services`, `/api/traces`; release notes v2.21.0: "Feat(query)!: remove v1 http endpoints the ui
+no longer calls", jaegertracing/jaeger#9260). Criterion 4 printed yes, but only because nothing was
+read: an error page cannot show an absence. So run 1 says nothing about Ledger's spans either way.
+The ingest side worked: 5/5 traces created, 20 jobs done, 0 dead.
+
+Fix in this commit (harness only, criteria unchanged): the harness reads Jaeger's `/api/v3` HTTP API
+as served by v2.23.0 (`cmd/jaeger/internal/extension/jaegerquery/internal/apiv3/http_gateway.go`:
+`/api/v3/services`, `/api/v3/operations?service=`, `/api/v3/traces?query.serviceName=&query.operationName=
+&query.startTimeMin=&query.startTimeMax=&query.searchDepth=`, RFC3339 times per `query_parser.go`;
+response shapes from that directory's `snapshots/`), and parses OTLP JSON (`resourceSpans` ->
+`service.name` resource attribute, span `name`, span `attributes`). Tightened, not loosened:
+criterion 4 now counts only if the operations query returned a parsed `operations` list.
+
+Run 2: the same four criteria. One run; its file is the verdict for O3.
