@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ledger.fullname" . }}-api
+  labels:
+    {{- include "ledger.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}   # old pods serve until new ones are ready
+  selector:
+    matchLabels:
+      {{- include "ledger.selector" (dict "root" . "component" "api") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "ledger.labels" . | nindent 8 }}
+        app.kubernetes.io/component: api
+      {{- if .Values.metrics.podAnnotations }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: {{ .Values.api.port | quote }}
+        prometheus.io/path: /metrics
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      initContainers:
+        {{- include "ledger.migrateInit" . | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ include "ledger.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["api"]
+          ports:
+            - {name: http, containerPort: {{ .Values.api.port }}}
+          env:
+            {{- include "ledger.env" . | nindent 12 }}
+            - name: LEDGER_PORT
+              value: {{ .Values.api.port | quote }}
+            {{- if .Values.metrics.tokenEnabled }}
+            - name: LEDGER_METRICS_TOKEN
+              valueFrom:
+                secretKeyRef: {name: {{ include "ledger.secret" . }}, key: metrics-token}
+            {{- end }}
+          # /healthz is 503 while the database is unreachable: right for readiness, wrong for
+          # liveness (a database outage must not restart every API pod), so liveness is TCP only.
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 4
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: {port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {sizeLimit: 64Mi}
