@@ -36,3 +36,18 @@ PASS only if lost = 0, double-scored = 0 and done_unscored = 0. FAIL otherwise, 
 backlog does not reach 0 within 900 s (those jobs count as lost). Also reported, without a target:
 dead-letter count and reasons, the attempts histogram, the kill timeline with backlog, the seconds
 of the kill phase and of the drain. NOT RUN if MemAvailable < 3 GiB before the install.
+
+## Run 1 result (reported unchanged) and run 2 (pre-registered here, before it runs)
+
+Run 1, `docs/results/deploy/k8s-chaos-20261125T212753Z.txt` (+ `.json`): NOT RUN as a measurement.
+`helm install` failed before anything was ingested or killed: "failed parsing --set-string data: key
+"path_efficiency" has no value". The harness passed `config.LEDGER_SCORERS=tool_call_correctness,path_efficiency`
+with `--set-string`, which splits on commas. No kill, no ingest, no SQL.
+
+Fix in this commit (harness only, criteria and settings unchanged): the `config` map and
+`worker.replicas=3` go to helm as a values file. Checked with `helm template`: API and worker (and
+their migrate init containers) get `LEDGER_SCORERS=tool_call_correctness,path_efficiency`,
+`LEDGER_VISIBILITY_TIMEOUT_S=10`, `LEDGER_MAX_ATTEMPTS=5`, `LEDGER_RETRY_BACKOFF_S=5`; the worker
+Deployment has `replicas: 3`.
+
+Run 2: the same criteria. One run; its file is the verdict for O4.
