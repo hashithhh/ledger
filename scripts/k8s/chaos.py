@@ -72,12 +72,17 @@ q = {
     ),
     "backlog": "SELECT count(*) FROM jobs WHERE state IN ('queued', 'running')",
 }
+LEASES = "SELECT count(*) FROM jobs WHERE state = 'running' AND split_part(locked_by, ':', 1) = %(pod)s"
 only = sys.argv[2:] or list(q)
 out = {}
 with psycopg.connect(os.environ["LEDGER_DATABASE_URL"]) as conn:
     conn.read_only = True
     with conn.transaction(), conn.cursor() as cur:
         for name in only:
+            if name.startswith("victim_leases="):  # running jobs leased by that pod (worker_id = host:pid)
+                cur.execute(LEASES, {"pod": name.split("=", 1)[1]})
+                out["victim_leases"] = cur.fetchall()
+                continue
             cur.execute(q[name], {"p": project})
             out[name] = cur.fetchall()
 print(json.dumps(out, default=str))
@@ -112,6 +117,11 @@ def summarize(sql: dict, scorers: int = len(SCORERS)) -> dict:
 def kills_with_backlog(kills: list[dict]) -> int:
     """Kills made while at least one job was queued or running."""
     return sum(1 for k in kills if k.get("backlog") is not None and k["backlog"] > 0)
+
+
+def kills_with_lease(kills: list[dict]) -> int:
+    """Kills whose victim held at least one lease (a running job) just before the kill. No target."""
+    return sum(1 for k in kills if (k.get("victim_leases") or 0) > 0)
 
 
 def verdict(summary: dict, kills: list[dict], min_kills: int = 40, min_turns: int = 1000) -> dict:
@@ -171,6 +181,14 @@ class Cluster:
             return int(self.sql("backlog")["backlog"][0][0])
         except Exception:  # noqa: BLE001 - the API pod may be briefly unavailable; record None
             return None
+
+    def before_kill(self, pod: str) -> tuple[int | None, int | None]:
+        """(backlog, victim's leases) in one read-only transaction; (None, None) if the API pod is away."""
+        try:
+            r = self.sql("backlog", f"victim_leases={pod}")
+            return int(r["backlog"][0][0]), int(r["victim_leases"][0][0])
+        except Exception:  # noqa: BLE001
+            return None, None
 
     def workers(self) -> list[str]:
         pods = json.loads(self.k("get", "pods", "-l", "app.kubernetes.io/component=worker", "-o", "json"))
@@ -323,6 +341,9 @@ def experiment(c: Cluster, kills_target: int, min_turns: int, rng: random.Random
     th = threading.Thread(target=ingester, daemon=True)
     th.start()
     kills: list[dict] = []
+    first_jobs = time.time() + 120
+    while (c.backlog() or 0) == 0 and time.time() < first_jobs:  # run 2's first kill came before any job
+        time.sleep(2)
     started = time.time()
     while len(kills) < kills_target:
         time.sleep(rng.uniform(5, 15))
@@ -331,10 +352,18 @@ def experiment(c: Cluster, kills_target: int, min_turns: int, rng: random.Random
             log("no Running worker to kill; waiting")
             continue
         victim = rng.choice(alive)
-        backlog = c.backlog()
+        backlog, leases = c.before_kill(victim)
         c.k("delete", "pod", victim, "--grace-period=0", "--force", "--wait=false", check=False)
-        kills.append({"at": time.time(), "pod": victim, "backlog": backlog, "alive_before": len(alive)})
-        log(f"kill {len(kills)}: {victim} (backlog {backlog}, {len(alive)} running)")
+        kills.append(
+            {
+                "at": time.time(),
+                "pod": victim,
+                "backlog": backlog,
+                "victim_leases": leases,
+                "alive_before": len(alive),
+            }
+        )
+        log(f"kill {len(kills)}: {victim} (backlog {backlog}, victim leases {leases}, {len(alive)} running)")
     # keep ingesting until the turn minimum is reached, then stop
     while sum(w.get("created", 0) for w in waves) * WAVE_TURNS < min_turns:
         time.sleep(2)
@@ -443,7 +472,8 @@ def write_text_report(path: Path, r: dict) -> None:
         out += [f"  {k}: {'yes' if ok else 'NO'}" for k, ok in {**v["preconditions"], **v["checks"]}.items()]
         out += [
             "",
-            f"kills: {len(r['kills'])} (with backlog > 0: {kills_with_backlog(r['kills'])})",
+            f"kills: {len(r['kills'])} (with backlog > 0: {kills_with_backlog(r['kills'])}; "
+            f"victim held a lease: {kills_with_lease(r['kills'])})",
             f"ingest waves: {len(r['waves'])}, turns ingested (DB): {s['turns']}",
             f"seconds: {r['seconds']}, drained: {r['drained']}",
             "",
