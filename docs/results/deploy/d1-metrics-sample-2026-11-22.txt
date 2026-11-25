@@ -1,0 +1,18 @@
+# GET /metrics from create_app with the database DOWN (port 1), after 3 requests; generated 2026-11-22
+# status 200
+ledger_http_request_duration_seconds_count{method="GET",route="/healthz"} 1.0
+ledger_http_request_duration_seconds_sum{method="GET",route="/healthz"} 0.5026721679996626
+ledger_http_request_duration_seconds_count{method="GET",route="/v1/turns/{turn_id}"} 1.0
+ledger_http_request_duration_seconds_sum{method="GET",route="/v1/turns/{turn_id}"} 0.003581695999855583
+ledger_http_request_duration_seconds_count{method="GET",route="__unmatched__"} 1.0
+ledger_http_request_duration_seconds_sum{method="GET",route="__unmatched__"} 0.015578280000227096
+ledger_http_request_duration_seconds_created{method="GET",route="/healthz"} 1.79535106068681e+09
+ledger_http_request_duration_seconds_created{method="GET",route="/v1/turns/{turn_id}"} 1.795351060692524e+09
+ledger_http_request_duration_seconds_created{method="GET",route="__unmatched__"} 1.7953510607095277e+09
+ledger_http_errors_total{method="GET",route="/healthz",status_class="5xx"} 1.0
+ledger_http_errors_total{method="GET",route="/v1/turns/{turn_id}",status_class="4xx"} 1.0
+ledger_http_errors_total{method="GET",route="__unmatched__",status_class="4xx"} 1.0
+ledger_http_errors_created{method="GET",route="/healthz",status_class="5xx"} 1.795351060686967e+09
+ledger_http_errors_created{method="GET",route="/v1/turns/{turn_id}",status_class="4xx"} 1.795351060692559e+09
+ledger_http_errors_created{method="GET",route="__unmatched__",status_class="4xx"} 1.7953510607095602e+09
+ledger_queue_scrape_success 0.0
