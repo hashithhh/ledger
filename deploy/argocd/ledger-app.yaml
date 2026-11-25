@@ -1,0 +1,42 @@
+# Vault 4.14. Ledger's Argo CD Application. Terraform creates it (deploy/terraform, enable_gitops)
+# through the argo/argocd-apps chart, so nobody `kubectl apply`s it by hand.
+#
+# The deploy gate: CI's publish-image job pushes ghcr.io/hashithhh/ledger:<full commit sha> only for a
+# push to deploy/layer whose test jobs all passed. Argo CD renders the chart with image.tag set to the
+# synced commit ($ARGOCD_APP_REVISION, substituted in Helm parameters: argo-cd docs v3.6.3,
+# user-guide/helm.md "Build Environment" and user-guide/build-environment.md). A commit whose CI failed
+# has no image, so its new pods cannot start, and maxUnavailable 0 keeps the old pods serving.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ledger
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hashithhh/ledger.git
+    targetRevision: deploy/layer
+    path: deploy/helm/ledger
+    helm:
+      parameters:
+        - name: image.tag
+          value: $ARGOCD_APP_REVISION
+        - name: secrets.existingSecret
+          value: ledger-secrets
+        - name: imagePullSecrets[0].name
+          value: ghcr-pull
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ledger
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m
