@@ -265,6 +265,72 @@ def production_environment(contract, checklist, journal, *, ollama_exe, utc):
     )
 
 
+# Amendment 6 (PROPOSED 2026-11-26): wait for a cool, idle GPU before every monitored run.
+INTERCOOL_THRESHOLD_C = (
+    38.0  # the same target l8-session.sh waits for before run 1; the 40 C guard is unchanged
+)
+INTERCOOL_HOLD_S = 60.0
+INTERCOOL_POLL_S = 5.0
+INTERCOOL_TIMEOUT_S = 2700.0
+
+
+def read_gpu_temperature() -> float | None:
+    """One `nvidia-smi` temperature read (C), or None when unreadable. Nothing is loaded while waiting."""
+    try:
+        done = run_command(
+            ("nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"), timeout=10
+        )
+        lines = done.stdout.strip().splitlines()
+        return float(lines[0]) if done.returncode == 0 and lines else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def wait_for_cool_gpu(
+    read: Callable[[], float | None] = read_gpu_temperature,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+    threshold_c: float = INTERCOOL_THRESHOLD_C,
+    hold_s: float = INTERCOOL_HOLD_S,
+    poll_s: float = INTERCOOL_POLL_S,
+    timeout_s: float = INTERCOOL_TIMEOUT_S,
+) -> dict:
+    """Wait until the GPU reads <= threshold for `hold_s` in a row (an unreadable sample is not cool).
+
+    Returns the series and whether the hold was reached. On timeout the run still starts and the
+    unchanged 40 C start guard decides (it excludes the run), so no new exclusion reason exists.
+    """
+    start = clock()
+    series: list[tuple[float, float | None]] = []
+    cool_since: float | None = None
+    while True:
+        now = clock() - start
+        t = read()
+        series.append((round(now, 1), t))
+        if t is not None and t <= threshold_c:
+            cool_since = now if cool_since is None else cool_since
+            if now - cool_since >= hold_s:
+                return {
+                    "reached": True,
+                    "waited_s": round(now, 1),
+                    "threshold_c": threshold_c,
+                    "hold_s": hold_s,
+                    "series": series,
+                }
+        else:
+            cool_since = None
+        if now >= timeout_s:
+            return {
+                "reached": False,
+                "waited_s": round(now, 1),
+                "threshold_c": threshold_c,
+                "hold_s": hold_s,
+                "series": series,
+            }
+        sleep(poll_s)
+
+
 class Session:
     """One owner session (or one virtual dry-run session): checklist once, a fresh environment per run."""
 
@@ -337,6 +403,13 @@ class Session:
         if self.started_utc is None:
             self.started_utc = self.utc()
         journal_path = out / f"{name}.journal.jsonl"
+        intercool = None
+        if not self.ctx.fake:  # Amendment 6: every real monitored run starts from a cool, idle GPU
+            hold = f"<= {INTERCOOL_THRESHOLD_C:g} C for {INTERCOOL_HOLD_S:g} s"
+            _say(f"{name}: waiting for the idle GPU to hold {hold}")
+            intercool = wait_for_cool_gpu()
+            state = "reached" if intercool["reached"] else "TIMED OUT (the 40 C start guard decides)"
+            _say(f"{name}: cool-down {state} after {intercool['waited_s']} s")
         capture = run_once(self.environment(contract, JsonlJournal(journal_path)), attempts=attempts)
         result = gate_result(capture)
         parsed = (capture.meta.get("conditions") or {}).get("parsed") or {}
@@ -352,6 +425,7 @@ class Session:
             **labels,
             "runner": self.ctx.runner_info(),
             "build_preflight": self.build_preflight,
+            "intercool": intercool,
             "contract_sha256": contract.sha256,
             "registration_commit": contract.registration_commit,
             "infra": capture.infra,
