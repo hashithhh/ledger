@@ -26,7 +26,11 @@ its job becomes claimable after the visibility timeout, another worker re-claims
   delay, so a live worker's lease never expires), `LEDGER_MAX_ATTEMPTS=5`, `LEDGER_RETRY_BACKOFF_S=5`,
   `LEDGER_JUDGE_TIMEOUT_S=30`, `LEDGER_COLD_START_MIN_SAMPLES=0`.
 - Workload: SYNTHETIC traces, `python -m ledger.bench.load` run inside the API pod (key on stdin),
-  **300 traces x 2 turns = 600 turns = 600 jobs**, ingested once before the kill phase.
+  in waves of **50 traces x 2 turns = 100 jobs**: a wave is ingested whenever the backlog (queued +
+  running jobs) is below 100, from before the first kill until the 40th kill; then ingest stops.
+  (Edited before any run, 2026-11-26: one 600-job batch could drain before 40 kills, because
+  restarted containers wait in CrashLoopBackOff and the kill clock would starve.)
+- Kill phase cap: 3600 s. If 40 confirmed kills are not reached by then, the run is INCOMPLETE.
 
 ## Kill method
 
@@ -70,7 +74,7 @@ attempts histogram, dead letters and reasons, kill timeline, kill-phase and drai
 ## Runs
 
 - **Smoke runs are not verdicts.** On pull requests the workflow runs a reduced smoke
-  (`--smoke`: 60 traces, 3 kills, preconditions scaled down) only to check the harness works.
+  (`--smoke`: 3 kills, at least 60 turns, at least 1 re-claimed job) only to check the harness works.
   Their files are CI artifacts, never committed as results, and say SMOKE in the first line.
 - **The verdict run:** the first full run started by `workflow_dispatch` on `main` after this
   pre-registration is merged. Its report file is the O4b verdict and is committed unchanged.
