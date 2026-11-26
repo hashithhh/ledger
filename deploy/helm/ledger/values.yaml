@@ -21,7 +21,7 @@ secrets:
 # Programmatic scorers only by default, as in docker-compose.yml: no judge is configured.
 config:
   LEDGER_SCORERS: "tool_call_correctness,path_efficiency"
-  LEDGER_TASK_COMPLETION_MODE: "original"
+  LEDGER_TASK_COMPLETION_MODE: "decomposed"   # ADR-006a, provisional until L3; "original" opts out
 extraEnv: []   # extra env entries for API and worker, e.g. a judge key via secretKeyRef
 
 api:

@@ -40,7 +40,9 @@ orders; only the fingerprint differs, and `ingest.py:91` turns that into a 409.
 | Golden vectors / tests | Add one test pinning "reordered turns → 409" and a sentence in ADR-009. | One golden digest changes (the out-of-order one) and must be re-pinned; add a test "reordered turns → replay". |
 | What it says about the data | The array order is information the client sent; but the server **does not keep it** (rows and responses are sorted), so A guards a value nobody can read back. | The trace is a set of turns keyed by `turn_index`, which is how it is stored, identified (`turn_id` uses the index) and served. |
 
-## Recommendation (mine; the owner decides): **B**, done once, before the first real data
+## Decision: **B** (owner, 2026-11-26). Implemented in the owner's `schema.py` rewrite, before the first real data (L2)
+
+Recommendation (Claude, run 7): **B**, done once, before the first real data
 
 Reasons: the server already treats a trace as turns keyed by `turn_index` (storage, ids, responses); a 409 for a
 difference it discards contradicts ADR-009's intent that a retrying client gets a replay; and the migration cost is
