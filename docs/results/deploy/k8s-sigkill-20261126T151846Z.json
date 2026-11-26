@@ -1,0 +1,1041 @@
+{
+ "measurement": "O4b crash safety on Kubernetes, SIGKILL mid-job, FAKE judge, SYNTHETIC traces",
+ "smoke": false,
+ "commit": "bcea386079ede49393028c4ef35a5ab180287317",
+ "requirements": {
+  "kills": 40,
+  "min_turns": 600,
+  "min_reclaimed": 20
+ },
+ "config": {
+  "LEDGER_SCORERS": "task_completion",
+  "LEDGER_TASK_COMPLETION_MODE": "original",
+  "LEDGER_JUDGE_BASE_URL": "http://fake-judge.ledger-chaos.svc.cluster.local:8000/v1",
+  "LEDGER_JUDGE_MODEL": "fake-judge",
+  "LEDGER_JUDGE_TEMPERATURE": "0",
+  "LEDGER_JUDGE_TIMEOUT_S": "30",
+  "LEDGER_COLD_START_MIN_SAMPLES": "0",
+  "LEDGER_VISIBILITY_TIMEOUT_S": "10",
+  "LEDGER_MAX_ATTEMPTS": "5",
+  "LEDGER_RETRY_BACKOFF_S": "5"
+ },
+ "judge_delay_s": [
+  2.0,
+  4.0
+ ],
+ "worker_replicas": 3,
+ "seed": 1,
+ "wave": {
+  "traces": 50,
+  "turns_per_trace": 2,
+  "backlog_floor": 100
+ },
+ "hardware_before": {
+  "lscpu": "CPU(s):                                  2\nModel name:                              AMD EPYC 7763 64-Core Processor",
+  "free_m": "total        used        free      shared  buff/cache   available\nMem:            7931        1404        3317          54        3567        6527\nSwap:           3071           0        3071",
+  "kernel": "7.0.0-1020-azure"
+ },
+ "waves": [
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 1.192,
+   "requests_per_s": 41.9,
+   "turns_per_s": 83.9,
+   "latency_ms": {
+    "p50": 86.31,
+    "p95": 179.95,
+    "p99": 292.47,
+    "max": 292.47
+   },
+   "at": 1795706416.3440201
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.897,
+   "requests_per_s": 55.7,
+   "turns_per_s": 111.4,
+   "latency_ms": {
+    "p50": 72.12,
+    "p95": 147.34,
+    "p99": 187.11,
+    "max": 187.11
+   },
+   "at": 1795706422.6581216
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.885,
+   "requests_per_s": 56.5,
+   "turns_per_s": 113.0,
+   "latency_ms": {
+    "p50": 60.71,
+    "p95": 144.16,
+    "p99": 190.11,
+    "max": 190.11
+   },
+   "at": 1795706549.3974419
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.794,
+   "requests_per_s": 62.9,
+   "turns_per_s": 125.9,
+   "latency_ms": {
+    "p50": 56.48,
+    "p95": 150.03,
+    "p99": 155.37,
+    "max": 155.37
+   },
+   "at": 1795706685.5977933
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.831,
+   "requests_per_s": 60.2,
+   "turns_per_s": 120.3,
+   "latency_ms": {
+    "p50": 55.48,
+    "p95": 143.22,
+    "p99": 154.98,
+    "max": 154.98
+   },
+   "at": 1795706832.9929993
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.805,
+   "requests_per_s": 62.1,
+   "turns_per_s": 124.2,
+   "latency_ms": {
+    "p50": 53.56,
+    "p95": 177.05,
+    "p99": 189.35,
+    "max": 189.35
+   },
+   "at": 1795707002.7793415
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.759,
+   "requests_per_s": 65.9,
+   "turns_per_s": 131.8,
+   "latency_ms": {
+    "p50": 52.88,
+    "p95": 158.86,
+    "p99": 190.9,
+    "max": 190.9
+   },
+   "at": 1795707148.0674303
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.852,
+   "requests_per_s": 58.7,
+   "turns_per_s": 117.3,
+   "latency_ms": {
+    "p50": 58.53,
+    "p95": 162.46,
+    "p99": 186.78,
+    "max": 186.78
+   },
+   "at": 1795707321.6929634
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.724,
+   "requests_per_s": 69.1,
+   "turns_per_s": 138.2,
+   "latency_ms": {
+    "p50": 58.49,
+    "p95": 125.3,
+    "p99": 146.52,
+    "max": 146.52
+   },
+   "at": 1795707568.885534
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.846,
+   "requests_per_s": 59.1,
+   "turns_per_s": 118.2,
+   "latency_ms": {
+    "p50": 58.39,
+    "p95": 159.17,
+    "p99": 163.6,
+    "max": 163.6
+   },
+   "at": 1795707809.0502226
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.923,
+   "requests_per_s": 54.2,
+   "turns_per_s": 108.3,
+   "latency_ms": {
+    "p50": 67.34,
+    "p95": 176.44,
+    "p99": 179.05,
+    "max": 179.05
+   },
+   "at": 1795708097.842995
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.724,
+   "requests_per_s": 69.0,
+   "turns_per_s": 138.1,
+   "latency_ms": {
+    "p50": 50.75,
+    "p95": 123.55,
+    "p99": 153.4,
+    "max": 153.4
+   },
+   "at": 1795708535.7646556
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.807,
+   "requests_per_s": 62.0,
+   "turns_per_s": 123.9,
+   "latency_ms": {
+    "p50": 64.7,
+    "p95": 168.53,
+    "p99": 176.61,
+    "max": 176.61
+   },
+   "at": 1795708804.420376
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.784,
+   "requests_per_s": 63.8,
+   "turns_per_s": 127.5,
+   "latency_ms": {
+    "p50": 58.98,
+    "p95": 129.24,
+    "p99": 137.54,
+    "max": 137.54
+   },
+   "at": 1795709006.8941112
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.852,
+   "requests_per_s": 58.7,
+   "turns_per_s": 117.4,
+   "latency_ms": {
+    "p50": 58.03,
+    "p95": 149.77,
+    "p99": 176.64,
+    "max": 176.64
+   },
+   "at": 1795709309.460677
+  },
+  {
+   "requests": 50,
+   "created": 50,
+   "rejected_429": 0,
+   "errors": 0,
+   "statuses": {
+    "201": 50
+   },
+   "turns": 100,
+   "seconds": 0.781,
+   "requests_per_s": 64.0,
+   "turns_per_s": 128.0,
+   "latency_ms": {
+    "p50": 56.48,
+    "p95": 167.23,
+    "p99": 174.95,
+    "max": 174.95
+   },
+   "at": 1795709743.421152
+  }
+ ],
+ "kills": [
+  {
+   "at": 1795706431.4925606,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 188,
+   "victim_jobs": [
+    15
+   ],
+   "restarts_before": 0,
+   "node_pid": 4473,
+   "restarts_after": 1,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706440.6850896,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 180,
+   "victim_jobs": [
+    24
+   ],
+   "restarts_before": 0,
+   "node_pid": 4481,
+   "restarts_after": 1,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706453.3846424,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 168,
+   "victim_jobs": [
+    24
+   ],
+   "restarts_before": 1,
+   "node_pid": 5440,
+   "restarts_after": 2,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706477.4006689,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 149,
+   "victim_jobs": [
+    52
+   ],
+   "restarts_before": 1,
+   "node_pid": 5194,
+   "restarts_after": 2,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706498.1491902,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 134,
+   "victim_jobs": [
+    67
+   ],
+   "restarts_before": 2,
+   "node_pid": 6373,
+   "restarts_after": 3,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706539.8001173,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 104,
+   "victim_jobs": [
+    98
+   ],
+   "restarts_before": 2,
+   "node_pid": 5901,
+   "restarts_after": 3,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706572.1694274,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 180,
+   "victim_jobs": [
+    123
+   ],
+   "restarts_before": 3,
+   "node_pid": 7076,
+   "restarts_after": 4,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706634.341554,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 134,
+   "victim_jobs": [
+    168
+   ],
+   "restarts_before": 3,
+   "node_pid": 7775,
+   "restarts_after": 4,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706691.589519,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 194,
+   "victim_jobs": [
+    209
+   ],
+   "restarts_before": 4,
+   "node_pid": 8837,
+   "restarts_after": 5,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795706797.0081074,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 121,
+   "victim_jobs": [
+    281
+   ],
+   "restarts_before": 5,
+   "node_pid": 11698,
+   "restarts_after": 5,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795706931.3996081,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 132,
+   "victim_jobs": [
+    370
+   ],
+   "restarts_before": 4,
+   "node_pid": 9850,
+   "restarts_after": 5,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795707021.996939,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 185,
+   "victim_jobs": [
+    418
+   ],
+   "restarts_before": 0,
+   "node_pid": 4482,
+   "restarts_after": 1,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795707033.3851376,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 174,
+   "victim_jobs": [
+    429
+   ],
+   "restarts_before": 5,
+   "node_pid": 15628,
+   "restarts_after": 5,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795707165.093118,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 189,
+   "victim_jobs": [
+    512
+   ],
+   "restarts_before": 1,
+   "node_pid": 15856,
+   "restarts_after": 2,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795707187.810399,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 177,
+   "victim_jobs": [
+    524
+   ],
+   "restarts_before": 6,
+   "node_pid": 14886,
+   "restarts_after": 6,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795707321.5831997,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 99,
+   "victim_jobs": [
+    602
+   ],
+   "restarts_before": 2,
+   "node_pid": 18520,
+   "restarts_after": 3,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795707355.5628505,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 184,
+   "victim_jobs": [
+    618
+   ],
+   "restarts_before": 3,
+   "node_pid": 21414,
+   "restarts_after": 4,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795707412.1047397,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 163,
+   "victim_jobs": [
+    639
+   ],
+   "restarts_before": 6,
+   "node_pid": 19081,
+   "restarts_after": 6,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795707544.196779,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 106,
+   "victim_jobs": [
+    695
+   ],
+   "restarts_before": 4,
+   "node_pid": 22390,
+   "restarts_after": 5,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795707644.6857047,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 170,
+   "victim_jobs": [
+    731
+   ],
+   "restarts_before": 5,
+   "node_pid": 26249,
+   "restarts_after": 5,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795707776.008095,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 110,
+   "victim_jobs": [
+    792
+   ],
+   "restarts_before": 7,
+   "node_pid": 24077,
+   "restarts_after": 7,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795707905.0819988,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 141,
+   "victim_jobs": [
+    860
+   ],
+   "restarts_before": 6,
+   "node_pid": 29429,
+   "restarts_after": 6,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795708033.3823028,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 100,
+   "victim_jobs": [
+    901
+   ],
+   "restarts_before": 7,
+   "node_pid": 27669,
+   "restarts_after": 7,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795708165.4727829,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 177,
+   "victim_jobs": [
+    924
+   ],
+   "restarts_before": 8,
+   "node_pid": 33844,
+   "restarts_after": 8,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795708297.24379,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 148,
+   "victim_jobs": [
+    953
+   ],
+   "restarts_before": 7,
+   "node_pid": 35721,
+   "restarts_after": 7,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795708427.7929218,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 122,
+   "victim_jobs": [
+    979
+   ],
+   "restarts_before": 8,
+   "node_pid": 37959,
+   "restarts_after": 9,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795708450.7562447,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 120,
+   "victim_jobs": [
+    981
+   ],
+   "restarts_before": 9,
+   "node_pid": 39541,
+   "restarts_after": 10,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795708482.2926857,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 116,
+   "victim_jobs": [
+    986
+   ],
+   "restarts_before": 9,
+   "node_pid": 40163,
+   "restarts_after": 9,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795708612.2944634,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 171,
+   "victim_jobs": [
+    1030
+   ],
+   "restarts_before": 10,
+   "node_pid": 40130,
+   "restarts_after": 11,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795708670.630534,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 149,
+   "victim_jobs": [
+    1053
+   ],
+   "restarts_before": 11,
+   "node_pid": 43292,
+   "restarts_after": 12,
+   "exit_code": 137,
+   "confirmed": true
+  },
+  {
+   "at": 1795708775.1603801,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 112,
+   "victim_jobs": [
+    1089
+   ],
+   "restarts_before": 8,
+   "node_pid": 42447,
+   "restarts_after": 8,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795708903.6520536,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 132,
+   "victim_jobs": [
+    1170
+   ],
+   "restarts_before": 10,
+   "node_pid": 45429,
+   "restarts_after": 10,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709035.972852,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 189,
+   "victim_jobs": [
+    1212
+   ],
+   "restarts_before": 12,
+   "node_pid": 45052,
+   "restarts_after": 12,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709165.6972423,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 163,
+   "victim_jobs": [
+    1238
+   ],
+   "restarts_before": 9,
+   "node_pid": 50312,
+   "restarts_after": 9,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709296.5801823,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 104,
+   "victim_jobs": [
+    1298
+   ],
+   "restarts_before": 13,
+   "node_pid": 52265,
+   "restarts_after": 13,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709429.1891088,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 159,
+   "victim_jobs": [
+    1342
+   ],
+   "restarts_before": 11,
+   "node_pid": 52534,
+   "restarts_after": 11,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709561.0480883,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 131,
+   "victim_jobs": [
+    1370
+   ],
+   "restarts_before": 10,
+   "node_pid": 56736,
+   "restarts_after": 10,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709692.7809398,
+   "pod": "ledger-worker-d45947794-qcxm6",
+   "backlog": 102,
+   "victim_jobs": [
+    1399
+   ],
+   "restarts_before": 14,
+   "node_pid": 58807,
+   "restarts_after": 14,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709826.0710862,
+   "pod": "ledger-worker-d45947794-6rbz7",
+   "backlog": 173,
+   "victim_jobs": [
+    1428
+   ],
+   "restarts_before": 12,
+   "node_pid": 60947,
+   "restarts_after": 12,
+   "exit_code": 137,
+   "confirmed": false
+  },
+  {
+   "at": 1795709956.682858,
+   "pod": "ledger-worker-d45947794-qklcd",
+   "backlog": 142,
+   "victim_jobs": [
+    1459
+   ],
+   "restarts_before": 11,
+   "node_pid": 63115,
+   "restarts_after": 11,
+   "exit_code": 137,
+   "confirmed": false
+  }
+ ],
+ "seconds": {
+  "kill_phase": 3657.3,
+  "drain": 206.9
+ },
+ "drained": true,
+ "sql": {
+  "turns": [
+   [
+    1600
+   ]
+  ],
+  "job_states": [
+   [
+    "done",
+    1600
+   ]
+  ],
+  "attempts": [
+   [
+    1,
+    1560
+   ],
+   [
+    2,
+    40
+   ]
+  ],
+  "reclaimed": [
+   [
+    40
+   ]
+  ],
+  "dup_version_groups": [],
+  "dup_scorer_groups": [],
+  "score_rows": [
+   [
+    1600
+   ]
+  ],
+  "done_unscored": [
+   [
+    0
+   ]
+  ],
+  "dead_reasons": [],
+  "backlog": [
+   [
+    0
+   ]
+  ]
+ },
+ "summary": {
+  "turns": 1600,
+  "expected_jobs": 1600,
+  "job_states": {
+   "done": 1600
+  },
+  "jobs_total": 1600,
+  "missing_jobs": 0,
+  "not_terminal": 0,
+  "lost": 0,
+  "dead": 0,
+  "dead_reasons": {},
+  "done_unscored": 0,
+  "double_scored": 0,
+  "multi_score_turn_scorer_pairs": 0,
+  "score_rows": 1600,
+  "attempts": {
+   "1": 1560,
+   "2": 40
+  }
+ },
+ "reclaimed": 40,
+ "interrupted": {
+  "interrupted_jobs": 18,
+  "ended": {
+   "done, attempts >= 2": 17,
+   "done, attempts 1": 1
+  }
+ },
+ "verdict": {
+  "result": "INCOMPLETE",
+  "checks": {
+   "lost == 0": true,
+   "double_scored == 0": true,
+   "done_unscored == 0": true,
+   "backlog drained": true
+  },
+  "preconditions": {
+   "confirmed kills with a lease >= 40": false,
+   "turns >= 600": true,
+   "re-claimed jobs >= 20": true
+  }
+ },
+ "hardware_after": {
+  "lscpu": "CPU(s):                                  2\nModel name:                              AMD EPYC 7763 64-Core Processor",
+  "free_m": "total        used        free      shared  buff/cache   available\nMem:            7931        1795        1152          83        5380        6136\nSwap:           3071           0        3071",
+  "kernel": "7.0.0-1020-azure"
+ },
+ "log": [
+  "15:20:07Z installed: 1 API, 3 workers, bundled Postgres, FAKE judge",
+  "15:20:19Z wave 1: created 50, statuses {'201': 50}",
+  "15:20:25Z wave 2: created 50, statuses {'201': 50}",
+  "15:20:32Z kill 1: ledger-worker-d45947794-6rbz7 jobs [15] backlog 188 restarts 0->1 exit 137 (counted 1/40)",
+  "15:20:42Z kill 2: ledger-worker-d45947794-qcxm6 jobs [24] backlog 180 restarts 0->1 exit 137 (counted 2/40)",
+  "15:21:05Z kill 3: ledger-worker-d45947794-qcxm6 jobs [24] backlog 168 restarts 1->2 exit 137 (counted 3/40)",
+  "15:21:30Z kill 4: ledger-worker-d45947794-6rbz7 jobs [52] backlog 149 restarts 1->2 exit 137 (counted 4/40)",
+  "15:22:07Z kill 5: ledger-worker-d45947794-6rbz7 jobs [67] backlog 134 restarts 2->3 exit 137 (counted 5/40)",
+  "15:22:31Z wave 3: created 50, statuses {'201': 50}",
+  "15:22:42Z kill 6: ledger-worker-d45947794-qcxm6 jobs [98] backlog 104 restarts 2->3 exit 137 (counted 6/40)",
+  "15:23:43Z kill 7: ledger-worker-d45947794-6rbz7 jobs [123] backlog 180 restarts 3->4 exit 137 (counted 7/40)",
+  "15:24:39Z kill 8: ledger-worker-d45947794-qcxm6 jobs [168] backlog 134 restarts 3->4 exit 137 (counted 8/40)",
+  "15:24:47Z wave 4: created 50, statuses {'201': 50}",
+  "15:26:27Z kill 9: ledger-worker-d45947794-6rbz7 jobs [209] backlog 194 restarts 4->5 exit 137 (counted 9/40)",
+  "15:27:15Z wave 5: created 50, statuses {'201': 50}",
+  "15:28:38Z kill 10: ledger-worker-d45947794-6rbz7 jobs [281] backlog 121 restarts 5->5 exit 137 (counted 9/40)",
+  "15:30:04Z wave 6: created 50, statuses {'201': 50}",
+  "15:30:14Z kill 11: ledger-worker-d45947794-qcxm6 jobs [370] backlog 132 restarts 4->5 exit 137 (counted 10/40)",
+  "15:30:23Z kill 12: ledger-worker-d45947794-qklcd jobs [418] backlog 185 restarts 0->1 exit 137 (counted 11/40)",
+  "15:32:30Z wave 7: created 50, statuses {'201': 50}",
+  "15:32:34Z kill 13: ledger-worker-d45947794-qcxm6 jobs [429] backlog 174 restarts 5->5 exit 137 (counted 11/40)",
+  "15:32:57Z kill 14: ledger-worker-d45947794-qklcd jobs [512] backlog 189 restarts 1->2 exit 137 (counted 12/40)",
+  "15:35:08Z kill 15: ledger-worker-d45947794-6rbz7 jobs [524] backlog 177 restarts 6->6 exit 137 (counted 12/40)",
+  "15:35:24Z wave 8: created 50, statuses {'201': 50}",
+  "15:35:44Z kill 16: ledger-worker-d45947794-qklcd jobs [602] backlog 99 restarts 2->3 exit 137 (counted 13/40)",
+  "15:36:42Z kill 17: ledger-worker-d45947794-qklcd jobs [618] backlog 184 restarts 3->4 exit 137 (counted 14/40)",
+  "15:38:53Z kill 18: ledger-worker-d45947794-qcxm6 jobs [639] backlog 163 restarts 6->6 exit 137 (counted 14/40)",
+  "15:39:30Z wave 9: created 50, statuses {'201': 50}",
+  "15:40:33Z kill 19: ledger-worker-d45947794-qklcd jobs [695] backlog 106 restarts 4->5 exit 137 (counted 15/40)",
+  "15:42:45Z kill 20: ledger-worker-d45947794-qklcd jobs [731] backlog 170 restarts 5->5 exit 137 (counted 15/40)",
+  "15:43:31Z wave 10: created 50, statuses {'201': 50}",
+  "15:44:56Z kill 21: ledger-worker-d45947794-6rbz7 jobs [792] backlog 110 restarts 7->7 exit 137 (counted 15/40)",
+  "15:47:06Z kill 22: ledger-worker-d45947794-qklcd jobs [860] backlog 141 restarts 6->6 exit 137 (counted 15/40)",
+  "15:48:20Z wave 11: created 50, statuses {'201': 50}",
+  "15:49:14Z kill 23: ledger-worker-d45947794-qcxm6 jobs [901] backlog 100 restarts 7->7 exit 137 (counted 15/40)",
+  "15:51:26Z kill 24: ledger-worker-d45947794-6rbz7 jobs [924] backlog 177 restarts 8->8 exit 137 (counted 15/40)",
+  "15:53:38Z kill 25: ledger-worker-d45947794-qklcd jobs [953] backlog 148 restarts 7->7 exit 137 (counted 15/40)",
+  "15:54:00Z kill 26: ledger-worker-d45947794-qcxm6 jobs [979] backlog 122 restarts 8->9 exit 137 (counted 16/40)",
+  "15:54:32Z kill 27: ledger-worker-d45947794-qcxm6 jobs [981] backlog 120 restarts 9->10 exit 137 (counted 17/40)",
+  "15:55:37Z wave 12: created 50, statuses {'201': 50}",
+  "15:56:43Z kill 28: ledger-worker-d45947794-6rbz7 jobs [986] backlog 116 restarts 9->9 exit 137 (counted 17/40)",
+  "15:57:40Z kill 29: ledger-worker-d45947794-qcxm6 jobs [1030] backlog 171 restarts 10->11 exit 137 (counted 18/40)",
+  "15:59:26Z kill 30: ledger-worker-d45947794-qcxm6 jobs [1053] backlog 149 restarts 11->12 exit 137 (counted 19/40)",
+  "16:00:06Z wave 13: created 50, statuses {'201': 50}",
+  "16:01:35Z kill 31: ledger-worker-d45947794-qklcd jobs [1089] backlog 112 restarts 8->8 exit 137 (counted 19/40)",
+  "16:03:29Z wave 14: created 50, statuses {'201': 50}",
+  "16:03:44Z kill 32: ledger-worker-d45947794-6rbz7 jobs [1170] backlog 132 restarts 10->10 exit 137 (counted 19/40)",
+  "16:05:56Z kill 33: ledger-worker-d45947794-qcxm6 jobs [1212] backlog 189 restarts 12->12 exit 137 (counted 19/40)",
+  "16:08:07Z kill 34: ledger-worker-d45947794-qklcd jobs [1238] backlog 163 restarts 9->9 exit 137 (counted 19/40)",
+  "16:08:31Z wave 15: created 50, statuses {'201': 50}",
+  "16:10:17Z kill 35: ledger-worker-d45947794-qcxm6 jobs [1298] backlog 104 restarts 13->13 exit 137 (counted 19/40)",
+  "16:12:30Z kill 36: ledger-worker-d45947794-6rbz7 jobs [1342] backlog 159 restarts 11->11 exit 137 (counted 19/40)",
+  "16:14:42Z kill 37: ledger-worker-d45947794-qklcd jobs [1370] backlog 131 restarts 10->10 exit 137 (counted 19/40)",
+  "16:15:45Z wave 16: created 50, statuses {'201': 50}",
+  "16:16:53Z kill 38: ledger-worker-d45947794-qcxm6 jobs [1399] backlog 102 restarts 14->14 exit 137 (counted 19/40)",
+  "16:19:07Z kill 39: ledger-worker-d45947794-6rbz7 jobs [1428] backlog 173 restarts 12->12 exit 137 (counted 19/40)",
+  "16:21:17Z kill 40: ledger-worker-d45947794-qklcd jobs [1459] backlog 142 restarts 11->11 exit 137 (counted 19/40)",
+  "16:24:49Z verdict: INCOMPLETE"
+ ]
+}
