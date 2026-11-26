@@ -83,7 +83,7 @@ from ledger.perf_preflight import (
     session_ollama_check,
     session_preflight,
 )
-from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once
+from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once, wait_gpu_cool
 from ledger.perf_telemetry import PMON_ARGV, PmonLineParser, run_command
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -103,6 +103,7 @@ SCENARIOS = {
     "timeout": Scenario(timeout_at=5),
     "low_ram": Scenario(free_ram_gib=2.5),
     "hot_start": Scenario(idle_temperature_c=45),
+    "never_cool": Scenario(idle_temperature_c=39),  # Under the 40 C guard, over the 38 C pre-run wait.
     "preload_vram": Scenario(idle_memory_mib=1000, linux_idle_memory_mib=1000),
     "wrong_scheme": Scenario(power_scheme_guid="00000000-0000-0000-0000-000000000000"),
     "no_unload": Scenario(keep_loaded=True),
@@ -333,9 +334,85 @@ class Session:
             contract, self.checklist, journal, ollama_exe=self.ctx.args.ollama_exe, utc=self.utc
         )
 
-    def run(self, out: Path, name: str, contract: PerfContract, *, attempts: int = 3, **labels) -> dict:
+    def cool(self, contract: PerfContract) -> dict:
+        """Pre-run cool wait (Amendment 6, PROPOSED): unload, then hold <= 38 C; outside the run."""
+        virtual = self.virtual
+        transport = None if virtual is None else httpx.MockTransport(virtual.handler)
+        runner = run_command if virtual is None else virtual.runner
+        clock = time.perf_counter if virtual is None else virtual.clock
+        sleep = time.sleep if virtual is None else virtual.idle
+        client = httpx.Client(base_url="http://127.0.0.1:11434", transport=transport)
+
+        def unload() -> dict:
+            body = {"model": contract.model, "keep_alive": 0}
+            try:
+                response = client.post("/api/generate", json=body, timeout=contract.guards.max_host_gap_s)
+            except httpx.HTTPError as exc:
+                return {"http_status": None, "done_reason": None, "error": type(exc).__name__}
+            try:
+                reason = response.json().get("done_reason")
+            except ValueError:
+                reason = None
+            return {"http_status": response.status_code, "done_reason": reason, "error": None}
+
+        _say("Pre-run cool wait: unload, then GPU <= 38 C for 60 s (every 5 s, at most 45 min). Hands off.")
+        try:
+            record = wait_gpu_cool(runner=runner, clock=clock, sleep=sleep, unload=unload)
+        finally:
+            client.close()
+        state = "TIMED OUT" if record["timed_out"] else "done"
+        _say(
+            f"Pre-run cool wait {state} after {record['waited_s']:.0f} s; "
+            f"last reading {record['series'][-1][1]} C"
+        )
+        return record
+
+    def _excluded(self, contract: PerfContract, labels: dict, intercool: dict) -> dict:
+        """A run that was never started: no telemetry, no requests, exit 2 with gpu_cool_timeout."""
+        decision = {
+            "exit_code": 2,
+            "state": "error",
+            "reasons": ["gpu_cool_timeout"],
+            "signals": [],
+            "attempt_rates": [],
+            "attempt_passes": [],
+            "run_median_rate": None,
+            "decode_regressed": None,
+        }
+        return {
+            "label": _label(self.ctx.fake),
+            "fake": self.ctx.fake,
+            "experiment": self.ctx.experiment,
+            "session": self.session,
+            **labels,
+            "runner": self.ctx.runner_info(),
+            "build_preflight": self.build_preflight,
+            "contract_sha256": contract.sha256,
+            "registration_commit": contract.registration_commit,
+            "intercool": intercool,
+            "infra": [],
+            "preflight": [],
+            "meta": {},
+            "telemetry": None,
+            "requests": [],
+            "decision": decision,
+            "core_decision": dict(decision),
+            "analysis": None,
+            "evidence_sha256": None,
+            "evidence": None,
+            "loaded": None,
+            "journal": None,
+        }
+
+    def run(
+        self, out: Path, name: str, contract: PerfContract, *, attempts: int = 3, cool: bool = False, **labels
+    ) -> dict:
         if self.started_utc is None:
             self.started_utc = self.utc()
+        intercool = self.cool(contract) if cool else None
+        if intercool is not None and intercool["timed_out"]:
+            _say(f"{name}: NOT STARTED, excluded (exit 2) ['gpu_cool_timeout']")
+            return self._excluded(contract, labels, intercool)
         journal_path = out / f"{name}.journal.jsonl"
         capture = run_once(self.environment(contract, JsonlJournal(journal_path)), attempts=attempts)
         result = gate_result(capture)
@@ -367,6 +444,8 @@ class Session:
             "loaded": loaded_window(evidence) if evidence else None,
             "journal": {"file": journal_path.name, "sha256": journal_sha},
         }
+        if intercool is not None:
+            document["intercool"] = intercool
         record = {
             "contract_snapshot": capture.contract_snapshot,
             "evidence": evidence,
@@ -463,7 +542,7 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
             out.mkdir(parents=True, exist_ok=False)
             codes = []
             for n in (1, 2):
-                document = session.run(out, f"run-{n}", ctx.contract, run=n)
+                document = session.run(out, f"run-{n}", ctx.contract, cool=True, run=n)
                 document["summary"] = l8_run_summary(document)
                 _write(out / f"run-{n}.json", document)
                 codes.append(0 if document["summary"]["valid"] else 2)
@@ -1057,6 +1136,12 @@ def main_setup(
     rehearsal.add_argument("--ollama-exe", default=r"C:\Users\hashi\AppData\Local\Programs\Ollama\ollama.exe")
     rehearsal.add_argument("--short", action="store_true", help="four scored requests per attempt only")
     rehearsal.add_argument("--dry-run", action="store_true", help="synthetic transport and virtual time")
+    rehearsal.add_argument(
+        "--contract",
+        type=Path,
+        help="real Linux rehearsals: the l8-contract.json built from capture-pins (Amendment 5 10.5: pins "
+        "before rehearsals); not used with --dry-run",
+    )
     rehearsal.add_argument(
         "--foreign-workload",
         type=int,

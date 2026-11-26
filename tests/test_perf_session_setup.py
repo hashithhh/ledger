@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -50,7 +51,11 @@ def setup_providers(tmp_path, monkeypatch):
 
     monkeypatch.setattr(perf_runners, "run_command", processes)
     monkeypatch.setattr("ledger.perf_telemetry.run_command", processes)
-    return SimpleNamespace(root=tmp_path / "scratchpad" / "outputs", status=status)
+    # Amendment 5 10.5: a real Linux rehearsal runs on the owner's pinned contract (capture-pins first).
+    pinned = replace(PerfContract(), power_settings_sha256="e" * 64, process_allowlist=("gnome-shell",))
+    contract = tmp_path / "l8-contract.json"
+    contract.write_text(json.dumps(pinned.to_snapshot()), encoding="utf-8", newline="\n")
+    return SimpleNamespace(root=tmp_path / "scratchpad" / "outputs", status=status, contract=contract)
 
 
 def fake_version(contract, result=200):
@@ -201,7 +206,8 @@ def test_rehearsal_unavailable_ollama_refuses_before_output_or_checklist(
     setup_providers.status("PROPOSED")
     monkeypatch.setattr(perf_rehearsal, "session_ollama_check", lambda c, **kw: fake_version(c, None))
     monkeypatch.setattr(perf_rehearsal, "confirm_checklist", lambda *a, **kw: pytest.fail("no checklist"))
-    args = ["rehearse", "--out-root", str(setup_providers.root)] + (["--dry-run"] if dry else [])
+    args = ["rehearse", "--out-root", str(setup_providers.root)]
+    args += ["--dry-run"] if dry else ["--contract", str(setup_providers.contract)]
     assert perf_runners.main_setup(args, script=ROOT / "scripts/perf/setup.py") == 2
     assert not setup_providers.root.exists()
     assert "REFUSED (exit 2): ollama_session_unavailable" in capsys.readouterr().out
@@ -225,15 +231,54 @@ def test_hardware_rehearsal_accepts_and_records_status_using_only_fake_providers
     monkeypatch.setattr(perf_runners, "production_environment", no_hardware)
     assert (
         perf_runners.main_setup(
-            ["rehearse", "--out-root", str(setup_providers.root)], script=ROOT / "scripts/perf/setup.py"
+            [
+                *("rehearse", "--out-root", str(setup_providers.root)),
+                *("--contract", str(setup_providers.contract)),
+            ],
+            script=ROOT / "scripts/perf/setup.py",
         )
         == 2
     )
     report = json.loads(next(setup_providers.root.glob("rehearsal-*/rehearsal.json")).read_text())
+    pinned = report["contract_snapshot"]["contract"]
+    assert pinned["power_settings_sha256"] == "e" * 64 and pinned["process_allowlist"] == ["gnome-shell"]
     assert report["closed_file_status"] == status
     assert report["build_preflight"]["closed_file_status"] == status
     assert report["failure"] == "ValueError: FAKE stop after successful setup"
     assert f"deny-list status: {status}" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("extra", "message"),
+    [
+        ([], "a real Linux rehearsal needs --contract"),
+        (["--dry-run", "--contract", "CONTRACT"], "--contract applies to real rehearsals only"),
+        (["--contract", "FAKE"], "needs a real Linux contract, not a FAKE or Windows one"),
+        (["--contract", "MISSING"], "rehearsal contract refused"),
+    ],
+)
+def test_real_linux_rehearsal_needs_the_pinned_contract_before_output_or_checklist(
+    setup_providers, monkeypatch, capsys, tmp_path, extra, message
+):
+    # Amendment 5 10.5: the registered defaults carry no power-settings hash (4.5 rule 5) or allowlist
+    # (4.8), so without the owner's pinned contract every real Linux preflight failed power_settings_changed.
+    fake = tmp_path / "fake-contract.json"
+    fake.write_text(json.dumps(fake_contract(linux=True).to_snapshot()), encoding="utf-8", newline="\n")
+    swap = {"CONTRACT": str(setup_providers.contract), "FAKE": str(fake), "MISSING": str(tmp_path / "none")}
+    monkeypatch.setattr(perf_rehearsal, "session_ollama_check", lambda c, **kw: pytest.fail("no Ollama"))
+    monkeypatch.setattr(perf_rehearsal, "confirm_checklist", lambda *a, **kw: pytest.fail("no checklist"))
+    args = ["rehearse", "--out-root", str(setup_providers.root), *(swap.get(a, a) for a in extra)]
+    assert perf_runners.main_setup(args, script=ROOT / "scripts/perf/setup.py") == 2
+    assert not setup_providers.root.exists()
+    assert message in capsys.readouterr().out
+
+
+def test_windows_rehearsal_keeps_the_registered_defaults_and_refuses_a_contract(setup_providers, monkeypatch):
+    monkeypatch.setattr(perf_rehearsal, "registered_platform", lambda: "windows")
+    monkeypatch.setattr(perf_rehearsal, "session_ollama_check", lambda c, **kw: pytest.fail("no Ollama"))
+    args = ["rehearse", "--out-root", str(setup_providers.root), "--contract", str(setup_providers.contract)]
+    assert perf_runners.main_setup(args, script=ROOT / "scripts/perf/setup.py") == 2
+    assert not setup_providers.root.exists()
 
 
 @pytest.mark.parametrize("name", ["日本語", "café", "name\ncontrol"])

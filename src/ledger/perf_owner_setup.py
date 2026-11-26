@@ -16,7 +16,7 @@ from ledger.perf_contract import (
     readable_text,
     registered_platform,
 )
-from ledger.perf_evidence import document_sha256
+from ledger.perf_evidence import model_export_sha256_of
 from ledger.perf_loop import (
     HOST_LOOP_SCRIPT,
     GpuLineParser,
@@ -129,7 +129,7 @@ def capture_pins_linux(
     settings = server_settings_line(journal.stdout or "")
     executables = executable_pins_record(root)
     return {
-        "model_export_sha256": document_sha256(show),
+        "model_export_sha256": model_export_sha256_of(show),
         "power_settings_sha256": sample["power_settings_sha256"],
         "performance_mode": args.performance_mode,
         "process_allowlist": processes,
@@ -178,7 +178,7 @@ def capture_pins(args, *, runner=run_command, linux_kw=None):
     if result.returncode or not re.fullmatch(r"[0-9a-f]{64}", digest):
         raise ValueError("power settings hash unreadable")
     pins = {
-        "model_export_sha256": document_sha256(show),
+        "model_export_sha256": model_export_sha256_of(show),
         "power_settings_sha256": digest,
         "performance_mode": args.performance_mode,
         "process_allowlist": processes,
