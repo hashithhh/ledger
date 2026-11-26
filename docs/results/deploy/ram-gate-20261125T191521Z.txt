@@ -28,4 +28,3 @@ Mem:           14772        4743         762          96        9583       10028
 Swap:          11481           1       11480
 NAME                   MEM USAGE / LIMIT     CPU %
 ledger-control-plane   1.036GiB / 14.43GiB   15.74%
-
