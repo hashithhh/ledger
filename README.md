@@ -27,7 +27,7 @@ docs.
 | Do it automatically by rule | LangSmith automation rules; Confident AI (vendor-claimed) | No |
 | Per-step / trajectory scoring | Langfuse, LangSmith, Phoenix, Braintrust, DeepEval, Promptfoo, MLflow | No |
 | CI job that fails on regression | Langfuse action, Promptfoo action, Braintrust (PR comment) | No |
-| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | **Automatic folding is disabled by default.** Folding remains off (ADR-017): the structural baseline (L4) and the embedding challenger (L4c) fired their kill threshold; only a synthetic redesign with a designer leak passed (L4b). Absence in other tools is UNVERIFIED |
+| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | **Not a Ledger feature (owner decision 2026-11-26, ADR-017).** Folding is off: the structural baseline (L4) and the embedding challenger (L4c) fired their kill threshold; only a synthetic redesign with a designer leak passed (L4b). Absence in other tools is UNVERIFIED |
 | Judge reliability published and used as a gate | Not found in the tools checked (UNVERIFIED) | **Partly.** Ledger publishes judge **noise** (σ: L1, L1b), including a fired kill threshold for task completion; judge **validity** against human labels (L3) is not measured, and no code uses either as a gate |
 
 ## What it does
@@ -87,9 +87,10 @@ unverified), or Nexus attribution manifests (`python -m ledger.adapters.nexus`, 
 any OpenAI-compatible endpoint (`LEDGER_JUDGE_BASE_URL`, `_MODEL`, `_TEMPERATURE`; see `.env.example`);
 without one only the programmatic scorers run.
 
-To opt in to the frozen L1b task-completion implementation, set
-LEDGER_TASK_COMPLETION_MODE=decomposed alongside LEDGER_SCORERS=task_completion,groundedness
-and your judge configuration. The local L1b run used ledger-judge-qwen3-4b-8k, temperature 0.3,
+Docker Compose and the Helm chart default the task-completion scorer to the frozen L1b decomposed
+implementation (ADR-006a, accepted 2026-11-26, provisional until the L3 human labels; the library default
+stays `original` until the owner's scorer rewrite); set LEDGER_TASK_COMPLETION_MODE=original to use the P0
+prompts instead. Enable it with LEDGER_SCORERS=task_completion,groundedness and your judge configuration. The local L1b run used ledger-judge-qwen3-4b-8k, temperature 0.3,
 LEDGER_JUDGE_MAX_TOKENS=2048, and
 LEDGER_JUDGE_EXTRA_BODY={"response_format":{"type":"json_object"}}.
 The implementation preserves the frozen prompt and {0, 0.5, 1} aggregation, derives a rationale from
@@ -100,7 +101,8 @@ the worker cannot supply it. See [ADR-020](docs/adr/020-pin-replay-scorer-versio
 [ADR-021](docs/adr/021-opt-in-decomposed-task-completion.md).
 
 For the existing Nexus query API, use [the Ledger-side bridge](docs/runbooks/nexus-gate.md). It
-requires no Nexus application changes and supports task-completion-only suites; context/tool evidence
+requires no Nexus application changes and supports task-completion-only suites (Nexus records no tool calls, so
+tool_call_correctness and path_efficiency are not measured on Nexus: owner decision 2026-11-26, option A); context/tool evidence
 is unavailable from the synchronous response.
 
 Review and gate:
@@ -174,7 +176,7 @@ design before any number existed and are never edited. Current status:
 | Row | What | Status |
 |---|---|---|
 | L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 accepted by the owner (2026-10-01): local judge as the groundedness default only, no measured task-completion default |
-| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) is Proposed, not accepted, and not enabled by default. The service now offers the frozen scorer as an explicit opt-in; human-label validity remains unmeasured |
+| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) was accepted on 2026-11-26, provisional until L3; Compose and the Helm chart now default to it (`original` opts out). Human-label validity remains unmeasured |
 | L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner. A synthetic dry run of the workload runner and the Nexus adapter passed on 2026-10-02 (not counted) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |
@@ -195,7 +197,7 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
 
 - **No shipped default judge for task completion.** The local judge fired L1's kill threshold with the original
   prompts; a decomposed scorer passed L1b's noise target on 30 synthetic turns (weak evidence, no labels) and is
-  available as an explicit opt-in; adopting it as the default remains proposed (ADR-006a). Whether any task-completion score is *correct* is unmeasured (L3).
+  the Compose/Helm default since 2026-11-26 (ADR-006a, provisional until L3). Whether any task-completion score is *correct* is unmeasured (L3).
 - **No human agreement.** The P0 labels were written by Claude (owner override); L3 (blind owner labels)
   is not run.
 - **No dedup validation on real traces.** L4 and L4c failed on synthetic data; L4b passed only on
