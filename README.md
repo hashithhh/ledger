@@ -118,6 +118,53 @@ linted and **exercised on GitHub against a synthetic three-case suite**: the unc
 and an injected path loop returns regression. [The verified run](https://github.com/hashithhh/ledger/actions/runs/37824388429)
 also builds the image and checks Compose recovery. This is not a real Nexus gate or the L6 measurement.
 
+## Deploy
+
+Three ways to run Ledger, each with what has been shown so far.
+
+**Compose (one host).** The quick start above: `docker compose up` runs Postgres, migrations, the
+API and the worker. CI's `image-and-compose-smoke` job builds the image and runs
+`scripts/compose_smoke.sh` (`/healthz` 200, 503 with the database stopped, 200 again; the worker
+survives a database restart).
+
+**Helm chart** (`deploy/helm/ledger/`, values in `values.yaml`):
+
+- `image.tag` is required (a full commit SHA in GitOps); rendering without it fails.
+- Every secret comes from one pre-created Secret, `secrets.existingSecret` (keys `postgres-password`,
+  or `database-url` for an external database, and optional `metrics-token`). The chart never
+  generates a password.
+- Migrations run in an init container of the API and worker pods (`ledger-entrypoint migrate`,
+  retried until the database answers), not in a pre-install hook Job: with the bundled Postgres a
+  hook Job runs before the database exists and never finishes (reasons in
+  [the results log, run 2](docs/results/deploy-layer-2026-11-22.md)).
+- Readiness is `/healthz`, liveness is TCP; Prometheus scrape annotations on API and worker pods; the
+  "Ledger operational" Grafana dashboard as a ConfigMap for the Grafana sidecar.
+- Shown: CI's `helm-chart` job on a kind cluster (lint, kubeconform, install, `helm test`, upgrade),
+  [`d2-helm-ci-2026-11-25.txt`](docs/results/deploy/d2-helm-ci-2026-11-25.txt); an install on the
+  owner's laptop with `helm test` Succeeded,
+  [`d3-chart-smoke-20261125T192539Z.txt`](docs/results/deploy/d3-chart-smoke-20261125T192539Z.txt).
+
+**Terraform local environment** (`deploy/terraform/`, see its README): a kind cluster, then three
+flags: `enable_argocd`, `enable_monitoring` (Prometheus server and Grafana) and `enable_gitops` (repo
+credentials, image pull secret, the Argo CD Application; token files are read from paths, never
+passed as values). `ram-gate.sh` applies the stages one at a time and records memory after each.
+Shown: a full apply in CI,
+[`d3-local-env-ci-2026-11-25.txt`](docs/results/deploy/d3-local-env-ci-2026-11-25.txt); the RAM gate on
+the owner's laptop with all three stages up (stage 3 needed one manual retry after a chart download
+timeout),
+[`ram-gate-20261125T191521Z.txt`](docs/results/deploy/ram-gate-20261125T191521Z.txt) and
+[`ram-gate-20261125T191521Z-stage3-retry.txt`](docs/results/deploy/ram-gate-20261125T191521Z-stage3-retry.txt).
+
+**GitOps with Argo CD** (`deploy/argocd/ledger-app.yaml`): the Application tracks `deploy/layer` and
+sets `image.tag` to the synced commit (`$ARGOCD_APP_REVISION`). The gate is CI's `publish-image` job:
+it pushes `ghcr.io/hashithhh/ledger:<full commit sha>` only for a push to `deploy/layer` whose test
+jobs all passed, so a commit whose CI failed has no image and its new pods cannot start, while
+`maxUnavailable: 0` keeps the old pods serving. Shown: Argo CD substituting the revision on a CI
+runner, [`d4-argocd-ci-2026-11-25.txt`](docs/results/deploy/d4-argocd-ci-2026-11-25.txt).
+**Not shown yet:** the end-to-end flow on the owner's cluster (a merged PR, CI publishes its image,
+Argo CD syncs it with no manual apply; vault 4.14). "Runs on Kubernetes with GitOps" is claimed only
+once `deploy/argocd/gitops-evidence.sh` has recorded it; that evidence does not exist yet.
+
 ## Measurements
 
 Only numbers from real runs, with their conditions, are recorded — in
@@ -188,6 +235,7 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
 | `src/ledger/bench/` | L4/L4b/L4c, L5/L5b/L5c, L7 and load harnesses |
 | `migrations/` | Alembic, raw SQL only |
 | `web/` | the review queue (React + TypeScript) |
+| `deploy/` | Helm chart, Terraform local environment (kind, Argo CD, Prometheus, Grafana), Argo CD Application, Grafana dashboard |
 | `docs/adr/` | decisions; 009+ are provisional until measured |
 | `probe/` | the P0 judge probe (separate, frozen); `probe/v3/` is the L1b follow-up |
 
