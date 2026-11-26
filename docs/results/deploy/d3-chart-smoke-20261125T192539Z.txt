@@ -23,4 +23,3 @@ Phase:          Succeeded
 
 POD LOGS: ledger-test-healthz (healthz)
 healthz ok: {'status': 'ok', 'db': 'ok'}
-
