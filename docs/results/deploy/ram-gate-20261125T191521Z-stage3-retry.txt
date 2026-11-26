@@ -1,0 +1,38 @@
+# RAM gate stage 3 retry (manual, same gate as ram-gate.sh). Stage 3 in ram-gate-20261125T191521Z.txt FAILED: chart download timeout; that record shows stage 2 state.
+gate: MemAvailable 10035 MiB (min 3072)
+apply: OK
+## stage 3: + Prometheus, Grafana  (2026-11-25T19:25:31Z)
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4980         558          95        9596        9791
+Swap:          11481           3       11478
+NAME                   MEM USAGE / LIMIT    CPU %
+ledger-control-plane   1.85GiB / 14.43GiB   22.74%
+
+helm_release.argocd[0]
+helm_release.grafana[0]
+helm_release.prometheus[0]
+kind_cluster.ledger
+kubernetes_namespace_v1.ns["argocd"]
+kubernetes_namespace_v1.ns["ledger"]
+kubernetes_namespace_v1.ns["monitoring"]
+kubernetes_secret_v1.grafana_admin[0]
+kubernetes_secret_v1.ledger
+random_password.grafana_admin[0]
+random_password.postgres
+
+argocd argocd-application-controller-0 1/1 Running 0
+argocd argocd-applicationset-controller-667667f94-rlkjg 1/1 Running 0
+argocd argocd-redis-77d7664b99-r5f84 1/1 Running 0
+argocd argocd-repo-server-587844bd8-69vxj 1/1 Running 0
+argocd argocd-server-5cd95f6f55-6wlk4 1/1 Running 0
+kube-system coredns-559f6c778d-x8nxr 1/1 Running 0
+kube-system coredns-559f6c778d-xpd25 1/1 Running 0
+kube-system etcd-ledger-control-plane 1/1 Running 0
+kube-system kindnet-zcwkq 1/1 Running 0
+kube-system kube-apiserver-ledger-control-plane 1/1 Running 0
+kube-system kube-controller-manager-ledger-control-plane 1/1 Running 0
+kube-system kube-proxy-b4nrj 1/1 Running 0
+kube-system kube-scheduler-ledger-control-plane 1/1 Running 0
+local-path-storage local-path-provisioner-75f7fc7dc5-76855 1/1 Running 0
+monitoring grafana-56d886d9c-scgtt 2/2 Running 0
+monitoring prometheus-server-5d86db4679-9hzbg 2/2 Running 0

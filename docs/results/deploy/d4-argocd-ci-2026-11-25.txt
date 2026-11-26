@@ -1,0 +1,23 @@
+# D4 (4.14 mechanics) on a GitHub runner, NOT the owner's laptop: excerpt of job local-env
+# run 45674183811, commit e20876d: https://github.com/hashithhh/ledger/actions/runs/45674183811/job/139418747279
+# Argo CD v3.6.3 (argo/argo-cd 10.20.0) installed by deploy/terraform; Application from
+# deploy/argocd/ci_application.py (ledger-app.yaml with revision = this commit, local image, ns ledger-gitops-ci);
+# repo credential = the job's GITHUB_TOKEN. Wait order: sync.revision, Synced, Deployments Available, Healthy.
+
+Image: "ledger:e20876d280bcfcc778ad1769874a3a205abd1cd6" with ID "sha256:d2783e166497812a35411d34aa5801134df3587ccdcfe4631b3976c56649e8ab" not yet present on node "ledger-control-plane", loading...
+namespace/ledger-gitops-ci created
+secret/ledger-secrets created
+application.argoproj.io/ledger-ci created
+application.argoproj.io/ledger-ci condition met
+application.argoproj.io/ledger-ci condition met
+deployment.apps/ledger-ci-api condition met
+deployment.apps/ledger-ci-worker condition met
+application.argoproj.io/ledger-ci condition met
+Synced Healthy
+NAME                                READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+ledger-ci-api-896c5b95f-kxrkv       1/1     Running   0          25s   10.244.0.19   ledger-control-plane   <none>           <none>
+ledger-ci-postgres-0                1/1     Running   0          24s   10.244.0.21   ledger-control-plane   <none>           <none>
+ledger-ci-worker-647bfc475f-l24kf   1/1     Running   0          25s   10.244.0.18   ledger-control-plane   <none>           <none>
+sync revision: e20876d280bcfcc778ad1769874a3a205abd1cd6
+api image:     ledger:e20876d280bcfcc778ad1769874a3a205abd1cd6
+Post job cleanup.

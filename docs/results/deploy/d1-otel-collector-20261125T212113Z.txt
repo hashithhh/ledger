@@ -1,0 +1,85 @@
+# O3 OpenTelemetry against Jaeger on the laptop, commit 3201921947de8d0f481be69f9e1695726e36e7c1, 2026-11-25T21:21:13Z
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4575        2519          38        8020       10196
+Swap:          11481           3       11478
+
+Jaeger image: jaegertracing/jaeger:2.23.0@sha256:3823829974ccfc2485d2e48b165579091f32295022ae80ca49704e2f4834116e
+helm install --wait returned at 2026-11-25T21:21:36Z
+NAME                             READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+jaeger-7c476f5d7f-vt7cx          1/1     Running   0          20s   10.244.0.45   ledger-control-plane   <none>           <none>
+ledger-api-748f5cc86d-4vh96      1/1     Running   0          19s   10.244.0.46   ledger-control-plane   <none>           <none>
+ledger-postgres-0                1/1     Running   0          19s   10.244.0.49   ledger-control-plane   <none>           <none>
+ledger-worker-859dd59b66-r9bbv   1/1     Running   0          19s   10.244.0.47   ledger-control-plane   <none>           <none>
+
+API env OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.ledger-otel.svc:4318
+worker env OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger.ledger-otel.svc:4318
+API readinessProbe (the /healthz traffic that must not produce spans): {"failureThreshold":3,"httpGet":{"path":"/healthz","port":"http","scheme":"HTTP"},"periodSeconds":5,"successThreshold":1,"timeoutSeconds":4}
+
+created project 'otel-check' (id 1, store_content=False)
+issued key: ldg_*** (masked; length 77)
+> ingest: python -m ledger.bench.load --total 5 --concurrency 1 --turns 2 --drain-timeout 180 (inside the API pod)
+{
+ "measurement": "Load test: ingest throughput/latency and scoring drain",
+ "api_url": "http://127.0.0.1:8080",
+ "total": 5,
+ "concurrency": 1,
+ "turns_per_trace": 2,
+ "ingest": {
+  "requests": 5,
+  "created": 5,
+  "rejected_429": 0,
+  "errors": 0,
+  "statuses": {
+   "201": 5
+  },
+  "turns": 10,
+  "seconds": 0.093,
+  "requests_per_s": 53.7,
+  "turns_per_s": 107.3,
+  "latency_ms": {
+   "p50": 7.79,
+   "p95": 63.46,
+   "p99": 63.46,
+   "max": 63.46
+  }
+ },
+ "scoring": {
+  "status": "drained",
+  "jobs_done": 20,
+  "jobs_dead": 0,
+  "backlog_left": 0,
+  "seconds_from_ingest_start": 1.1,
+  "jobs_per_s": 18.2
+ },
+ "host": {
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.41",
+  "processor": "unknown",
+  "logical_cpus": 16,
+  "python": "3.13.18",
+  "note": "kind node on the laptop, namespace ledger-otel"
+ },
+ "data": "SYNTHETIC traces"
+}
+ingest + drain finished at 2026-11-25T21:21:40Z; waiting 15 s for the batch span processors
+
+## Jaeger query API /api/v3 (raw responses in docs/results/deploy/d1-otel-collector-20261125T212113Z.json)
+services: []
+ledger-api operations: []
+ledger-worker operations: []
+ledger-api spans read: 0 | POST /v1/traces spans: 0
+ledger.job spans read: 0 | with ledger.job.scorer set: 0
+scorers seen on ledger.job spans: []
+operations or spans naming healthz/metrics: none
+
+services list ledger-api and ledger-worker: no
+at least one POST /v1/traces span: no
+at least one ledger.job span with ledger.job.scorer: no
+ledger-api operations query answered: no
+no spans for /healthz or /metrics: no
+
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4670        2366          57        8096       10101
+Swap:          11481           3       11478

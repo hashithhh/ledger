@@ -1,0 +1,30 @@
+# RAM gate, local environment (deploy/terraform). Hardware:
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+
+## stage 0: nothing up  (2026-11-25T19:15:35Z)
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4088        4276          92        6686       10683
+Swap:          11481           0       11481
+
+## stage 1: kind cluster  (2026-11-25T19:16:34Z)
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4838        1095         101        9128        9933
+Swap:          11481           0       11481
+NAME                   MEM USAGE / LIMIT     CPU %
+ledger-control-plane   551.5MiB / 14.43GiB   21.70%
+
+## stage 2: + Argo CD  (2026-11-25T19:17:18Z)
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4899         622         101        9572        9872
+Swap:          11481           1       11480
+NAME                   MEM USAGE / LIMIT     CPU %
+ledger-control-plane   1.098GiB / 14.43GiB   14.00%
+
+## stage 3: + Prometheus, Grafana  (2026-11-25T19:21:21Z)
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4743         762          96        9583       10028
+Swap:          11481           1       11480
+NAME                   MEM USAGE / LIMIT     CPU %
+ledger-control-plane   1.036GiB / 14.43GiB   15.74%

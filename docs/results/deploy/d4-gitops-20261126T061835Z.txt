@@ -1,0 +1,39 @@
+# 4.14 GitOps evidence, 2026-11-26T06:18:36Z
+deploy/layer head (merge): c7f69454c90909db8d8aeb9f0cb355c88ecbda2c  committed 2026-11-26T11:38:56+05:30
+
+## CI for that commit
+[{"conclusion":"success","createdAt":"2026-11-26T06:09:00Z","databaseId":45766195315,"updatedAt":"2026-11-26T06:17:26Z","url":"https://github.com/hashithhh/ledger/actions/runs/45766195315"}]
+publish-image	success	2026-11-26T06:17:26Z
+
+## Argo CD Application
+sync.revision=c7f69454c90909db8d8aeb9f0cb355c88ecbda2c
+sync.status=Synced
+health=Healthy
+operation.finishedAt=2026-11-26T06:11:15Z
+created=2026-11-25T20:49:23Z
+
+## Running API pod image
+ledger-api-78c44b48cb-zkslw ghcr.io/hashithhh/ledger:c7f69454c90909db8d8aeb9f0cb355c88ecbda2c started=2026-11-26T06:11:15Z
+
+## Field managers in namespace ledger (anything but Argo CD's controller is a manual write)
+
+
+## Verdict inputs
+sync revision == merge SHA: yes
+API image tag == merge SHA: yes
+
+## Field managers (rerun by hand with --show-managed-fields, 2026-11-26T06:23:10Z; see #43)
+ConfigMap/kube-root-ca.crt: kube-controller-manager Update 2026-11-25T19:16:34Z
+ConfigMap/ledger-dashboard: argocd-controller Update 2026-11-26T06:07:25Z
+Deployment/ledger-api: argocd-controller Update 2026-11-26T06:11:15Z
+Deployment/ledger-api: kube-controller-manager Update 2026-11-26T06:17:56Z
+Deployment/ledger-worker: argocd-controller Update 2026-11-26T06:11:15Z
+Deployment/ledger-worker: kube-controller-manager Update 2026-11-26T06:18:00Z
+Secret/ghcr-pull: HashiCorp Update 2026-11-25T20:49:21Z
+Secret/ledger-secrets: HashiCorp Update 2026-11-25T19:16:34Z
+Service/ledger-api: argocd-controller Update 2026-11-26T06:07:25Z
+Service/ledger-postgres: argocd-controller Update 2026-11-26T06:07:25Z
+StatefulSet/ledger-postgres: argocd-controller Update 2026-11-26T06:07:25Z
+StatefulSet/ledger-postgres: kube-controller-manager Update 2026-11-26T06:07:33Z
+
+Verdict: 4.14 DONE. Only argocd-controller wrote the chart's resources; kube-controller-manager = status; HashiCorp = Terraform's Secrets; no kubectl/helm writer.

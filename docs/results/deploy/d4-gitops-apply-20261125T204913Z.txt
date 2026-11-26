@@ -1,0 +1,101 @@
+# O1 GitOps apply (phase G), 2026-11-25T20:49:13Z, checkout f24f7273ec60d256f8e1a9dfcf30dcb25f004040 (origin/deploy/layer)
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+               total        used        free      shared  buff/cache   available
+Mem:           14772        5227         872         131        9101        9544
+Swap:          11481           3       11478
+
+> terraform apply -input=false -auto-approve -var enable_argocd=true -var enable_monitoring=true -var enable_gitops=true
+apply: OK
+    # helm_release.ledger_app[0] will be created
+    # kubernetes_secret_v1.argocd_repo[0] will be created
+    # kubernetes_secret_v1.ghcr_pull[0] will be created
+  Plan: 3 to add, 0 to change, 0 to destroy.
+  Apply complete! Resources: 3 added, 0 changed, 0 destroyed.
+
+## Wait for Application ledger: Synced + Healthy at f24f7273ec60d256f8e1a9dfcf30dcb25f004040, API image tag = f24f7273ec60d256f8e1a9dfcf30dcb25f004040 (poll 20 s, at most 900 s)
+2026-11-25T20:49:40Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:50:00Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:50:20Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:50:40Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:51:00Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:51:20Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:51:41Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:52:01Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:52:21Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:52:41Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:53:01Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:53:21Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:53:41Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:54:01Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:54:21Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:54:41Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:55:02Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:55:22Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:55:42Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:56:02Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:56:22Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:56:42Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:57:02Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:57:22Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:57:42Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:58:03Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:58:23Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:58:43Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:59:03Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:59:23Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T20:59:43Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:00:03Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:00:23Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:00:43Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:01:03Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:01:24Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:01:44Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:02:04Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:02:24Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:02:44Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:03:04Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:03:24Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:03:44Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:04:04Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:04:25Z app=[deploy/layer Unknown Healthy] api=[]
+2026-11-25T21:04:45Z app=[deploy/layer Unknown Healthy] api=[]
+condition met: no
+
+## Final state
+sync.revision=deploy/layer
+sync.status=Unknown
+health=Healthy
+operation.phase=
+operation.finishedAt=
+created=2026-11-25T20:49:23Z
+
+No resources found in ledger namespace.
+
+
+               total        used        free      shared  buff/cache   available
+Mem:           14772        6153         789         844        8977        8618
+Swap:          11481           3       11478
+
+## Diagnosis (2026-11-25T21:1xZ)
+Verdict: BLOCKED (owner step). Condition not met: Synced + Healthy at f24f727 never reached;
+nothing was deployed in namespace ledger.
+Application condition: ComparisonError: Failed to load target state: failed to generate manifest
+for source 1 of 1: rpc error: code = Unknown desc = failed to list refs: authorization failed:
+Write access to repository not granted. (2026-11-25T20:49:23Z; repeated by argocd-repo-server on
+every refresh 20:49:24Z .. 21:03:57Z)
+Independent check, outside Argo CD: `git ls-remote https://github.com/hashithhh/ledger.git` with
+username hashithhh and the contents of ~/.config/ledger/argocd-repo.token (via GIT_ASKPASS, token
+never printed): "remote: Write access to repository not granted." HTTP 403. The repository is
+PRIVATE; the token file holds a fine-grained PAT (github_pat_ prefix). So GitHub rejects the token
+for this repository; Terraform's Secret and Argo CD's use of it are not the cause.
+Likely cause (UNVERIFIED, token settings not visible from here): the fine-grained token's
+"Repository access" does not include hashithhh/ledger, or its "Contents" permission is not Read.
+Fix (owner): give the token access to hashithhh/ledger with Contents: Read-only (or create a new
+one), write it to the same file, then re-run the O1 terraform apply (it re-reads the file into the
+ledger-repo Secret).
+Note: the poll log has no lines 20:50:00Z .. 20:59:43Z (the laptop was likely suspended; UNVERIFIED).
+GHCR pull token checked the same way (credentials on curl's stdin only): token exchange for
+repository:hashithhh/ledger:pull OK; HEAD ghcr.io/v2/hashithhh/ledger/manifests/f24f7273ec60d256f8e1a9dfcf30dcb25f004040
+-> HTTP 200. The published image exists and the pull token can read it; only the repo token fails.

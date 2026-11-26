@@ -27,7 +27,7 @@ docs.
 | Do it automatically by rule | LangSmith automation rules; Confident AI (vendor-claimed) | No |
 | Per-step / trajectory scoring | Langfuse, LangSmith, Phoenix, Braintrust, DeepEval, Promptfoo, MLflow | No |
 | CI job that fails on regression | Langfuse action, Promptfoo action, Braintrust (PR comment) | No |
-| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | **Automatic folding is disabled by default.** Folding remains off (ADR-017): the structural baseline (L4) and the embedding challenger (L4c) fired their kill threshold; only a synthetic redesign with a designer leak passed (L4b). Absence in other tools is UNVERIFIED |
+| Dedup failing traces into distinct cases before promotion | Clustering for human review exists (Braintrust, LangSmith, MLflow); case-level dedup not found | **Not a Ledger feature (owner decision 2026-11-26, ADR-017).** Folding is off: the structural baseline (L4) and the embedding challenger (L4c) fired their kill threshold; only a synthetic redesign with a designer leak passed (L4b). Absence in other tools is UNVERIFIED |
 | Judge reliability published and used as a gate | Not found in the tools checked (UNVERIFIED) | **Partly.** Ledger publishes judge **noise** (σ: L1, L1b), including a fired kill threshold for task completion; judge **validity** against human labels (L3) is not measured, and no code uses either as a gate |
 
 ## What it does
@@ -87,9 +87,10 @@ unverified), or Nexus attribution manifests (`python -m ledger.adapters.nexus`, 
 any OpenAI-compatible endpoint (`LEDGER_JUDGE_BASE_URL`, `_MODEL`, `_TEMPERATURE`; see `.env.example`);
 without one only the programmatic scorers run.
 
-To opt in to the frozen L1b task-completion implementation, set
-LEDGER_TASK_COMPLETION_MODE=decomposed alongside LEDGER_SCORERS=task_completion,groundedness
-and your judge configuration. The local L1b run used ledger-judge-qwen3-4b-8k, temperature 0.3,
+Docker Compose and the Helm chart default the task-completion scorer to the frozen L1b decomposed
+implementation (ADR-006a, accepted 2026-11-26, provisional until the L3 human labels; the library default
+stays `original` until the owner's scorer rewrite); set LEDGER_TASK_COMPLETION_MODE=original to use the P0
+prompts instead. Enable it with LEDGER_SCORERS=task_completion,groundedness and your judge configuration. The local L1b run used ledger-judge-qwen3-4b-8k, temperature 0.3,
 LEDGER_JUDGE_MAX_TOKENS=2048, and
 LEDGER_JUDGE_EXTRA_BODY={"response_format":{"type":"json_object"}}.
 The implementation preserves the frozen prompt and {0, 0.5, 1} aggregation, derives a rationale from
@@ -100,7 +101,8 @@ the worker cannot supply it. See [ADR-020](docs/adr/020-pin-replay-scorer-versio
 [ADR-021](docs/adr/021-opt-in-decomposed-task-completion.md).
 
 For the existing Nexus query API, use [the Ledger-side bridge](docs/runbooks/nexus-gate.md). It
-requires no Nexus application changes and supports task-completion-only suites; context/tool evidence
+requires no Nexus application changes and supports task-completion-only suites (Nexus records no tool calls, so
+tool_call_correctness and path_efficiency are not measured on Nexus: owner decision 2026-11-26, option A); context/tool evidence
 is unavailable from the synchronous response.
 
 Review and gate:
@@ -118,6 +120,53 @@ linted and **exercised on GitHub against a synthetic three-case suite**: the unc
 and an injected path loop returns regression. [The verified run](https://github.com/hashithhh/ledger/actions/runs/37824388429)
 also builds the image and checks Compose recovery. This is not a real Nexus gate or the L6 measurement.
 
+## Deploy
+
+Three ways to run Ledger, each with what has been shown so far.
+
+**Compose (one host).** The quick start above: `docker compose up` runs Postgres, migrations, the
+API and the worker. CI's `image-and-compose-smoke` job builds the image and runs
+`scripts/compose_smoke.sh` (`/healthz` 200, 503 with the database stopped, 200 again; the worker
+survives a database restart).
+
+**Helm chart** (`deploy/helm/ledger/`, values in `values.yaml`):
+
+- `image.tag` is required (a full commit SHA in GitOps); rendering without it fails.
+- Every secret comes from one pre-created Secret, `secrets.existingSecret` (keys `postgres-password`,
+  or `database-url` for an external database, and optional `metrics-token`). The chart never
+  generates a password.
+- Migrations run in an init container of the API and worker pods (`ledger-entrypoint migrate`,
+  retried until the database answers), not in a pre-install hook Job: with the bundled Postgres a
+  hook Job runs before the database exists and never finishes (reasons in
+  [the results log, run 2](docs/results/deploy-layer-2026-11-22.md)).
+- Readiness is `/healthz`, liveness is TCP; Prometheus scrape annotations on API and worker pods; the
+  "Ledger operational" Grafana dashboard as a ConfigMap for the Grafana sidecar.
+- Shown: CI's `helm-chart` job on a kind cluster (lint, kubeconform, install, `helm test`, upgrade),
+  [`d2-helm-ci-2026-11-25.txt`](docs/results/deploy/d2-helm-ci-2026-11-25.txt); an install on the
+  owner's laptop with `helm test` Succeeded,
+  [`d3-chart-smoke-20261125T192539Z.txt`](docs/results/deploy/d3-chart-smoke-20261125T192539Z.txt).
+
+**Terraform local environment** (`deploy/terraform/`, see its README): a kind cluster, then three
+flags: `enable_argocd`, `enable_monitoring` (Prometheus server and Grafana) and `enable_gitops` (repo
+credentials, image pull secret, the Argo CD Application; token files are read from paths, never
+passed as values). `ram-gate.sh` applies the stages one at a time and records memory after each.
+Shown: a full apply in CI,
+[`d3-local-env-ci-2026-11-25.txt`](docs/results/deploy/d3-local-env-ci-2026-11-25.txt); the RAM gate on
+the owner's laptop with all three stages up (stage 3 needed one manual retry after a chart download
+timeout),
+[`ram-gate-20261125T191521Z.txt`](docs/results/deploy/ram-gate-20261125T191521Z.txt) and
+[`ram-gate-20261125T191521Z-stage3-retry.txt`](docs/results/deploy/ram-gate-20261125T191521Z-stage3-retry.txt).
+
+**GitOps with Argo CD** (`deploy/argocd/ledger-app.yaml`): the Application tracks `deploy/layer` and
+sets `image.tag` to the synced commit (`$ARGOCD_APP_REVISION`). The gate is CI's `publish-image` job:
+it pushes `ghcr.io/hashithhh/ledger:<full commit sha>` only for a push to `deploy/layer` whose test
+jobs all passed, so a commit whose CI failed has no image and its new pods cannot start, while
+`maxUnavailable: 0` keeps the old pods serving. Shown: Argo CD substituting the revision on a CI
+runner, [`d4-argocd-ci-2026-11-25.txt`](docs/results/deploy/d4-argocd-ci-2026-11-25.txt).
+**Not shown yet:** the end-to-end flow on the owner's cluster (a merged PR, CI publishes its image,
+Argo CD syncs it with no manual apply; vault 4.14). "Runs on Kubernetes with GitOps" is claimed only
+once `deploy/argocd/gitops-evidence.sh` has recorded it; that evidence does not exist yet.
+
 ## Measurements
 
 Only numbers from real runs, with their conditions, are recorded — in
@@ -127,7 +176,7 @@ design before any number existed and are never edited. Current status:
 | Row | What | Status |
 |---|---|---|
 | L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 accepted by the owner (2026-10-01): local judge as the groundedness default only, no measured task-completion default |
-| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) is Proposed, not accepted, and not enabled by default. The service now offers the frozen scorer as an explicit opt-in; human-label validity remains unmeasured |
+| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) was accepted on 2026-11-26, provisional until L3; Compose and the Helm chart now default to it (`original` opts out). Human-label validity remains unmeasured |
 | L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner. A synthetic dry run of the workload runner and the Nexus adapter passed on 2026-10-02 (not counted) |
 | L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
 | L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |
@@ -148,7 +197,7 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
 
 - **No shipped default judge for task completion.** The local judge fired L1's kill threshold with the original
   prompts; a decomposed scorer passed L1b's noise target on 30 synthetic turns (weak evidence, no labels) and is
-  available as an explicit opt-in; adopting it as the default remains proposed (ADR-006a). Whether any task-completion score is *correct* is unmeasured (L3).
+  the Compose/Helm default since 2026-11-26 (ADR-006a, provisional until L3). Whether any task-completion score is *correct* is unmeasured (L3).
 - **No human agreement.** The P0 labels were written by Claude (owner override); L3 (blind owner labels)
   is not run.
 - **No dedup validation on real traces.** L4 and L4c failed on synthetic data; L4b passed only on
@@ -188,6 +237,7 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
 | `src/ledger/bench/` | L4/L4b/L4c, L5/L5b/L5c, L7 and load harnesses |
 | `migrations/` | Alembic, raw SQL only |
 | `web/` | the review queue (React + TypeScript) |
+| `deploy/` | Helm chart, Terraform local environment (kind, Argo CD, Prometheus, Grafana), Argo CD Application, Grafana dashboard |
 | `docs/adr/` | decisions; 009+ are provisional until measured |
 | `probe/` | the P0 judge probe (separate, frozen); `probe/v3/` is the L1b follow-up |
 

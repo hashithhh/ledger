@@ -1,0 +1,12 @@
+{{- if .Values.grafana.dashboard.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "ledger.fullname" . }}-dashboard
+  labels:
+    {{- include "ledger.labels" . | nindent 4 }}
+    {{ .Values.grafana.dashboard.labelKey }}: {{ .Values.grafana.dashboard.labelValue | quote }}
+data:
+  ledger-operational.json: |-
+    {{- .Files.Get "dashboards/ledger-operational.json" | nindent 4 }}
+{{- end }}

@@ -1,0 +1,155 @@
+# O5 load test on Kubernetes (load generator in-cluster), commit f2b0f8e5c3326c6fc01ff2a002a465d5e89a7282, 2026-11-25T21:55:06Z
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4669        2218          46        8235       10102
+Swap:          11481           3       11478
+
+harness: python -m ledger.bench.load --total 1500 --concurrency 16 --turns 3 --drain-timeout 900 (unchanged, run as a Job)
+chart resources (values.yaml defaults, not overridden):
+api:
+  replicas: 1
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+worker:
+worker:
+  replicas: 1
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+postgres:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+metrics:
+load Job resources: requests cpu 250m memory 256Mi, limits cpu 2 memory 1Gi
+
+## api1-worker1: installed 2026-11-25T21:55:31Z
+NAME                             READY   STATUS    RESTARTS   AGE   IP             NODE                   NOMINATED NODE   READINESS GATES
+ledger-api-6cf844879b-vsr8l      1/1     Running   0          21s   10.244.0.153   ledger-control-plane   <none>           <none>
+ledger-postgres-0                1/1     Running   0          21s   10.244.0.155   ledger-control-plane   <none>           <none>
+ledger-worker-6d8c589564-dp26x   1/1     Running   0          21s   10.244.0.152   ledger-control-plane   <none>           <none>
+
+Job: complete at 2026-11-25T21:56:47Z
+{
+ "measurement": "Load test: ingest throughput/latency and scoring drain",
+ "api_url": "http://ledger-api:8080",
+ "total": 1500,
+ "concurrency": 16,
+ "turns_per_trace": 3,
+ "ingest": {
+  "requests": 1500,
+  "created": 1500,
+  "rejected_429": 0,
+  "errors": 0,
+  "statuses": {
+   "201": 1500
+  },
+  "turns": 4500,
+  "seconds": 16.791,
+  "requests_per_s": 89.3,
+  "turns_per_s": 268.0,
+  "latency_ms": {
+   "p50": 185.41,
+   "p95": 258.58,
+   "p99": 303.66,
+   "max": 410.32
+  }
+ },
+ "scoring": {
+  "status": "drained",
+  "jobs_done": 9000,
+  "jobs_dead": 0,
+  "backlog_left": 0,
+  "seconds_from_ingest_start": 68.3,
+  "jobs_per_s": 131.7
+ },
+ "host": {
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.41",
+  "processor": "unknown",
+  "logical_cpus": 16,
+  "python": "3.13.18",
+  "note": "kind on the laptop; api1-worker1; chart default resources; load Job in-cluster"
+ },
+ "data": "SYNTHETIC traces"
+}
+
+pods after the run:
+NAME                             READY   STATUS      RESTARTS   AGE   IP             NODE                   NOMINATED NODE   READINESS GATES
+ledger-api-6cf844879b-vsr8l      1/1     Running     0          97s   10.244.0.153   ledger-control-plane   <none>           <none>
+ledger-postgres-0                1/1     Running     0          97s   10.244.0.155   ledger-control-plane   <none>           <none>
+ledger-worker-6d8c589564-dp26x   1/1     Running     0          97s   10.244.0.152   ledger-control-plane   <none>           <none>
+load-n4b2l                       0/1     Completed   0          76s   10.244.0.156   ledger-control-plane   <none>           <none>
+
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4863        1924          77        8365        9908
+Swap:          11481           3       11478
+
+## api2-worker2: installed 2026-11-25T21:57:20Z
+NAME                             READY   STATUS    RESTARTS   AGE   IP             NODE                   NOMINATED NODE   READINESS GATES
+ledger-api-6cf844879b-b9cg8      1/1     Running   0          22s   10.244.0.160   ledger-control-plane   <none>           <none>
+ledger-api-6cf844879b-mlp89      1/1     Running   0          22s   10.244.0.159   ledger-control-plane   <none>           <none>
+ledger-postgres-0                1/1     Running   0          22s   10.244.0.163   ledger-control-plane   <none>           <none>
+ledger-worker-6d8c589564-dnqj8   1/1     Running   0          22s   10.244.0.158   ledger-control-plane   <none>           <none>
+ledger-worker-6d8c589564-l98dl   1/1     Running   0          22s   10.244.0.161   ledger-control-plane   <none>           <none>
+
+Job: complete at 2026-11-25T21:58:41Z
+{
+ "measurement": "Load test: ingest throughput/latency and scoring drain",
+ "api_url": "http://ledger-api:8080",
+ "total": 1500,
+ "concurrency": 16,
+ "turns_per_trace": 3,
+ "ingest": {
+  "requests": 1500,
+  "created": 1500,
+  "rejected_429": 0,
+  "errors": 0,
+  "statuses": {
+   "201": 1500
+  },
+  "turns": 4500,
+  "seconds": 17.694,
+  "requests_per_s": 84.8,
+  "turns_per_s": 254.3,
+  "latency_ms": {
+   "p50": 195.56,
+   "p95": 304.38,
+   "p99": 402.98,
+   "max": 569.4
+  }
+ },
+ "scoring": {
+  "status": "drained",
+  "jobs_done": 9000,
+  "jobs_dead": 0,
+  "backlog_left": 0,
+  "seconds_from_ingest_start": 76.0,
+  "jobs_per_s": 118.5
+ },
+ "host": {
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.41",
+  "processor": "unknown",
+  "logical_cpus": 16,
+  "python": "3.13.18",
+  "note": "kind on the laptop; api2-worker2; chart default resources; load Job in-cluster"
+ },
+ "data": "SYNTHETIC traces"
+}
+
+pods after the run:
+NAME                             READY   STATUS      RESTARTS   AGE    IP             NODE                   NOMINATED NODE   READINESS GATES
+ledger-api-6cf844879b-b9cg8      1/1     Running     0          104s   10.244.0.160   ledger-control-plane   <none>           <none>
+ledger-api-6cf844879b-mlp89      1/1     Running     0          104s   10.244.0.159   ledger-control-plane   <none>           <none>
+ledger-postgres-0                1/1     Running     0          104s   10.244.0.163   ledger-control-plane   <none>           <none>
+ledger-worker-6d8c589564-dnqj8   1/1     Running     0          104s   10.244.0.158   ledger-control-plane   <none>           <none>
+ledger-worker-6d8c589564-l98dl   1/1     Running     0          104s   10.244.0.161   ledger-control-plane   <none>           <none>
+load-lh8rb                       0/1     Completed   0          81s    10.244.0.164   ledger-control-plane   <none>           <none>
+
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4959        1820          78        8373        9812
+Swap:          11481           3       11478
+
+
+## Summary (no pass/fail target)
+api1-worker1: job complete; ingest 1500/1500 created, 89.3 req/s, 268.0 turns/s, p50 185.41 ms, p95 258.58 ms, p99 303.66 ms, 429s 0, errors 0; scoring drained, 9000 jobs, 131.7 jobs/s, dead 0
+api2-worker2: job complete; ingest 1500/1500 created, 84.8 req/s, 254.3 turns/s, p50 195.56 ms, p95 304.38 ms, p99 402.98 ms, 429s 0, errors 0; scoring drained, 9000 jobs, 118.5 jobs/s, dead 0

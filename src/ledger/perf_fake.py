@@ -21,7 +21,7 @@ import httpx
 
 from ledger.perf_collector import LINUX_PS_RUNNER, JsonlJournal, OllamaCollector
 from ledger.perf_contract import PLATFORM_LINUX, PerfContract
-from ledger.perf_evidence import document_sha256
+from ledger.perf_evidence import model_export_sha256_of
 from ledger.perf_host_linux import LINUX_HOST_KEYS, parse_linux_host_line
 from ledger.perf_linux_setup import (
     COMPUTE_APPS_ARGV,
@@ -35,7 +35,7 @@ from ledger.perf_linux_setup import (
     unit_state_argv,
 )
 from ledger.perf_loop import GpuLineParser, LoopReader, PeriodicSampler, Telemetry, parse_host_line
-from ledger.perf_preflight import HARDWARE_QUERY, client_config_sha256
+from ledger.perf_preflight import HARDWARE_QUERY, TEMPERATURE_QUERY, client_config_sha256
 from ledger.perf_protocol import STARTUP_S, RunEnvironment
 from ledger.perf_telemetry import (
     GPU_HEADERS,
@@ -122,7 +122,7 @@ def fake_contract(*, linux: bool = False) -> PerfContract:
             ollama_version=FAKE_MARK,
             ollama_client_version=FAKE_MARK,
             model_digest=FAKE_DIGEST,
-            model_export_sha256=document_sha256(FAKE_SHOW),
+            model_export_sha256=model_export_sha256_of(FAKE_SHOW),
             power_settings_sha256=hashlib.sha256(b"FAKE-DRY-RUN power settings").hexdigest(),
             performance_mode=f"{FAKE_MARK} mode",
             process_allowlist=(FAKE_DESKTOP,),
@@ -136,7 +136,7 @@ def fake_contract(*, linux: bool = False) -> PerfContract:
         ollama_version=FAKE_MARK,
         ollama_client_version=FAKE_MARK,
         model_digest=FAKE_DIGEST,
-        model_export_sha256=document_sha256(FAKE_SHOW),
+        model_export_sha256=model_export_sha256_of(FAKE_SHOW),
         power_settings_sha256=hashlib.sha256(b"FAKE-DRY-RUN power settings").hexdigest(),
         performance_mode=f"{FAKE_MARK} mode",
         process_allowlist=(FAKE_IDENTITY,),
@@ -242,6 +242,14 @@ class VirtualEnv:
                 self.next_res += 1.0
         self.now = end
 
+    def idle(self, seconds: float) -> None:
+        """Advance the virtual clock between runs without feeding any run's telemetry."""
+        self.now += max(0.0, seconds)
+
+    def _temperature(self) -> int:
+        warm = self.busy or self.now - self.last_busy_end < 30  # Cools 30 s after the last request.
+        return self.scenario.load_temperature_c if warm else self.scenario.idle_temperature_c
+
     def _gpu_line(self) -> None:
         s = self.scenario
         if s.gpu_stall_at is not None and self.scored >= s.gpu_stall_at:
@@ -254,14 +262,13 @@ class VirtualEnv:
         if self.loaded and s.memory_excursion_at is not None and self.scored >= s.memory_excursion_at:
             memory += 500
         hot = self.loaded and self.busy
-        warm = self.busy or self.now - self.last_busy_end < 30  # Cools 30 s after the last request.
         fields = (
             self.wall().strftime("%Y/%m/%d %H:%M:%S.%f")[:-3],
             "P0" if hot else "P8",
             "2600 MHz" if hot else "210 MHz",
             f"{self.contract.guards.memory_clock_mhz} MHz" if hot else "405 MHz",
             "60.00 W" if hot else "1.50 W",
-            str(s.load_temperature_c if warm else s.idle_temperature_c),
+            str(self._temperature()),
             f"{memory} MiB",
             f"{self.contract.gpu_memory_mib} MiB",
             "0x0000000000000004" if hot else "0x0000000000000001",
@@ -453,6 +460,8 @@ class VirtualEnv:
             return subprocess.CompletedProcess(argv, 0, "\n".join(rows) + "\n", "")
         if argv == ("ollama", "--version"):
             return subprocess.CompletedProcess(argv, 0, f"ollama version is {FAKE_MARK}\n", "")
+        if argv == TEMPERATURE_QUERY:
+            return subprocess.CompletedProcess(argv, 0, f"{self._temperature()}\n", "")
         if argv == HARDWARE_QUERY:
             text = (
                 f"{c.gpu_name}, {c.driver_version}, {c.gpu_memory_mib} MiB, "
