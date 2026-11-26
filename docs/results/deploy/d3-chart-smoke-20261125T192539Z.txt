@@ -1,0 +1,26 @@
+# 4.13 chart smoke on the local kind cluster, commit 3662c88c18253d418f739ff178a1acb74998466f, 2026-11-25T19:27:16Z
+kernel 7.0.0-44-generic; Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+NAME                                 READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+pod/ledger-api-59999cfb84-rhzmm      1/1     Running   0          46s   10.244.0.13   ledger-control-plane   <none>           <none>
+pod/ledger-postgres-0                1/1     Running   0          46s   10.244.0.16   ledger-control-plane   <none>           <none>
+pod/ledger-worker-85bdff46c8-xlcdx   1/1     Running   0          46s   10.244.0.14   ledger-control-plane   <none>           <none>
+
+NAME                      TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/ledger-api        ClusterIP   10.96.193.228   <none>        8080/TCP   46s   app.kubernetes.io/component=api,app.kubernetes.io/instance=ledger,app.kubernetes.io/name=ledger
+service/ledger-postgres   ClusterIP   None            <none>        5432/TCP   46s   app.kubernetes.io/component=postgres,app.kubernetes.io/instance=ledger,app.kubernetes.io/name=ledger
+
+> helm test
+NAME: ledger
+LAST DEPLOYED: Thu Nov 26 00:56:30 2026
+NAMESPACE: ledger-smoke
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE:     ledger-test-healthz
+Last Started:   Thu Nov 26 00:57:16 2026
+Last Completed: Thu Nov 26 00:57:20 2026
+Phase:          Succeeded
+
+POD LOGS: ledger-test-healthz (healthz)
+healthz ok: {'status': 'ok', 'db': 'ok'}
+

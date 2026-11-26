@@ -1,0 +1,32 @@
+# O2 worker heartbeat scrape on the laptop, commit f7e98f36ad6fc633c3294a6a677043695dfdca8f, 2026-11-25T21:13:01Z
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4536        2698          38        7880       10235
+Swap:          11481           3       11478
+
+helm install --wait returned at 2026-11-25T21:13:23Z
+NAME                             READY   STATUS    RESTARTS   AGE   IP            NODE                   NOMINATED NODE   READINESS GATES
+ledger-api-8694669864-572cx      1/1     Running   0          19s   10.244.0.34   ledger-control-plane   <none>           <none>
+ledger-postgres-0                1/1     Running   0          19s   10.244.0.37   ledger-control-plane   <none>           <none>
+ledger-worker-77ffb4949b-lnn7w   1/1     Running   0          19s   10.244.0.35   ledger-control-plane   <none>           <none>
+
+> query: ledger_worker_heartbeat_timestamp_seconds{namespace="ledger-scrape",pod="ledger-worker-77ffb4949b-lnn7w"} (every 10 s; first sample within 180 s, second within 180 s more)
+2026-11-25T21:13:27Z {"status":"success","data":{"resultType":"vector","result":[]}}
+2026-11-25T21:13:37Z {"status":"success","data":{"resultType":"vector","result":[]}}
+2026-11-25T21:13:47Z {"status":"success","data":{"resultType":"vector","result":[{"metric":{"__name__":"ledger_worker_heartbeat_timestamp_seconds","app_kubernetes_io_component":"worker","app_kubernetes_io_instance":"ledger","app_kubernetes_io_managed_by":"Helm","app_kubernetes_io_name":"ledger","helm_sh_chart":"ledger-0.1.0","instance":"10.244.0.35:9091","job":"kubernetes-pods","namespace":"ledger-scrape","node":"ledger-control-plane","pod":"ledger-worker-77ffb4949b-lnn7w","pod_template_hash":"77ffb4949b"},"value":[1795641227.144,"1795641226.0999107"]}]}}
+> range query: ledger_worker_heartbeat_timestamp_seconds{namespace="ledger-scrape",pod="ledger-worker-77ffb4949b-lnn7w"}[5m] (every 10 s, at most 180 s)
+2026-11-25T21:13:57Z {"status":"success","data":{"resultType":"matrix","result":[{"metric":{"__name__":"ledger_worker_heartbeat_timestamp_seconds","app_kubernetes_io_component":"worker","app_kubernetes_io_instance":"ledger","app_kubernetes_io_managed_by":"Helm","app_kubernetes_io_name":"ledger","helm_sh_chart":"ledger-0.1.0","instance":"10.244.0.35:9091","job":"kubernetes-pods","namespace":"ledger-scrape","node":"ledger-control-plane","pod":"ledger-worker-77ffb4949b-lnn7w","pod_template_hash":"77ffb4949b"},"values":[[1795641226.765,"1795641226.0999107"]]}]}}
+2026-11-25T21:14:07Z {"status":"success","data":{"resultType":"matrix","result":[{"metric":{"__name__":"ledger_worker_heartbeat_timestamp_seconds","app_kubernetes_io_component":"worker","app_kubernetes_io_instance":"ledger","app_kubernetes_io_managed_by":"Helm","app_kubernetes_io_name":"ledger","helm_sh_chart":"ledger-0.1.0","instance":"10.244.0.35:9091","job":"kubernetes-pods","namespace":"ledger-scrape","node":"ledger-control-plane","pod":"ledger-worker-77ffb4949b-lnn7w","pod_template_hash":"77ffb4949b"},"values":[[1795641226.765,"1795641226.0999107"]]}]}}
+2026-11-25T21:14:17Z {"status":"success","data":{"resultType":"matrix","result":[{"metric":{"__name__":"ledger_worker_heartbeat_timestamp_seconds","app_kubernetes_io_component":"worker","app_kubernetes_io_instance":"ledger","app_kubernetes_io_managed_by":"Helm","app_kubernetes_io_name":"ledger","helm_sh_chart":"ledger-0.1.0","instance":"10.244.0.35:9091","job":"kubernetes-pods","namespace":"ledger-scrape","node":"ledger-control-plane","pod":"ledger-worker-77ffb4949b-lnn7w","pod_template_hash":"77ffb4949b"},"values":[[1795641226.765,"1795641226.0999107"],[1795641256.765,"1795641256.1489906"]]}]}}
+
+first scraped sample (scrape time, heartbeat): 1795641226.765 1795641226.0999107
+last scraped sample (scrape time, heartbeat): 1795641256.765 1795641256.1489906
+series present: yes
+two samples >= 30 s apart: yes
+heartbeat advanced between them: yes
+
+               total        used        free      shared  buff/cache   available
+Mem:           14772        4707        2473          56        7951       10064
+Swap:          11481           3       11478

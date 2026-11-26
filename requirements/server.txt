@@ -10,6 +10,8 @@ anyio==4.15.1
     # via
     #   httpx
     #   starlette
+asgiref==3.13.0
+    # via opentelemetry-instrumentation-asgi
 attrs==26.1.0
     # via
     #   jsonschema
@@ -18,10 +20,15 @@ certifi==2026.7.22
     # via
     #   httpcore
     #   httpx
+    #   requests
+charset-normalizer==3.5.2
+    # via requests
 click==8.5.0
     # via uvicorn
 fastapi==0.142.0
     # via ledger-eval
+googleapis-common-protos==1.76.0
+    # via opentelemetry-exporter-otlp-proto-http
 h11==0.16.0
     # via
     #   httpcore
@@ -34,6 +41,7 @@ idna==3.20
     # via
     #   anyio
     #   httpx
+    #   requests
 jsonschema==4.26.0
     # via ledger-eval
 jsonschema-specifications==2025.9.1
@@ -42,8 +50,60 @@ mako==1.4.3
     # via alembic
 markupsafe==3.0.3
     # via mako
-opentelemetry-api==1.45.0
-    # via fastapi
+opentelemetry-api==1.45.2
+    # via
+    #   fastapi
+    #   ledger-eval
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+opentelemetry-exporter-http-transport==0.66b2
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-common==0.66b2
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-common==1.45.2
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-http==1.45.2
+    # via ledger-eval
+opentelemetry-instrumentation==0.66b2
+    # via
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+opentelemetry-instrumentation-asgi==0.66b2
+    # via opentelemetry-instrumentation-fastapi
+opentelemetry-instrumentation-fastapi==0.66b2
+    # via ledger-eval
+opentelemetry-proto==1.45.2
+    # via
+    #   opentelemetry-exporter-otlp-proto-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-sdk==1.45.2
+    # via
+    #   ledger-eval
+    #   opentelemetry-exporter-otlp-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-semantic-conventions==0.66b2
+    # via
+    #   opentelemetry-instrumentation
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+    #   opentelemetry-sdk
+opentelemetry-util-http==0.66b2
+    # via
+    #   opentelemetry-instrumentation-asgi
+    #   opentelemetry-instrumentation-fastapi
+packaging==26.3
+    # via opentelemetry-instrumentation
+prometheus-client==0.26.0
+    # via ledger-eval
+protobuf==7.36.2
+    # via
+    #   googleapis-common-protos
+    #   opentelemetry-proto
 psycopg==3.3.6
     # via ledger-eval
 psycopg-binary==3.3.6 ; implementation_name != 'pypy'
@@ -60,6 +120,10 @@ referencing==0.37.0
     # via
     #   jsonschema
     #   jsonschema-specifications
+requests==2.34.2
+    # via
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
 rpds-py==2026.6.3
     # via
     #   jsonschema
@@ -74,6 +138,9 @@ typing-extensions==4.16.0
     #   anyio
     #   fastapi
     #   opentelemetry-api
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
     #   psycopg-pool
     #   pydantic
     #   pydantic-core
@@ -85,5 +152,9 @@ typing-inspection==0.4.4
     #   pydantic
 tzdata==2026.4 ; sys_platform == 'win32'
     # via psycopg
+urllib3==2.8.0
+    # via requests
 uvicorn==0.54.0
     # via ledger-eval
+wrapt==2.5.2
+    # via opentelemetry-instrumentation

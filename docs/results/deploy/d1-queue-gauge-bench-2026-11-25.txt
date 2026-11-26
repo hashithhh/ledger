@@ -1,0 +1,24 @@
+# Queue-depth gauge cost, 2026-11-25 (UTC). Cloud dev container, not the owner's laptop.
+# Hardware: Model name: Intel(R) Xeon(R) Processor @ 2.10GHz; 2 vCPU; 8023 MiB RAM; kernel 6.18.44-fc-v880
+# PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), defaults, locale C
+# Data: schema at alembic head 0011 (+0012 where stated); 2,000,000 jobs rows inserted with
+# session_replication_role=replica (FKs skipped): 1,997,600 done, 2,000 dead, 400 queued. VACUUM ANALYZE.
+# Each query run twice, psql \timing; second run reported.
+
+## without jobs_dead (head 0011)
+> SELECT state, count(*) FROM jobs GROUP BY state
+Time: 144.487 ms
+> SELECT 'queued', count(*) FROM jobs WHERE state = 'queued' UNION ALL SELECT 'running', count(*) FROM jobs WHERE state = 'running' UNION ALL SELECT 'dead', count(*) FROM jobs WHERE state = 'dead'
+Time: 86.345 ms
+
+## with jobs_dead (migration 0012)
+> SELECT 'queued', count(*) FROM jobs WHERE state = 'queued' UNION ALL SELECT 'running', count(*) FROM jobs WHERE state = 'running' UNION ALL SELECT 'dead', count(*) FROM jobs WHERE state = 'dead'
+ queued   |   400
+ running  |     0
+ dead     |  2000
+Time: 0.792 ms
+
+## plan with 0012
+         ->  Index Only Scan using jobs_claimable on jobs  (cost=0.14..11.14 rows=200 width=0)
+         ->  Index Only Scan using jobs_leased on jobs jobs_1  (cost=0.12..4.14 rows=1 width=0)
+         ->  Index Only Scan using jobs_dead on jobs jobs_2  (cost=0.28..55.27 rows=1533 width=0)
