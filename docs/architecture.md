@@ -29,8 +29,10 @@ Postgres is the queue; Redis and Celery are outside scope.
 
 The four dimensions are task completion, groundedness, tool-call correctness and path efficiency.
 The first two use an OpenAI-compatible judge; the latter two are programmatic. Path efficiency
-uses a supplied expected step count, not a computed optimal plan. The frozen L1b task-completion
-implementation is opt-in (ADR-021). Every score includes a rationale and confidence flag.
+uses a supplied expected step count, not a computed optimal plan. Docker Compose and the Helm chart
+default task completion to the frozen L1b decomposed implementation (ADR-006a, accepted 2026-11-26,
+provisional until L3); the library default and `LEDGER_TASK_COMPLETION_MODE=original` keep the P0
+prompts. Every score includes a rationale and confidence flag.
 
 Content storage is off by default. Metadata-only projects cannot run content-dependent scorers;
 promotion needs a reviewer-supplied replay input. There is no built-in retention/deletion mechanism.
