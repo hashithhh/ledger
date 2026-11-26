@@ -265,7 +265,8 @@ def install(c: Cluster, tag: str) -> None:
 
 def issue_key(c: Cluster) -> str:
     base = ["exec", "deploy/ledger-api", "-c", "api", "--", "ledger-entrypoint", "admin"]
-    c.k(*base, "create-project", PROJECT, "--reason", "O4b chaos run")
+    # task_completion needs turn content: a metadata-only project (the default, ADR-013) gets no jobs.
+    c.k(*base, "create-project", PROJECT, "--store-content", "--reason", "O4b chaos run")
     return c.k(*base, "issue-key", PROJECT, "o4b", "--reason", "O4b chaos run").strip()
 
 
@@ -326,6 +327,12 @@ def experiment(c: Cluster, req: dict, rng: random.Random, log) -> dict:
 
     th = threading.Thread(target=ingester, daemon=True)
     th.start()
+    deadline = time.time() + 120  # fail fast if ingest enqueues nothing (smoke 1: no jobs, 35 min spent)
+    while (c.backlog() or 0) == 0:
+        if time.time() > deadline:
+            stop.set()
+            raise RuntimeError("no job enqueued within 120 s of ingest; check LEDGER_SCORERS / store_content")
+        time.sleep(2)
     kills: list[dict] = []
     started = time.time()
     while counted_kills(kills) < req["kills"] and time.time() - started < KILL_PHASE_CAP_S:

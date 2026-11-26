@@ -25,6 +25,8 @@ its job becomes claimable after the visibility timeout, another worker re-claims
 - Lease and retry settings, stated: `LEDGER_VISIBILITY_TIMEOUT_S=10` (> the 4 s maximum judge
   delay, so a live worker's lease never expires), `LEDGER_MAX_ATTEMPTS=5`, `LEDGER_RETRY_BACKOFF_S=5`,
   `LEDGER_JUDGE_TIMEOUT_S=30`, `LEDGER_COLD_START_MIN_SAMPLES=0`.
+- Project `chaos` is created with `--store-content`: `task_completion` needs turn content, and a
+  metadata-only project (the ADR-013 default) gets no jobs (found by smoke 1, which enqueued nothing).
 - Workload: SYNTHETIC traces, `python -m ledger.bench.load` run inside the API pod (key on stdin),
   in waves of **50 traces x 2 turns = 100 jobs**: a wave is ingested whenever the backlog (queued +
   running jobs) is below 100, from before the first kill until the 40th kill; then ingest stops.
