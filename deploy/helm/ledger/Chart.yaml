@@ -1,0 +1,10 @@
+apiVersion: v2
+name: ledger
+description: Ledger, a self-hosted regression gate for LLM agents (API, scoring worker, optional Postgres).
+type: application
+version: 0.1.0
+# appVersion stays unset: the image tag is a value (a full git SHA in GitOps), never a chart default.
+home: https://github.com/hashithhh/ledger
+sources:
+  - https://github.com/hashithhh/ledger
+kubeVersion: ">=1.30.0-0"

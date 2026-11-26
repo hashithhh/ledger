@@ -1,0 +1,84 @@
+# Ledger Helm chart values. Everything secret comes from ONE pre-created Secret (secrets.existingSecret);
+# the chart never generates a password (under Argo CD `lookup` renders empty, so a generated password
+# would rotate on every sync).
+
+image:
+  repository: ghcr.io/hashithhh/ledger
+  # Required. A full git commit SHA in GitOps (Argo CD sets it from $ARGOCD_APP_REVISION); "" fails
+  # `helm template` with a clear message.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []   # e.g. [{name: ghcr-pull}] for a private GHCR package
+
+secrets:
+  # Name of an existing Secret in the release namespace. Keys:
+  #   postgres-password  (required when postgres.enabled) URL-safe characters only: it is placed in the DSN
+  #   database-url       (required when postgres.enabled is false) full postgresql:// DSN
+  #   metrics-token      (optional, read only when metrics.tokenEnabled) bearer token for GET /metrics
+  existingSecret: ""
+
+# Non-secret service configuration, rendered as LEDGER_* environment variables (src/ledger/config.py).
+# Programmatic scorers only by default, as in docker-compose.yml: no judge is configured.
+config:
+  LEDGER_SCORERS: "tool_call_correctness,path_efficiency"
+  LEDGER_TASK_COMPLETION_MODE: "decomposed"   # ADR-006a, provisional until L3; "original" opts out
+extraEnv: []   # extra env entries for API and worker, e.g. a judge key via secretKeyRef
+
+api:
+  replicas: 1
+  port: 8080
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  service:
+    type: ClusterIP
+    port: 8080
+
+worker:
+  replicas: 1
+  metricsPort: 9091
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+
+# Migrations run in an init container of the API and worker pods (`ledger-entrypoint migrate`, retried
+# until the database answers). Not a pre-install/PreSync hook Job: with the bundled Postgres, a hook
+# Job runs before the StatefulSet exists and never finishes (docs/results/deploy-layer-2026-11-22.md).
+migrations:
+  maxAttempts: 90        # x intervalSeconds = how long an init container waits for the database
+  intervalSeconds: 2
+
+postgres:
+  enabled: true
+  image: postgres:16-alpine
+  user: ledger
+  database: ledger
+  storage: 1Gi
+  storageClassName: ""   # "" = the cluster default
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+
+metrics:
+  # Prometheus scrape annotations on API and worker pods (prometheus.io/scrape|port|path).
+  podAnnotations: true
+  # Require a bearer token on the API's /metrics (key metrics-token in secrets.existingSecret). Note:
+  # annotation-based scraping sends no token; configure a scrape job with authorization instead.
+  tokenEnabled: false
+
+grafana:
+  # The operational dashboard as a ConfigMap labelled for the Grafana dashboard sidecar.
+  dashboard:
+    enabled: true
+    labelKey: grafana_dashboard
+    labelValue: "1"
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001        # the image's `ledger` user (Dockerfile)
+  runAsGroup: 10001
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}

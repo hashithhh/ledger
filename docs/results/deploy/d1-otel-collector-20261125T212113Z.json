@@ -1,0 +1,26 @@
+{
+ "SERVICES": {
+  "unparsed": "curl: (7) Failed to connect to 127.0.0.1 port 19686 after 0 ms: Could not connect to server",
+  "error": "Expecting value: line 1 column 1 (char 0)"
+ },
+ "API_OPS": {
+  "unparsed": "curl: (7) Failed to connect to 127.0.0.1 port 19686 after 0 ms: Could not connect to server",
+  "error": "Expecting value: line 1 column 1 (char 0)"
+ },
+ "WORKER_OPS": {
+  "unparsed": "curl: (7) Failed to connect to 127.0.0.1 port 19686 after 0 ms: Could not connect to server",
+  "error": "Expecting value: line 1 column 1 (char 0)"
+ },
+ "API_TRACES": {
+  "unparsed": "curl: (7) Failed to connect to 127.0.0.1 port 19686 after 0 ms: Could not connect to server",
+  "error": "Expecting value: line 1 column 1 (char 0)"
+ },
+ "POST_TRACES": {
+  "unparsed": "curl: (7) Failed to connect to 127.0.0.1 port 19686 after 0 ms: Could not connect to server",
+  "error": "Expecting value: line 1 column 1 (char 0)"
+ },
+ "WORKER_TRACES": {
+  "unparsed": "curl: (7) Failed to connect to 127.0.0.1 port 19686 after 0 ms: Could not connect to server",
+  "error": "Expecting value: line 1 column 1 (char 0)"
+ }
+}
