@@ -1,0 +1,4348 @@
+{
+ "SERVICES": {
+  "services": [
+   "ledger-worker",
+   "ledger-api"
+  ]
+ },
+ "API_OPS": {
+  "operations": [
+   {
+    "name": "GET /v1/stats",
+    "spanKind": "server"
+   },
+   {
+    "name": "POST /v1/traces http receive",
+    "spanKind": "internal"
+   },
+   {
+    "name": "POST /v1/traces http send",
+    "spanKind": "internal"
+   },
+   {
+    "name": "POST /v1/traces",
+    "spanKind": "server"
+   },
+   {
+    "name": "GET /v1/stats http send",
+    "spanKind": "internal"
+   }
+  ]
+ },
+ "WORKER_OPS": {
+  "operations": [
+   {
+    "name": "ledger.job",
+    "spanKind": "internal"
+   }
+  ]
+ },
+ "API_TRACES": {
+  "result": {
+   "resourceSpans": [
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "378072542009c1df",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963821594478",
+         "endTimeUnixNano": "1795641963821618643",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "ae6ed1d5b62e0854",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963833505195",
+         "endTimeUnixNano": "1795641963833549719",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "df2ddee10c1867fa",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963834075395",
+         "endTimeUnixNano": "1795641963834096094",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "47148d19aaa20517",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963834263518",
+         "endTimeUnixNano": "1795641963834273126",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963820316190",
+         "endTimeUnixNano": "1795641963834341104",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "9d671a335483775b32d8535c18eb4a83",
+         "spanId": "6710778788ca29cc",
+         "parentSpanId": "5637e7d4208b9158",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963804425174",
+         "endTimeUnixNano": "1795641963804487211",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "200"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "9d671a335483775b32d8535c18eb4a83",
+         "spanId": "610c11c919c1ed44",
+         "parentSpanId": "5637e7d4208b9158",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963804947133",
+         "endTimeUnixNano": "1795641963804965859",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "9d671a335483775b32d8535c18eb4a83",
+         "spanId": "51d1554322d215d8",
+         "parentSpanId": "5637e7d4208b9158",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963805136038",
+         "endTimeUnixNano": "1795641963805168038",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "9d671a335483775b32d8535c18eb4a83",
+         "spanId": "5637e7d4208b9158",
+         "flags": 256,
+         "name": "GET /v1/stats",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963792134123",
+         "endTimeUnixNano": "1795641963805266733",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "GET"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/stats"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "200"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/stats"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/stats"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60654"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "edba6f9d58d81d7ce30d6e21c1a4242a",
+         "spanId": "8cdfdfd48e6a88ed",
+         "parentSpanId": "03026e36577f48c2",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964905456816",
+         "endTimeUnixNano": "1795641964905474338",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "200"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "edba6f9d58d81d7ce30d6e21c1a4242a",
+         "spanId": "1c8760cf57882019",
+         "parentSpanId": "03026e36577f48c2",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964905721151",
+         "endTimeUnixNano": "1795641964905728696",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "edba6f9d58d81d7ce30d6e21c1a4242a",
+         "spanId": "c1d0c07cecd3ad5a",
+         "parentSpanId": "03026e36577f48c2",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964905839193",
+         "endTimeUnixNano": "1795641964905851155",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "edba6f9d58d81d7ce30d6e21c1a4242a",
+         "spanId": "03026e36577f48c2",
+         "flags": 256,
+         "name": "GET /v1/stats",
+         "kind": 2,
+         "startTimeUnixNano": "1795641964902406402",
+         "endTimeUnixNano": "1795641964905889938",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "GET"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/stats"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "200"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/stats"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/stats"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60654"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "342ba595269f40b5f8ceee1de49cde70",
+         "spanId": "10d79277e98f89f2",
+         "parentSpanId": "2ea45ef33d35fb74",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963899368381",
+         "endTimeUnixNano": "1795641963899396533",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "200"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "342ba595269f40b5f8ceee1de49cde70",
+         "spanId": "72ce06287b0f8b3a",
+         "parentSpanId": "2ea45ef33d35fb74",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963899786345",
+         "endTimeUnixNano": "1795641963899801293",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "342ba595269f40b5f8ceee1de49cde70",
+         "spanId": "39bcfbed0403736e",
+         "parentSpanId": "2ea45ef33d35fb74",
+         "flags": 256,
+         "name": "GET /v1/stats http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963899964108",
+         "endTimeUnixNano": "1795641963899977213",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "342ba595269f40b5f8ceee1de49cde70",
+         "spanId": "2ea45ef33d35fb74",
+         "flags": 256,
+         "name": "GET /v1/stats",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963896707688",
+         "endTimeUnixNano": "1795641963900040922",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "GET"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/stats"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "200"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/stats"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/stats"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60654"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "f91b48e190a26bac",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963889636110",
+         "endTimeUnixNano": "1795641963889647161",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "b11ca9030ef1e86c",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963895111113",
+         "endTimeUnixNano": "1795641963895150126",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "5b114799029d2f68",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963895487629",
+         "endTimeUnixNano": "1795641963895495925",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "0cf0ecb34bd2d0ff",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963895593117",
+         "endTimeUnixNano": "1795641963895600541",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963889244967",
+         "endTimeUnixNano": "1795641963895639574",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "08a3670332bb5334",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963882537893",
+         "endTimeUnixNano": "1795641963882549013",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "9ad3e477962aa1ce",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963887815394",
+         "endTimeUnixNano": "1795641963887844770",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "7e0d30825edf64c2",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963888250821",
+         "endTimeUnixNano": "1795641963888259428",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "bd14c985e6048f8e",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963888350228",
+         "endTimeUnixNano": "1795641963888357251",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963882090333",
+         "endTimeUnixNano": "1795641963888396274",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "7c0506e572fcc2e6",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963874798411",
+         "endTimeUnixNano": "1795641963874810975",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "42a325dd125f6b4c",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963880541847",
+         "endTimeUnixNano": "1795641963880582323",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "737cc486b20df8b4",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963880975361",
+         "endTimeUnixNano": "1795641963880984718",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "9c3277edd17dd4a7",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963881080728",
+         "endTimeUnixNano": "1795641963881088663",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963873965879",
+         "endTimeUnixNano": "1795641963881131554",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "df78e70781d14fd5",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963836357627",
+         "endTimeUnixNano": "1795641963836377224",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "13f6b44b3892592c",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963872256693",
+         "endTimeUnixNano": "1795641963872311465",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "6fb184050737fbc1",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963872851428",
+         "endTimeUnixNano": "1795641963872870304",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "6822aa274f83c1e5",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963872992193",
+         "endTimeUnixNano": "1795641963873000518",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963835731252",
+         "endTimeUnixNano": "1795641963873054590",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "POST_TRACES": {
+  "result": {
+   "resourceSpans": [
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "378072542009c1df",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963821594478",
+         "endTimeUnixNano": "1795641963821618643",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "ae6ed1d5b62e0854",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963833505195",
+         "endTimeUnixNano": "1795641963833549719",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "df2ddee10c1867fa",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963834075395",
+         "endTimeUnixNano": "1795641963834096094",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "47148d19aaa20517",
+         "parentSpanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963834263518",
+         "endTimeUnixNano": "1795641963834273126",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "719853e5f6abae38fa0f076e63f78e27",
+         "spanId": "48625efe3467d409",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963820316190",
+         "endTimeUnixNano": "1795641963834341104",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "f91b48e190a26bac",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963889636110",
+         "endTimeUnixNano": "1795641963889647161",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "b11ca9030ef1e86c",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963895111113",
+         "endTimeUnixNano": "1795641963895150126",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "5b114799029d2f68",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963895487629",
+         "endTimeUnixNano": "1795641963895495925",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "0cf0ecb34bd2d0ff",
+         "parentSpanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963895593117",
+         "endTimeUnixNano": "1795641963895600541",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "b7c9077898449fdd5bb65571df21b3ba",
+         "spanId": "0f9f35bcec44dd2c",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963889244967",
+         "endTimeUnixNano": "1795641963895639574",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "08a3670332bb5334",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963882537893",
+         "endTimeUnixNano": "1795641963882549013",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "9ad3e477962aa1ce",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963887815394",
+         "endTimeUnixNano": "1795641963887844770",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "7e0d30825edf64c2",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963888250821",
+         "endTimeUnixNano": "1795641963888259428",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "bd14c985e6048f8e",
+         "parentSpanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963888350228",
+         "endTimeUnixNano": "1795641963888357251",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "e29faf8ddeeccf9bda37552b41a5a417",
+         "spanId": "b2e2793eb7359226",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963882090333",
+         "endTimeUnixNano": "1795641963888396274",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "7c0506e572fcc2e6",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963874798411",
+         "endTimeUnixNano": "1795641963874810975",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "42a325dd125f6b4c",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963880541847",
+         "endTimeUnixNano": "1795641963880582323",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "737cc486b20df8b4",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963880975361",
+         "endTimeUnixNano": "1795641963880984718",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "9c3277edd17dd4a7",
+         "parentSpanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963881080728",
+         "endTimeUnixNano": "1795641963881088663",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "de0a3203627a15435328d2cc19fd683b",
+         "spanId": "591b4bbde27b2d84",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963873965879",
+         "endTimeUnixNano": "1795641963881131554",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "6069c4d4-688e-4bc4-8b79-722db5803605"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-api"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "opentelemetry.instrumentation.fastapi",
+        "version": "0.66b2"
+       },
+       "spans": [
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "df78e70781d14fd5",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http receive",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963836357627",
+         "endTimeUnixNano": "1795641963836377224",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.request"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "13f6b44b3892592c",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963872256693",
+         "endTimeUnixNano": "1795641963872311465",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.start"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "6fb184050737fbc1",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963872851428",
+         "endTimeUnixNano": "1795641963872870304",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "6822aa274f83c1e5",
+         "parentSpanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces http send",
+         "kind": 1,
+         "startTimeUnixNano": "1795641963872992193",
+         "endTimeUnixNano": "1795641963873000518",
+         "attributes": [
+          {
+           "key": "asgi.event.type",
+           "value": {
+            "stringValue": "http.response.body"
+           }
+          }
+         ],
+         "status": {}
+        },
+        {
+         "traceId": "2871be35641933625e8e4c174ad107e7",
+         "spanId": "3058ad89667c77e0",
+         "flags": 256,
+         "name": "POST /v1/traces",
+         "kind": 2,
+         "startTimeUnixNano": "1795641963835731252",
+         "endTimeUnixNano": "1795641963873054590",
+         "attributes": [
+          {
+           "key": "http.flavor",
+           "value": {
+            "stringValue": "1.1"
+           }
+          },
+          {
+           "key": "http.host",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.method",
+           "value": {
+            "stringValue": "POST"
+           }
+          },
+          {
+           "key": "http.route",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.scheme",
+           "value": {
+            "stringValue": "http"
+           }
+          },
+          {
+           "key": "http.server_name",
+           "value": {
+            "stringValue": "127.0.0.1:8080"
+           }
+          },
+          {
+           "key": "http.status_code",
+           "value": {
+            "intValue": "201"
+           }
+          },
+          {
+           "key": "http.target",
+           "value": {
+            "stringValue": "/v1/traces"
+           }
+          },
+          {
+           "key": "http.url",
+           "value": {
+            "stringValue": "http://127.0.0.1:8080/v1/traces"
+           }
+          },
+          {
+           "key": "http.user_agent",
+           "value": {
+            "stringValue": "python-httpx/0.28.1"
+           }
+          },
+          {
+           "key": "net.host.port",
+           "value": {
+            "intValue": "8080"
+           }
+          },
+          {
+           "key": "net.peer.ip",
+           "value": {
+            "stringValue": "127.0.0.1"
+           }
+          },
+          {
+           "key": "net.peer.port",
+           "value": {
+            "intValue": "60662"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ],
+       "schemaUrl": "https://opentelemetry.io/schemas/1.11.0"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "WORKER_TRACES": {
+  "result": {
+   "resourceSpans": [
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "5aa224e2d1c1a6bb495474e82e6361df",
+         "spanId": "1fb5ddba5aa201d5",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964231683434",
+         "endTimeUnixNano": "1795641964233333239",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "14"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "bd4470f3d3741d68400a4a3ce03faf72",
+         "spanId": "86dc673c68e74172",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964194118814",
+         "endTimeUnixNano": "1795641964197470292",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "4"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "e5130640e991730aafe4ad31efe6aae6",
+         "spanId": "93571b7b743bd35a",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964240184023",
+         "endTimeUnixNano": "1795641964241853145",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "17"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "98e595bf47bed8a64ef46b65b83dc2a8",
+         "spanId": "0a8ad5a4144c25c3",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964185269540",
+         "endTimeUnixNano": "1795641964189382958",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "2"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "9d70803b43083a2302112ac29f149d46",
+         "spanId": "e08ee06cc67c7423",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964228488149",
+         "endTimeUnixNano": "1795641964230231400",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "13"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "565aa8c56ab4ef1a697962f6477dfeb1",
+         "spanId": "b08b6aa0a2da3bdb",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964191093437",
+         "endTimeUnixNano": "1795641964192844503",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "3"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "59d74b423b0ac04ad93e0e11fbb9f4b1",
+         "spanId": "eed513d125070b3d",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964248763851",
+         "endTimeUnixNano": "1795641964250541085",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "20"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "83c45ae621f5ea3443de6682936182f3",
+         "spanId": "76bd0b7f201479f1",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964212388512",
+         "endTimeUnixNano": "1795641964213743354",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "9"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "6c96d12c0031084818e43697eb135c04",
+         "spanId": "f7ca5ffb34acf8c2",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964234679325",
+         "endTimeUnixNano": "1795641964235998260",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "15"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "786b12d19170af64c1d087b712b4fa99",
+         "spanId": "efd0c4cda348580a",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964202717637",
+         "endTimeUnixNano": "1795641964204876367",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "6"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "e626e728473773cb04b4ef3cc5667fba",
+         "spanId": "f81d6da6b90ee612",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964175783242",
+         "endTimeUnixNano": "1795641964181918342",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "3a9551c2fa54bc4faa05d9b414f05b1e",
+         "spanId": "e4ce9d26a553fc9e",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964206266846",
+         "endTimeUnixNano": "1795641964207813328",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "7"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "aefb7797b6591f531e5144d24b614516",
+         "spanId": "4aefc558c6d8bc4e",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964246126893",
+         "endTimeUnixNano": "1795641964247591962",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "19"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "170f782e81913dd8694915292dea3546",
+         "spanId": "f964f421c9911410",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964221064260",
+         "endTimeUnixNano": "1795641964222752427",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "11"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "77891818a1c4b2eff8832229f7acb5ba",
+         "spanId": "193a4ad34d6c5855",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964237200615",
+         "endTimeUnixNano": "1795641964238912107",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "16"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "74507a1b79d5d6ad3b37931230b41356",
+         "spanId": "cf13b46912dc5f54",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964199561916",
+         "endTimeUnixNano": "1795641964201316418",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "5"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "tool_call_correctness"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "a03cc710cb0d2896478e06f2f753fdb5",
+         "spanId": "5d95f21e2ae7fb26",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964209118517",
+         "endTimeUnixNano": "1795641964211131974",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "8"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "1d1fd64935055bf3671b7f6a77c3b8f7",
+         "spanId": "6490d427f8055c1f",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964243166970",
+         "endTimeUnixNano": "1795641964244844758",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "18"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "e85d779142a251d2df6775a23154257d",
+         "spanId": "1c71375f2094f39f",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964224899997",
+         "endTimeUnixNano": "1795641964227051894",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "12"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.instance.id",
+        "value": {
+         "stringValue": "fae03227-8478-4d93-930a-dd1a8e020975"
+        }
+       },
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "ledger-worker"
+        }
+       },
+       {
+        "key": "telemetry.sdk.language",
+        "value": {
+         "stringValue": "python"
+        }
+       },
+       {
+        "key": "telemetry.sdk.name",
+        "value": {
+         "stringValue": "opentelemetry"
+        }
+       },
+       {
+        "key": "telemetry.sdk.version",
+        "value": {
+         "stringValue": "1.45.2"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "ledger"
+       },
+       "spans": [
+        {
+         "traceId": "0493406e526e8088eea2cd841550d261",
+         "spanId": "4d4608dc61b25e3a",
+         "flags": 256,
+         "name": "ledger.job",
+         "kind": 1,
+         "startTimeUnixNano": "1795641964214967411",
+         "endTimeUnixNano": "1795641964218270568",
+         "attributes": [
+          {
+           "key": "ledger.job.attempt",
+           "value": {
+            "intValue": "1"
+           }
+          },
+          {
+           "key": "ledger.job.id",
+           "value": {
+            "intValue": "10"
+           }
+          },
+          {
+           "key": "ledger.job.scorer",
+           "value": {
+            "stringValue": "path_efficiency"
+           }
+          }
+         ],
+         "status": {}
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+}
