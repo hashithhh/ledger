@@ -2,7 +2,14 @@
 
     python -m ledger.workload workloads/synthetic-helpdesk.json --run-label r1 \\
         (--agent-url http://127.0.0.1:9000/answer | --agent package.module:function) \\
-        --ledger-url http://127.0.0.1:8080 --api-key-env LEDGER_API_KEY [--limit N]
+        --ledger-url http://127.0.0.1:8080 --api-key-env LEDGER_API_KEY [--limit N] [--offset N] \\
+        [--min-interval SECONDS] [--max-consecutive-errors N]
+
+Pacing and resuming (for a rate-limited agent such as Nexus on a free LLM tier): `--min-interval`
+spaces agent calls start-to-start; `--offset` skips the first N questions; `--max-consecutive-errors`
+stops after N agent errors in a row (a spent daily quota) instead of burning the rest of the set into
+null-output turns. The report's `resume_offset` is where to restart, with a NEW run label (the errored
+turns are already ingested under the old one, as data).
 
 Workload file: {"name", "dataset", "documents": [{"id", "title", "text"}],
                 "questions": [{"id", "question", "doc_ids"?, "expected"?, ...}]}
@@ -126,15 +133,25 @@ def _turn(question: dict, result: dict | None, error: str | None) -> dict:
 
 def run_workload(
     workload: Workload, agent: Agent, client: Any, *, run_label: str, limit: int | None = None,
-    agent_name: str | None = None,
+    agent_name: str | None = None, offset: int = 0, min_interval: float = 0.0,
+    max_consecutive_errors: int | None = None,
+    sleep: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
 ) -> dict:  # fmt: skip
     if not SAFE.match(run_label):
         raise WorkloadError(f"run_label {run_label!r} must match {SAFE.pattern}")
-    questions = workload.questions[:limit] if limit else workload.questions
+    if offset < 0 or offset > len(workload.questions):
+        raise WorkloadError(f"offset {offset} is outside 0..{len(workload.questions)}")
+    if min_interval < 0 or min_interval != min_interval:
+        raise WorkloadError("min_interval must be a non-negative number of seconds")
+    if max_consecutive_errors is not None and max_consecutive_errors < 1:
+        raise WorkloadError("max_consecutive_errors must be at least 1")
+    questions = workload.questions[offset:]
+    questions = questions[:limit] if limit else questions
     report: dict[str, Any] = {
         "workload": workload.name,
         "dataset": workload.dataset,
         "run_label": run_label,
+        "offset": offset,
         "questions": len(questions),
         "ingested_new": 0,
         "replayed": 0,
@@ -142,8 +159,17 @@ def run_workload(
         "failed": 0,
         "agent_errors": 0,
         "agent_seconds": 0.0,
+        "asked": 0,
+        "stopped_early": False,
     }
-    for q in questions:
+    last_start: float | None = None
+    streak_start: int | None = None  # index (into questions) of the first error in the current streak
+    for i, q in enumerate(questions):
+        if min_interval and last_start is not None:
+            wait = min_interval - (clock() - last_start)
+            if wait > 0:
+                sleep(wait)
+        last_start = clock()
         start = time.perf_counter()
         result, error = None, None
         try:
@@ -152,6 +178,11 @@ def run_workload(
             error = f"{type(exc).__name__}: {exc}"
             report["agent_errors"] += 1
         report["agent_seconds"] += time.perf_counter() - start
+        report["asked"] += 1
+        if error is None:
+            streak_start = None
+        elif streak_start is None:
+            streak_start = i
         payload = {
             "trace_id": f"wl-{workload.name}-{run_label}-{q['id']}",
             "agent": agent_name,
@@ -167,13 +198,23 @@ def run_workload(
             _, replayed = client.ingest(payload)
         except TraceConflict:
             report["conflicts"] += 1  # label already used with different agent output: use a new label
-            continue
         except Exception as exc:  # noqa: BLE001 - counted and reported, the run continues
             report["failed"] += 1
             print(f"ingest failed for {payload['trace_id']}: {exc}", file=sys.stderr)
-            continue
-        report["replayed" if replayed else "ingested_new"] += 1
+        else:
+            report["replayed" if replayed else "ingested_new"] += 1
+        if (
+            max_consecutive_errors is not None
+            and streak_start is not None
+            and i - streak_start + 1 >= max_consecutive_errors
+        ):
+            report["stopped_early"] = True
+            break
     report["agent_seconds"] = round(report["agent_seconds"], 3)
+    # Where the next run should start: the first question of a trailing error streak (so those questions
+    # are asked again), otherwise the first question not yet asked.
+    end = streak_start if streak_start is not None else report["asked"]
+    report["resume_offset"] = offset + end
     return report
 
 
@@ -188,6 +229,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ledger-url", required=True)
     p.add_argument("--api-key-env", required=True, help="NAME of the env var holding the Ledger key")
     p.add_argument("--limit", type=int, default=None)
+    p.add_argument("--offset", type=int, default=0, help="skip the first N questions (resume)")
+    p.add_argument("--min-interval", type=float, default=0.0,
+                   help="seconds between the starts of consecutive agent calls")  # fmt: skip
+    p.add_argument("--max-consecutive-errors", type=int, default=None,
+                   help="stop after N agent errors in a row (e.g. a spent daily quota)")  # fmt: skip
     args = p.parse_args(argv)
     key = os.environ.get(args.api_key_env, "")
     if not key:
@@ -202,10 +248,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     with LedgerClient(args.ledger_url, key) as client:
-        report = run_workload(workload, agent, client, run_label=args.run_label, limit=args.limit,
-                              agent_name=args.agent_name)  # fmt: skip
+        try:
+            report = run_workload(workload, agent, client, run_label=args.run_label, limit=args.limit,
+                                  agent_name=args.agent_name, offset=args.offset,
+                                  min_interval=args.min_interval,
+                                  max_consecutive_errors=args.max_consecutive_errors)  # fmt: skip
+        except WorkloadError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
     print(json.dumps(report))
-    return 1 if report["failed"] or report["conflicts"] else 0
+    if report["failed"] or report["conflicts"]:
+        return 1
+    return 3 if report["stopped_early"] else 0  # 3: stopped on an error streak; resume at resume_offset
 
 
 if __name__ == "__main__":

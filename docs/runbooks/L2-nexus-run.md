@@ -62,6 +62,60 @@ are skipped.
   should be the official L2 number. Suggested: `SELECT count(*) FROM turns t JOIN projects p ON
   p.id = t.project_id WHERE p.name = 'nexus-l2'`.
 
+## Path B: the workload runner through the Nexus bridge (added 2026-11-26)
+
+Step 2 above says Ledger cannot call Nexus directly. That changed on 2026-10-08: `ledger.adapters.nexus_agent`
+(`docs/runbooks/nexus-gate.md`) calls Nexus's existing `POST /api/v1/agents/query`, so the workload runner can
+drive Nexus with no Nexus code change. Pick **one** path for the L2 number and disclose it; never add bridge
+turns and manifest-imported turns of the same questions together. Path B turns carry no retrieved context
+(the synchronous response has none), so groundedness on them is not evidence; the manifest import (steps 3–4)
+is still the path that brings retrieval context.
+
+### Premise checks made on the owner's laptop, 2026-11-26
+
+| Check | Result |
+|---|---|
+| Nexus `.env` model | `llama-3.3-70b-versatile` — **shut down by Groq on 2026-08-16** (console.groq.com/docs/deprecations). Nexus as configured could not answer. The owner's `.env` (gitignored, not in any repo) was changed to `DEFAULT_LLM_MODEL=qwen/qwen3.8-27b` + `LLM_PROVIDER=groq`; the old value is kept as a comment. Config only, no Nexus code change. |
+| Groq key | valid: `GET /openai/v1/models` HTTP 200; the list holds `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `qwen/qwen3.8-27b`, no Llama text models |
+| Groq limits for this org (response headers of one 16-token call per model) | `x-ratelimit-limit-requests: 1000` (per day) and `x-ratelimit-limit-tokens: 8000` (per minute), both models. Tokens per day: **UNVERIFIED** (docs table: 200K) |
+| Why qwen, not gpt-oss-120b | gpt-oss-120b is a reasoning model: with a small `max_tokens` its whole budget went to `reasoning` and `content` was empty; qwen3.8-27b returned plain content |
+| Embeddings | `OPENAI_API_KEY` is empty, so Nexus uses its offline **hash** embeddings (keyword-only retrieval, `embedding_provider_degraded` in the log). L2 counts turns, so this does not block L2, but it must be disclosed in the row; a key added later needs `scripts/reindex_embeddings.py` |
+| Nexus on a Groq 429 | returns HTTP 502 (`AgentLLMCallError`); the bridge does not retry. Unpaced, the free tier turns most of a 220-question run into null-output turns |
+| Docker | Nexus runs on Docker Compose; the L8 protocol needs Docker **off** during an L8 session. Never run L2 inside an L8 session window |
+
+### Pacing and resuming (runner flags added 2026-11-26)
+
+`python -m ledger.workload ... --min-interval S --max-consecutive-errors N [--offset K]`: calls start at least S
+seconds apart; the run stops (exit 3) after N agent errors in a row; its JSON report gives `resume_offset`.
+Resume with `--offset <resume_offset>` and a **new** run label (the errored turns are already ingested under
+the old label as data). Choose S from measured tokens per question: run a 3-question smoke first under a
+separate label (`p02-smoke`, never counted), read the token usage, then S ≥ 60 × tokens_per_question / 8000.
+
+### The question set (P0.2)
+
+The owner writes the questions; nothing here writes, edits or suggests them. `scripts/l2_question_set.py build
+QUESTIONS.txt --name p02 --out workloads/p02.json` validates (≥ 200, warns < 220, refuses exact duplicates,
+flags near-duplicates) and writes the workload; the owner commits it, and that commit is the freeze.
+`scripts/l2_question_set.py verify workloads/p02.json --commit <freeze>` proves the file used in the run is the
+frozen one.
+
+### Count for Path B
+
+An agent-error turn is ingested (that is the runner's contract) but it is not a Nexus answer. Report questions
+asked, agent errors and turns ingested separately, and count L2 as turns **with** an answer:
+
+```sql
+SELECT count(DISTINCT u.metadata->>'question_id') FROM turns u JOIN traces t USING (project_id, trace_id)
+JOIN projects p ON p.id = u.project_id
+WHERE p.name = 'nexus-l2' AND t.metadata->>'dataset' = 'nexus-scripted-workload'
+  AND t.metadata->>'run_label' <> 'p02-smoke' AND NOT (u.metadata ? 'agent_error');
+```
+
+It counts distinct question ids, so a question answered under two labels (a wrong `--offset`) still counts once.
+`tests/test_workload.py::test_runbook_path_b_count_sql_counts_answered_questions_once` runs this exact query
+(read from this file) on a live Ledger: smoke label excluded, errored turns excluded, resume counted, a re-asked
+question counted once. Not yet run against a real Nexus run.
+
 ## What to record (a new row in `docs/results-ledger.md` → Measurements)
 
 | Field | Example |
