@@ -88,3 +88,20 @@ attempts histogram, dead letters and reasons, kill timeline, kill-phase and drai
 It shows the queue's lease, fencing and retry logic survive abrupt worker death on Kubernetes
 with seconds-long jobs, at 3 workers and 600 jobs, on one CI runner. It does not show behaviour with
 a real judge, under node loss, network partitions or Postgres failover, or at production scale.
+
+## Outcome (appended 2026-11-26 after the verdict run; criteria above unchanged)
+
+Verdict run: `workflow_dispatch` on `main` at `bcea386`, GitHub run 45847661333. Report committed unchanged:
+`k8s-sigkill-20261126T151846Z.txt` / `.json`.
+
+**Verdict: INCOMPLETE** (precondition 1 not met: 19 counted kills, 40 required). Every other precondition and
+every check held: 1,600 turns, 40 re-claimed jobs (attempts ≥ 2), lost 0, double-scored 0, done_unscored 0,
+dead 0, backlog drained in 207 s. Of the 18 interrupted jobs, 17 ended `done` at attempts ≥ 2 and 1 at
+attempts 1 (the job finished between the lease read and the kill).
+
+**Cause (harness, found after the run):** a kill counted only if the container's restart was seen within 120 s
+(`wait_restart`). kubelet's CrashLoopBackOff grows to 300 s, so from kill 10 on most restarts landed after the
+window (logged as `restarts N->N`; the next kill on the same pod shows the higher count). The kills landed; the
+confirmation window was shorter than Kubernetes' restart back-off. This is a verdict run that returned INCOMPLETE,
+not a harness error with no verdict, so the "two harness fixes" allowance does not apply: **O4b ends INCOMPLETE.**
+Any rerun is a new pre-registration (O4c), the owner's call.
