@@ -116,7 +116,7 @@ Sources used most often: `docs/results-ledger.md` (RL), `docs/results/deploy-lay
 |---|---|---|
 | R11, R26, R27, R29 | e5ee01f | README: replay-input test count replaced by the test file; 4.14 evidence recorded; 4.15-4.17, O4, O4b, O5 listed; L8-L10 row added (not measured) |
 | W1, W3, W5, W6, W8b, W11 | 26cad02 | writeup: update note; the Action has run on GitHub (synthetic); L6 condition; ADR-006a accepted provisionally; abbreviations off in the CLIs that take `--api-key-env`; this repo's CI runs (not L6) |
-| A5 | e2fd058 | architecture: Compose/Helm default to the decomposed scorer; library default `original`; fixed in e2fd058 |
+| A5 | e2fd058 | architecture: Compose/Helm default to the decomposed scorer; library default `original` |
 | P1, P5, P9 | 45c69a0 | progress: dated status section for 2026-11-26; ADR-006a and L2 rows corrected; the 2026-10-09 snapshot labelled as such |
 
 Rule 7 after the fixes: no dedup claim (R4); ADR-006a provisional until L3 (R14, W6, A5, P5);
