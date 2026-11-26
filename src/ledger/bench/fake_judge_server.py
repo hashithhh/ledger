@@ -2,10 +2,15 @@
 
 Never a real model. POST /v1/chat/completions returns a valid judgement whose score is read from a
 `FAKE_SCORE=<x>` marker in the prompt (else 0.9), after a random delay so a crash can land mid-call.
+
+As a process (O4b, an in-cluster judge for the Kubernetes crash test):
+
+    python -m ledger.bench.fake_judge_server --host 0.0.0.0 --port 8000 --delay-min 2 --delay-max 4
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import random
 import re
@@ -57,9 +62,13 @@ def start_fake_judge(delay_s: tuple[float, float] = (0.05, 0.15), seed: int = 0)
 
 
 def start_judge_server(
-    reply_fn: Callable[[dict], dict], delay_s: tuple[float, float] = (0.0, 0.0), seed: int = 0
+    reply_fn: Callable[[dict], dict],
+    delay_s: tuple[float, float] = (0.0, 0.0),
+    seed: int = 0,
+    host: str = "127.0.0.1",
+    port: int = 0,
 ) -> FakeJudgeServer:
-    """Serve `reply_fn(request body) -> chat-completion response` on 127.0.0.1 (random port)."""
+    """Serve `reply_fn(request body) -> chat-completion response` on host:port (default 127.0.0.1, random)."""
     rng = random.Random(seed)  # noqa: S311 - timing jitter, not security
     holder: dict[str, FakeJudgeServer] = {}
 
@@ -81,8 +90,31 @@ def start_judge_server(
         def log_message(self, *args):
             pass
 
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = ThreadingHTTPServer((host, port), Handler)
     thread = threading.Thread(target=server.serve_forever, name="fake-judge", daemon=True)
     holder["s"] = FakeJudgeServer(server, thread, delay_s)
     thread.start()
     return holder["s"]
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="python -m ledger.bench.fake_judge_server", allow_abbrev=False)
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--delay-min", type=float, default=0.05, help="seconds, per call")
+    p.add_argument("--delay-max", type=float, default=0.15, help="seconds, per call")
+    p.add_argument("--seed", type=int, default=0)
+    args = p.parse_args(argv)
+    if not 0 <= args.delay_min <= args.delay_max:
+        p.error("need 0 <= --delay-min <= --delay-max")
+    s = start_judge_server(reply, (args.delay_min, args.delay_max), args.seed, args.host, args.port)
+    print(
+        f"FAKE judge on {args.host}:{s.server.server_port}, delay {args.delay_min}-{args.delay_max} s",
+        flush=True,
+    )
+    s.thread.join()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
