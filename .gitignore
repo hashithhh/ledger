@@ -54,3 +54,8 @@ scratchpad/
 crash.log
 # ram-gate.sh apply logs: they hold signed provider download URLs
 docs/results/deploy/*.apply.log
+
+# kind kubeconfig written by the kind Terraform provider: holds a client key
+deploy/terraform/ledger-config
+deploy/terraform/*-config
+*.kubeconfig
