@@ -1,5 +1,7 @@
 # CI: lint, tests against real Postgres, web tests, image build, compose smoke test, Helm chart
-# install on a kind cluster, Terraform checks and a full apply of the local environment.
+# install on a kind cluster, Terraform checks and a full apply of the local environment, and
+# publish-image: on a push to deploy/layer only, after every other job passed, the image is pushed
+# to ghcr.io/hashithhh/ledger:<full commit sha> (the GitOps deploy gate, deploy/argocd/ledger-app.yaml).
 # This repository workflow first ran on 2026-10-02; it is separate from the agent regression gate.
 # L6 measures that gate in an agent repository, not this workflow.
 name: ci
