@@ -1,7 +1,11 @@
 # ADR-006a: Task-completion default on the local 4B judge — decomposed scorer
 
-**Status: PROPOSED (2026-10-02). The owner decides acceptance.** Amends nothing yet: ADR-006 (Accepted 2026-10-01)
-stays as written until the owner accepts or rejects this. Drafted from the L1b result under the rule
+**Status: ACCEPTED, PROVISIONAL UNTIL L3 (owner, 2026-11-26).** The decomposed scorer is the task_completion
+default of every shipped deployment: Docker Compose and the Helm chart set `LEDGER_TASK_COMPLETION_MODE=decomposed`
+(`original` opts out). The library default (`Settings.task_completion_mode`) stays `original` for now: frozen owner tests
+(`tests/test_scorer_interface.py`) and the judge-reply fixtures pin it; the owner's `scorers/base.py` rewrite flips it
+with those tests. L3 confirms or withdraws it under the
+criteria in the last section. Proposed 2026-10-02; until 2026-11-26 ADR-006 stood as written. Drafted from the L1b result under the rule
 pre-registered in `probe/v3/PREREGISTRATION.md` §7 before any v3 judge call.
 
 ## Evidence

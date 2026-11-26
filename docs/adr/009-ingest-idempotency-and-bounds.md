@@ -4,6 +4,10 @@
 Owner-owned module (vault item 1.4 🧑): the owner rewrites `src/ledger/api/ingest.py` against
 `tests/test_ingest.py`; this ADR records what the draft and its tests assume.
 
+> **Amendment (2026-11-26, owner):** turn-list order is not part of a trace's identity (turn-order analysis, option B):
+> `canonical_sha256` will sort turns by `turn_index`. Implemented in the owner's `schema.py` rewrite before L2; until
+> then a reordered resend gets 409. One golden fingerprint is re-pinned with that change.
+
 ## Decision
 
 **Idempotency key** = (project, `trace_id`). The project comes from the API key, never the body.
