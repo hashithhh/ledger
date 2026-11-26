@@ -91,7 +91,8 @@ def test_run_ingests_one_trace_per_question_with_labels(tmp_path, live_api):
     agent_seconds = report.pop("agent_seconds")
     assert report == {"workload": "tiny", "dataset": "synthetic", "run_label": "r1", "questions": 3,
                       "ingested_new": 3, "replayed": 0, "conflicts": 0, "failed": 0,
-                      "agent_errors": 0}  # fmt: skip
+                      "agent_errors": 0, "offset": 0, "asked": 3, "stopped_early": False,
+                      "resume_offset": 3}  # fmt: skip
     assert agent_seconds >= 0
     with psycopg.connect(db_url) as conn:
         rows = conn.execute(
@@ -190,3 +191,137 @@ def test_a_non_deterministic_agent_rerun_is_reported_as_conflicts(tmp_path, live
         wl.run_workload(w, drifting, client, run_label="r1")
         again = wl.run_workload(w, drifting, client, run_label="r1")
     assert (again["conflicts"], again["ingested_new"], again["failed"]) == (3, 0, 0)
+
+
+# --- pacing and resuming (L2 on a rate-limited Nexus) ------------------------------------------
+
+
+class _Rec:
+    def __init__(self):
+        self.ids = []
+
+    def ingest(self, payload):
+        self.ids.append(payload["trace_id"])
+        return payload["trace_id"], False
+
+
+def _many(tmp_path, n):
+    qs = [{"id": f"q{i}", "question": f"FAKE question {i}"} for i in range(n)]
+    return wl.load_workload(_small(tmp_path, questions=qs, documents=[]))
+
+
+def test_offset_skips_the_first_questions_and_reports_where_to_resume(tmp_path):
+    rec = _Rec()
+    report = wl.run_workload(_many(tmp_path, 5), lambda q, d: {"output": "ok"}, rec, run_label="r1",
+                             offset=2, limit=2)  # fmt: skip
+    assert rec.ids == ["wl-tiny-r1-q2", "wl-tiny-r1-q3"]
+    assert (report["offset"], report["asked"], report["resume_offset"]) == (2, 2, 4)
+    assert report["stopped_early"] is False
+
+
+def test_offset_outside_the_set_is_rejected(tmp_path):
+    with pytest.raises(wl.WorkloadError, match="offset"):
+        wl.run_workload(_many(tmp_path, 3), _echo_agent, _Rec(), run_label="r1", offset=4)
+
+
+def test_min_interval_spaces_agent_calls_start_to_start(tmp_path):
+    now = [0.0]
+    slept = []
+
+    def sleep(seconds):
+        slept.append(round(seconds, 6))
+        now[0] += seconds
+
+    def slow_agent(q, d):
+        now[0] += 1.0  # each call takes 1 s of fake time
+        return {"output": "ok"}
+
+    wl.run_workload(_many(tmp_path, 3), slow_agent, _Rec(), run_label="r1", min_interval=4.0,
+                    sleep=sleep, clock=lambda: now[0])  # fmt: skip
+    assert slept == [3.0, 3.0]  # no wait before the first call; 4 s between starts afterwards
+
+
+def test_no_pacing_by_default(tmp_path):
+    wl.run_workload(_many(tmp_path, 3), lambda q, d: {"output": "ok"}, _Rec(), run_label="r1",
+                    sleep=lambda s: pytest.fail("slept without --min-interval"))  # fmt: skip
+
+
+def test_an_error_streak_stops_the_run_and_resume_points_at_its_first_question(tmp_path):
+    def quota_spent_after_two(q, d):
+        if int(q["id"][1:]) >= 2:
+            raise RuntimeError("HTTP 502 (upstream 429)")
+        return {"output": "ok"}
+
+    rec = _Rec()
+    report = wl.run_workload(_many(tmp_path, 10), quota_spent_after_two, rec, run_label="r1",
+                             max_consecutive_errors=3)  # fmt: skip
+    assert report["stopped_early"] is True
+    assert report["asked"] == 5 and report["agent_errors"] == 3
+    assert len(rec.ids) == 5  # the errored turns are still ingested, as data
+    assert report["resume_offset"] == 2
+
+
+def test_an_isolated_error_does_not_stop_the_run(tmp_path):
+    def one_blip(q, d):
+        if q["id"] == "q1":
+            raise RuntimeError("blip")
+        return {"output": "ok"}
+
+    report = wl.run_workload(_many(tmp_path, 4), one_blip, _Rec(), run_label="r1", max_consecutive_errors=2)
+    assert report["stopped_early"] is False and report["asked"] == 4 and report["resume_offset"] == 4
+
+
+def test_cli_exit_code_3_when_stopped_on_an_error_streak(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "w.json"
+    qs = [{"id": f"q{i}", "question": f"FAKE question {i}"} for i in range(4)]
+    path.write_text(json.dumps({"name": "tiny", "dataset": "synthetic", "questions": qs}), encoding="utf-8")
+
+    class Client(_Rec):
+        def __init__(self, *a, **k):
+            super().__init__()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    monkeypatch.setattr("ledger.client.LedgerClient", Client)
+    monkeypatch.setenv("FAKE_KEY", "k")
+    monkeypatch.setattr(wl, "load_agent", lambda ref: lambda q, d: (_ for _ in ()).throw(RuntimeError("x")))
+    code = wl.main([str(path), "--run-label", "r1", "--agent", "m:f", "--ledger-url", "http://127.0.0.1:1",
+                    "--api-key-env", "FAKE_KEY", "--max-consecutive-errors", "2"])  # fmt: skip
+    report = json.loads(capsys.readouterr().out)
+    assert code == 3 and report["resume_offset"] == 0 and report["asked"] == 2
+
+
+def test_runbook_path_b_count_sql_counts_answered_questions_once(tmp_path, live_api):
+    """docs/runbooks/L2-nexus-run.md 'Count for Path B': errors and the smoke label are excluded."""
+    import re
+
+    base_url, key, project, db_url = live_api
+    text = (ROOT / "docs" / "runbooks" / "L2-nexus-run.md").read_text(encoding="utf-8")
+    sql = re.search(r"### Count for Path B.*?```sql\n(.*?)```", text, re.S).group(1)
+    sql = sql.replace("'nexus-l2'", "%s")
+    qs = [{"id": f"q{i}", "question": f"FAKE question {i}"} for i in range(5)]
+    w = wl.load_workload(_small(tmp_path, questions=qs, documents=[], dataset="nexus-scripted-workload"))
+
+    def errors_from_q3(q, d):
+        if int(q["id"][1:]) >= 3:
+            raise RuntimeError("HTTP 502")
+        return {"output": "ok"}
+
+    def count():
+        with psycopg.connect(db_url) as conn:
+            return conn.execute(sql, (project,)).fetchone()[0]
+
+    ok = lambda q, d: {"output": "ok"}  # noqa: E731
+    with LedgerClient(base_url, key) as client:
+        wl.run_workload(w, ok, client, run_label="p02-smoke", limit=2)
+        assert count() == 0  # the smoke label never counts
+        first = wl.run_workload(w, errors_from_q3, client, run_label="a", max_consecutive_errors=2)
+        assert (first["resume_offset"], first["agent_errors"], count()) == (3, 2, 3)  # errored turns excluded
+        wl.run_workload(w, ok, client, run_label="b", offset=first["resume_offset"])
+        assert count() == 5
+        wl.run_workload(w, ok, client, run_label="c", offset=1)  # a wrong offset re-asks q1..q4
+        assert count() == 5  # each question id counts once

@@ -131,6 +131,55 @@ def document_sha256(value: Any) -> str:
     return hashlib.sha256(canonical_json(value)).hexdigest()
 
 
+def _sorted_parameter_runs(modelfile: str) -> str:
+    """`modelfile` with each contiguous run of top-level `PARAMETER ` lines in sorted order.
+
+    A line inside a `\"\"\"` block (TEMPLATE, SYSTEM, LICENSE, ...) is never top-level, a line
+    holding `\"\"\"` is never sorted, and no line crosses a non-PARAMETER line, so every other
+    line keeps its content and position.
+    """
+    out: list[str] = []
+    run: list[str] = []
+    quoted = False
+    for line in modelfile.split("\n"):
+        if not quoted and line.startswith("PARAMETER ") and '"""' not in line:
+            run.append(line)
+            continue
+        out += sorted(run)
+        run = []
+        out.append(line)
+        if line.count('"""') % 2:
+            quoted = not quoted
+    return "\n".join(out + sorted(run))
+
+
+def model_export_sha256_of(show: Any) -> str:
+    """sha256 of the canonical `/api/show` export with its parameter lines in sorted order.
+
+    Ollama 0.40.16 prints the parameters in an order that can change when the server restarts,
+    in two places:
+    - the `parameters` field: on 2026-11-22 (Run 9) the same seven lines came back reordered
+      after a reboot, so every post-reboot session refused `model_export_changed`
+      (run8b-gate4.md:425 had left `/api/show` stability UNVERIFIED; fixed in PR #28);
+    - the `PARAMETER` lines of `modelfile`: L8 session 1 attempt
+      L8-session1-20261122T110725541774Z refused both runs `model_export_changed` against the
+      v2 pin (323b2fce..., observed d75b8814...) on an unchanged model digest (814d45e7...).
+      Against the pinned show-v2.json, the show read on 2026-11-22 differed only in
+      `modelfile`, whose lines were the same multiset: `PARAMETER top_k 20` and
+      `PARAMETER top_p 0.8` had moved from lines 54-55 to 59-60 of the same seven-line run.
+    The pin still covers every parameter line and its count in both places; only their order
+    is not pinned. Inside `modelfile` only a contiguous run of top-level `PARAMETER ` lines is
+    sorted, in place; every other line keeps its content and position, and every other field
+    is hashed exactly as returned.
+    """
+    if isinstance(show, dict):
+        if isinstance(show.get("parameters"), str):
+            show = {**show, "parameters": "\n".join(sorted(show["parameters"].split("\n")))}
+        if isinstance(show.get("modelfile"), str):
+            show = {**show, "modelfile": _sorted_parameter_runs(show["modelfile"])}
+    return document_sha256(show)
+
+
 def _object(cls, value):
     if not isinstance(value, dict):
         raise ValueError(f"{cls.__name__} must be an object")

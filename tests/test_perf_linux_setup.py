@@ -271,9 +271,13 @@ def test_review_status_rules(tmp_path, capsys):
         closed_process_config_linux(closed_file=deny("OWNER_REVIEWED", [], tmp_path))
 
 
-def test_the_shipped_linux_deny_list_is_proposed_and_empty_for_the_owner_to_build():
-    document = closed_process_config_linux()
-    assert document["status"] == "PROPOSED" and document["processes"] == []
+def test_the_shipped_linux_deny_list_is_owner_reviewed_and_observed():
+    # A5 4.8: the owner built the list from the 2026-11-21 closed-app check (runbook step 2).
+    document = closed_process_config_linux(require_reviewed=True)
+    assert document["status"] == "OWNER_REVIEWED" and document["processes"]
+    for entry in document["processes"]:
+        verification = entry["verification"]
+        assert verification.startswith("OBSERVED ") and verification.endswith(" linux-processes")
 
 
 # --- capture-pins -----------------------------------------------------------------------------------------

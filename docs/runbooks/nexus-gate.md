@@ -34,6 +34,9 @@ python -m ledger.workload workloads/YOUR-FROZEN-REAL-DOCUMENT-SET.json   --run-l
 ~~~
 
 Set the workload JSON dataset field to nexus-scripted-workload; it is not a CLI flag.
+On a rate-limited LLM tier add `--min-interval`, `--max-consecutive-errors` and, to resume, `--offset`; the
+premise checks (Groq model shutdown, measured limits), the question-set tool and the Path B count are in
+`docs/runbooks/L2-nexus-run.md` → "Path B".
 Use the existing L2 runbook to count actual imported turns and, when needed, import the asynchronously
 captured attribution manifests using a recorded --since timestamp. Choose one counting path and
 disclose it; never add direct and manifest imports of the same turns as separate observations.

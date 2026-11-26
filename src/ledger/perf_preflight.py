@@ -39,6 +39,9 @@ APP_CHECKLIST = (
     "The laptop is on AC power with the registered power scheme active.",
 )
 
+# The temperature reader of scratchpad/l8-session.sh, used by the pre-run cool wait (Amendment 6,
+# PROPOSED); the first line is the GPU the contract names (one GPU on the registered laptop).
+TEMPERATURE_QUERY = ("nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits")
 HARDWARE_QUERY = (
     "nvidia-smi",
     "--query-gpu=name,driver_version,memory.total,power.default_limit,power.max_limit",

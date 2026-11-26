@@ -104,13 +104,40 @@ If `nvidia-smi` refuses a field name, the GPU channel fails at once (the named
 reason query names are UNVERIFIED on 595.99.02); report the error, do not
 measure. Any `disagree` count above 0 is a finding to report, not to fix.
 
-## 5. Rehearsals (never evidence)
+## 5. Pins and contract, before the rehearsals (A5 10.5)
+
+A5 10.5 builds capture-pins and the contract on the ported code **before** the
+rehearsals: the Linux power-settings hash (A5 4.5 rule 5) and the process
+allowlist (A5 4.8) exist only as owner pins, so a real Linux rehearsal runs on
+this contract (`rehearse --contract`) and refuses without it.
+
+```bash
+curl -s http://127.0.0.1:11434/api/show -d '{"model":"ledger-judge-qwen3-4b-8k"}' > "$WORK/show.json"
+echo '["gnome-shell"]' > "$WORK/allow.json"    # exactly the non-Ollama names step 3 showed
+$PY scripts/perf/setup.py capture-pins --model-export-json "$WORK/show.json" \
+  --performance-mode balanced-performance --process-allowlist "$WORK/allow.json" \
+  --cuda-guard-reference "pending: O6 rehearsal (A5 4.9) not yet run" \
+  --out "$WORK/pins.json"
+$PY scripts/perf/setup.py l8-contract --pins "$WORK/pins.json" --out "$WORK/l8-contract.json"
+```
+
+`capture-pins` refuses unless AC is on, powerd and the timer are inactive, the
+declared mode equals the platform profile, and `/api/tags` equals the A5 4.3
+table; it also writes `pins.record.json` with everything it read.
+
+## 6. Rehearsals (never evidence)
 
 ```bash
 $PY scripts/perf/setup.py rehearse --dry-run --short          # synthetic; must print COMPLETED_NOT_EVIDENCE
-$PY scripts/perf/setup.py rehearse --short                    # real hardware, short
-$PY scripts/perf/setup.py rehearse --short --foreign-workload 2   # O6, below
+$PY scripts/perf/setup.py rehearse --short --contract "$WORK/l8-contract.json" --out-root "$WORK/rehearsals"
+$PY scripts/perf/setup.py rehearse --short --foreign-workload 2 --contract "$WORK/l8-contract.json" \
+  --out-root "$WORK/rehearsals"                               # O6, below
 ```
+
+At the checklist, answer the fan/performance-mode question with the mode itself
+(`balanced-performance`), not `yes`. Claude desktop must be fully quit: the
+deny list refuses `claude-desktop`, `cowork-linux-helper` and
+`chrome_crashpad_handler`.
 
 **O6 (A5 4.9, your condition):** the third command pauses before scored request
 2 and asks you to start a foreign GPU workload. Use any CUDA program that is not
@@ -125,11 +152,9 @@ Also from each real rehearsal paste `meta.waits.vram_settle.seconds` from
 `rehearsal.json`: A5 4.10 asks for the post-unload transient over at least ten
 unloads (rehearsals plus the first L8 runs).
 
-## 6. Pins, contract, manifest (after review is complete)
+### 6b. Re-pin with the O6 reference, then the manifest
 
 ```bash
-curl -s http://127.0.0.1:11434/api/show -d '{"model":"ledger-judge-qwen3-4b-8k"}' > "$WORK/show.json"
-echo '["gnome-shell"]' > "$WORK/allow.json"    # exactly the non-Ollama names step 3 showed
 $PY scripts/perf/setup.py capture-pins --model-export-json "$WORK/show.json" \
   --performance-mode balanced-performance --process-allowlist "$WORK/allow.json" \
   --cuda-guard-reference "qualified incomplete guard: A5 4.9, O6 rehearsal <rehearsal dir>" \
@@ -138,12 +163,9 @@ $PY scripts/perf/setup.py l8-contract --pins "$WORK/pins.json" --out "$WORK/l8-c
 $PY scripts/perf/setup.py manifest --experiment L8 --contract "$WORK/l8-contract.json" --out "$WORK/l8-manifest.json"
 ```
 
-Placeholders you must edit: the allowlist content (from step 3) and
-`<rehearsal dir>` (the O6 rehearsal's folder). `capture-pins` refuses unless AC
-is on, powerd and the timer are inactive, the declared mode equals the platform
-profile, and `/api/tags` equals the A5 4.3 table; it also writes
-`pins.record.json` with everything it read. A later edit to any runner file or
-the deny list invalidates the manifest: rebuild only between experiments.
+Placeholder you must edit: `<rehearsal dir>` (the O6 rehearsal's folder). A
+later edit to any runner file or the deny list invalidates the manifest:
+rebuild only between experiments.
 
 ## 7. L8 sessions
 
@@ -167,8 +189,8 @@ $PY scripts/perf/l8.py aggregate --l8-dir "$WORK/l8-runs" --out "$WORK/l8-bindin
 | A5 | Value | Step |
 |---|---|---|
 | 4.5 rule 2 | per-sample powerd source (D-Bus vs cgroup) | 3 |
-| 4.5 | profile pair persistence over hours | 3, 5, 7 (host channel) |
-| 4.8 | `llama-server` control group readable; the one-row load pid | 3 (loaded), 5 |
-| 4.9 | foreign workload detection (O6) | 5 |
-| 4.10 | post-unload VRAM transient, ten unloads | 5, 7 |
+| 4.5 | profile pair persistence over hours | 3, 6, 7 (host channel) |
+| 4.8 | `llama-server` control group readable; the one-row load pid | 3 (loaded), 6 |
+| 4.9 | foreign workload detection (O6) | 6 |
+| 4.10 | post-unload VRAM transient, ten unloads | 6, 7 |
 | 4.12 | named reason fields vs mask | 4 |
