@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hmac
 import math
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -12,13 +14,15 @@ import psycopg
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from psycopg_pool import PoolTimeout
 
 from ledger.api import audit, eval_runs, ingest, performance, regressions, stats, turns
 from ledger.config import Settings
 from ledger.db import make_pool
+from ledger.observability import EXCLUDED_PATHS, ApiMetrics, instrument_app, route_template
 
 # The review queue loads only its own bundled script and stylesheet and calls only /v1 on this origin.
 UI_CSP = (
@@ -85,6 +89,36 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
+    # Operational metrics (vault 4.17). Added last, so it is the outermost middleware and also
+    # times requests the body bound rejects (411/413) under their real route template.
+    metrics = ApiMetrics(lambda: getattr(app.state, "pool", None), timeout_s=settings.health_timeout_s)
+    app.state.metrics = metrics
+
+    @app.middleware("http")
+    async def record_metrics(request: Request, call_next):
+        if request.url.path in EXCLUDED_PATHS:
+            return await call_next(request)
+        start = time.perf_counter()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            routed = getattr(request.scope.get("route"), "path", None)  # set by FastAPI when routed
+            template = routed or route_template(app.router.routes, request.scope)
+            metrics.observe(template, request.method, status, time.perf_counter() - start)
+
+    expected_auth = f"Bearer {settings.metrics_token}".encode() if settings.metrics_token else None
+
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics(request: Request) -> Response:
+        if expected_auth is not None:
+            given = request.headers.get("authorization", "").encode("utf-8", "surrogateescape")
+            if not hmac.compare_digest(given, expected_auth):
+                return JSONResponse({"detail": "metrics token required"}, status_code=401)
+        return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)
+
     @app.get("/healthz")
     def healthz(request: Request) -> JSONResponse:
         try:
@@ -104,4 +138,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     ui = Path(settings.ui_dir)
     if (ui / "index.html").is_file():  # the review queue (vault 3.5); absent in API-only builds
         app.mount("/ui", StaticFiles(directory=ui, html=True), name="ui")
+    instrument_app(app)  # no-op unless OTEL_EXPORTER_OTLP_ENDPOINT is set (vault 4.16)
     return app

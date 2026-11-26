@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
@@ -24,7 +25,7 @@ import httpx
 
 from ledger.perf_collector import CollectedRequest, JsonlJournal, OllamaCollector, strict_json
 from ledger.perf_contract import PLATFORM_LINUX, GuardParameters, PerfContract
-from ledger.perf_evidence import analyze_document, document_sha256
+from ledger.perf_evidence import analyze_document, document_sha256, model_export_sha256_of
 from ledger.perf_gate import (
     ATTEMPTS,
     REQUESTS_PER_ATTEMPT,
@@ -39,6 +40,7 @@ from ledger.perf_linux_setup import compute_apps_issue, preflight_linux_platform
 from ledger.perf_loop import Telemetry, activity_summary
 from ledger.perf_preflight import (
     HARDWARE_QUERY,
+    TEMPERATURE_QUERY,
     Checklist,
     PreflightFailure,
     client_config_sha256,
@@ -76,6 +78,13 @@ POST_IDLE_S = 60.0  # §4 step 4, record-only diagnostics.
 STARTUP_S = 15.0
 COOL_WAIT_S = 600.0
 UNLOAD_WAIT_S = 30.0
+# Pre-run cool wait (Amendment 6, PROPOSED), before each L8 run and outside it: unload, then hold
+# at most INTERCOOL_TARGET_C for INTERCOOL_HOLD_S, polled every INTERCOOL_POLL_S. Runner bounds with
+# 2 C of margin under the registered 40 C start guard, which is unchanged.
+INTERCOOL_TARGET_C = 38
+INTERCOOL_HOLD_S = 60.0
+INTERCOOL_POLL_S = 5.0
+INTERCOOL_MAX_S = 2700.0
 
 
 def prompt_manifest() -> list[dict]:
@@ -204,6 +213,58 @@ def _cool(env: RunEnvironment) -> dict:
     return _wait_record(began, env.clock(), COOL_WAIT_S, True)
 
 
+def _read_temperature(runner: Callable) -> int | None:
+    try:
+        result = runner(TEMPERATURE_QUERY, timeout=INTERCOOL_POLL_S)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    lines = (result.stdout or "").splitlines() if result.returncode == 0 else []
+    text = lines[0].strip() if lines else ""
+    return int(text) if text.isdigit() else None
+
+
+def wait_gpu_cool(
+    *,
+    runner: Callable,
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+    unload: Callable[[], dict],
+) -> dict:
+    """Unload, then wait until every reading for INTERCOOL_HOLD_S is <= INTERCOOL_TARGET_C.
+
+    An unreadable or warmer reading restarts the hold; after INTERCOOL_MAX_S the record says timed_out
+    and the caller must not start the run. `series` is [seconds since start, reading or None].
+    """
+    unloaded = unload()
+    began = clock()
+    since: float | None = None
+    series: list[list] = []
+    while True:
+        now = clock()
+        temperature = _read_temperature(runner)
+        series.append([round(now - began, 3), temperature])
+        if temperature is not None and temperature <= INTERCOOL_TARGET_C:
+            since = now if since is None else since
+            done = now - since >= INTERCOOL_HOLD_S
+        else:
+            since, done = None, False
+        timed_out = not done and now - began >= INTERCOOL_MAX_S
+        if done or timed_out:
+            return {
+                "target_c": INTERCOOL_TARGET_C,
+                "hold_s": INTERCOOL_HOLD_S,
+                "poll_s": INTERCOOL_POLL_S,
+                "max_s": INTERCOOL_MAX_S,
+                "unload": unloaded,
+                "started_at": began,
+                "ended_at": now,
+                "waited_s": now - began,
+                "timed_out": timed_out,
+                "series": series,
+            }
+        sleep(INTERCOOL_POLL_S)
+
+
 def _check(env: RunEnvironment) -> None:
     failures = env.telemetry.check()
     if failures:
@@ -244,7 +305,7 @@ def _post(env: RunEnvironment, kind: str, path: str, body: dict, timeout: float)
 def model_export_sha256(env: RunEnvironment) -> str:
     """sha256 of the canonical /api/show JSON for the pinned model (no inference)."""
     show = _post(env, "show", "/api/show", {"model": env.contract.model}, env.contract.guards.max_host_gap_s)
-    return document_sha256(show)
+    return model_export_sha256_of(show)
 
 
 def client_version(text: str) -> str | None:

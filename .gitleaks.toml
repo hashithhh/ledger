@@ -15,3 +15,14 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 paths = ['''^tests/fixtures/perf/[^/]+/sha256\.json$''']
 regexes = ['''^[0-9a-f]{64}$''']
+
+# F2 (integration PR #50, 2026-11-26): `generic-api-key` fires on a git commit SHA in a deployment
+# evidence log ("API image tag = <40-hex commit>", docs/results/deploy/d4-gitops-apply-20261125T204913Z.txt,
+# commit f99f10b, already in history; no rewrite per decision D1). The image tag IS the commit SHA (4.14).
+# All three criteria must match: the rule, a deployment evidence text file, and a 40-hex secret.
+[[allowlists]]
+description = "Git commit SHAs used as image tags in deployment evidence logs"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^docs/results/deploy/[^/]+\.txt$''']
+regexes = ['''^[0-9a-f]{40}$''']
