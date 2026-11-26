@@ -1,9 +1,31 @@
-# Ledger progress — 2026-10-09 IST
+# Ledger progress — updated 2026-11-26
 
-This is the current repository snapshot. BUILD_STATE.md retains the historical session logs;
-the results ledger retains all original measurement targets and failed results.
+BUILD_STATE.md retains the historical session logs; the results ledger retains all original
+measurement targets and failed results. The section after this one is the 2026-10-09 snapshot,
+kept as written except where marked.
 
-## Completed in this session
+## Status on 2026-11-26
+
+- `main` includes the performance-gate work and the deployment layer (PR #50, merge `6f045b6`).
+- Owner decisions of 2026-11-26 (PR #45): ADR-006a accepted, provisional until L3 (Compose and Helm
+  default to the decomposed task-completion scorer); ADR-017 accepted (folding off, no dedup claim);
+  Nexus tool-call gap option A (tool_call_correctness and path_efficiency are not measured on Nexus).
+- Deployment layer (vault 4.12-4.18), from
+  [`deploy-layer-2026-11-22.md`](results/deploy-layer-2026-11-22.md) and
+  [`overnight-2026-11-26.md`](results/deploy/overnight-2026-11-26.md): 4.12 chart in CI; 4.13 chart on
+  the laptop; 4.14 GitOps sync recorded
+  ([`d4-gitops-20261126T061835Z.txt`](results/deploy/d4-gitops-20261126T061835Z.txt)); 4.16 OTel
+  collector PASS; 4.17 worker scrape PASS; 4.18 Terraform in CI and the laptop RAM gate; 4.15
+  autoscaling not run. Crash safety on Kubernetes (O4): no valid verdict; the SIGKILL redesign (O4b)
+  is pre-registered on open PR #51 and has not run.
+- Performance gate (ADR-022): pre-registered
+  ([`perf-gate-preregistration.md`](results/perf-gate-preregistration.md)); latest amendment 6,
+  approved 2026-11-26. No L8, L9 or L10 result exists; the first L8 session of 2026-11-26 is an
+  excluded attempt ([amendment 6, section 5](results/perf-gate-amendment-6-intercool.md)).
+- L2: the workload runner can pace and resume, and `scripts/l2_question_set.py` validates and freezes a
+  question set (PR #49). No real question set is frozen and no L2 turns are recorded.
+
+## Completed in the session of 2026-10-09
 
 - [x] Recovered repository execution through the reviewed command runner.
 - [x] Integrated the prepared schema, authentication, scorer validation and retry fixes, authorized by the owner.
@@ -25,14 +47,14 @@ shared_buffers 16 MB, loopback port 55433). These timings are not L6 and are not
 the old low-memory/fsync-off sessions. A pre-change baseline reproduced 12 failures/550 passes
 with 6 slow tests deselected; the prepared fix checkout separately passed all 743 tests.
 
-## Still requires evidence or owner participation
+## Still requires evidence or owner participation (2026-10-09 table; L1 and L2 rows updated 2026-11-26)
 
 | Item | What remains |
 |---|---|
 | Personal ownership | Owner rewrites/explanations are not satisfied by integrating AI-written fixes. |
 | P0 question set | The owner-authored real-document question set was never supplied here. Historical probe results stay intact. |
-| L1 final / ADR-006a | Shipping-scorer validity/default decision remains gated by real labelled turns. The opt-in implementation is not a new measurement. |
-| L2 | At least 200 Nexus scripted turns over chosen real documents; no live Nexus source/credentials or corpus supplied this session. |
+| L1 final / ADR-006a | ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
+| L2 | At least 200 Nexus scripted turns over chosen real documents. Not run (status above). |
 | L3 | At least 50 unseen real turns, labelled blind by the owner before scorer output. No labels created or opened this session. |
 | L5/L5b realism | Existing measurements use deterministic agents/judges. Real stochastic-agent false-block evidence is still absent. |
 | L6 | Gate wall-clock in an agent repository's CI remains unmeasured. This repo's synthetic Action test is a separate verification. |
