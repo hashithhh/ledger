@@ -1,6 +1,8 @@
 # ADR-017: Candidate dedup defaults to "record signatures, fold nothing"
 
-**Status: provisional, finalize after measurement** (unattended build, 2026-09-30). Owner to decide.
+**Status: ACCEPTED (owner, 2026-11-26).** Folding stays off and Ledger makes no dedup claim. L4 and L4c fired the kill
+threshold; L4b passed only on synthetic data with a designer leak. Revisit only with a new pre-registered design on
+real traces (after L2). Provisional since 2026-09-30.
 
 ## Decision
 
