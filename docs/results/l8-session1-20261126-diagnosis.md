@@ -93,7 +93,7 @@ Observations:
   returned at once, the unload of an absent model took 2 ms, and the first
   monitored sample was 37 C at P8.
 
-Implication for the fix (Phase B): unload before waiting, and wait for a
+Implication for the fix (Amendment 6, `docs/results/perf-gate-amendment-6-intercool.md`): unload before waiting, and wait for a
 margin held over time, not a single reading at the bound. One observation;
 ambient temperature not recorded; the time a 38 C hold takes after a full run
 is UNVERIFIED (Amendment 5 records 37 C and 39 C 300 s after an unload,
@@ -125,9 +125,9 @@ event cannot be confirmed from that file: it was last written at 12:22 IST,
 before the session, and bash writes history when a shell exits. To confirm,
 the owner can run `history | tail -20` in the terminal where it happened.
 
-Not a runner bug on the evidence above, so Phase B adds no runner fix for it.
-The wrapper's EOF spin is fixed in the local wrapper (Phase C) because it is
-a real infinite loop, even though it is not this stream.
+Not a runner bug on the evidence above, so the fix adds no runner change for
+it. The wrapper's EOF spin is fixed in the local wrapper because it is a real
+infinite loop, even though it is not this stream.
 
 ## 4. Evidence files
 
