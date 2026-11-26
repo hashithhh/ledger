@@ -1,0 +1,21 @@
+# O4 crash safety on Kubernetes, commit 19480a81b891e2797a9c602dab3ee8658d574277
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+total        used        free      shared  buff/cache   available
+Mem:           14772        4618        2402          38        8094       10153
+Swap:          11481           3       11478
+
+namespace ledger-chaos, worker replicas 3, seed 1
+config: {'LEDGER_SCORERS': 'tool_call_correctness,path_efficiency', 'LEDGER_VISIBILITY_TIMEOUT_S': '10', 'LEDGER_MAX_ATTEMPTS': '5', 'LEDGER_RETRY_BACKOFF_S': '5'}
+
+ERROR: ['helm', '--kube-context', 'kind-ledger', 'install']... exit 1: Error: INSTALLATION FAILED: failed parsing --set-string data: key "path_efficiency" has no value
+
+
+log:
+21:27:56Z ERROR: ['helm', '--kube-context', 'kind-ledger', 'install']... exit 1: Error: INSTALLATION FAILED: failed parsing --set-string data: key "path_efficiency" has no value
+
+free -m after:
+total        used        free      shared  buff/cache   available
+Mem:           14772        4799        2220          38        8095        9972
+Swap:          11481           3       11478
