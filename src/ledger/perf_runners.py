@@ -83,7 +83,7 @@ from ledger.perf_preflight import (
     session_ollama_check,
     session_preflight,
 )
-from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once
+from ledger.perf_protocol import STARTUP_S, RunEnvironment, gate_result, run_once, wait_gpu_cool
 from ledger.perf_telemetry import PMON_ARGV, PmonLineParser, run_command
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -103,6 +103,7 @@ SCENARIOS = {
     "timeout": Scenario(timeout_at=5),
     "low_ram": Scenario(free_ram_gib=2.5),
     "hot_start": Scenario(idle_temperature_c=45),
+    "never_cool": Scenario(idle_temperature_c=39),  # Under the 40 C guard, over the 38 C pre-run wait.
     "preload_vram": Scenario(idle_memory_mib=1000, linux_idle_memory_mib=1000),
     "wrong_scheme": Scenario(power_scheme_guid="00000000-0000-0000-0000-000000000000"),
     "no_unload": Scenario(keep_loaded=True),
@@ -265,72 +266,6 @@ def production_environment(contract, checklist, journal, *, ollama_exe, utc):
     )
 
 
-# Amendment 6 (PROPOSED 2026-11-26): wait for a cool, idle GPU before every monitored run.
-INTERCOOL_THRESHOLD_C = (
-    38.0  # the same target l8-session.sh waits for before run 1; the 40 C guard is unchanged
-)
-INTERCOOL_HOLD_S = 60.0
-INTERCOOL_POLL_S = 5.0
-INTERCOOL_TIMEOUT_S = 2700.0
-
-
-def read_gpu_temperature() -> float | None:
-    """One `nvidia-smi` temperature read (C), or None when unreadable. Nothing is loaded while waiting."""
-    try:
-        done = run_command(
-            ("nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"), timeout=10
-        )
-        lines = done.stdout.strip().splitlines()
-        return float(lines[0]) if done.returncode == 0 and lines else None
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return None
-
-
-def wait_for_cool_gpu(
-    read: Callable[[], float | None] = read_gpu_temperature,
-    *,
-    clock: Callable[[], float] = time.monotonic,
-    sleep: Callable[[float], None] = time.sleep,
-    threshold_c: float = INTERCOOL_THRESHOLD_C,
-    hold_s: float = INTERCOOL_HOLD_S,
-    poll_s: float = INTERCOOL_POLL_S,
-    timeout_s: float = INTERCOOL_TIMEOUT_S,
-) -> dict:
-    """Wait until the GPU reads <= threshold for `hold_s` in a row (an unreadable sample is not cool).
-
-    Returns the series and whether the hold was reached. On timeout the run still starts and the
-    unchanged 40 C start guard decides (it excludes the run), so no new exclusion reason exists.
-    """
-    start = clock()
-    series: list[tuple[float, float | None]] = []
-    cool_since: float | None = None
-    while True:
-        now = clock() - start
-        t = read()
-        series.append((round(now, 1), t))
-        if t is not None and t <= threshold_c:
-            cool_since = now if cool_since is None else cool_since
-            if now - cool_since >= hold_s:
-                return {
-                    "reached": True,
-                    "waited_s": round(now, 1),
-                    "threshold_c": threshold_c,
-                    "hold_s": hold_s,
-                    "series": series,
-                }
-        else:
-            cool_since = None
-        if now >= timeout_s:
-            return {
-                "reached": False,
-                "waited_s": round(now, 1),
-                "threshold_c": threshold_c,
-                "hold_s": hold_s,
-                "series": series,
-            }
-        sleep(poll_s)
-
-
 class Session:
     """One owner session (or one virtual dry-run session): checklist once, a fresh environment per run."""
 
@@ -399,17 +334,86 @@ class Session:
             contract, self.checklist, journal, ollama_exe=self.ctx.args.ollama_exe, utc=self.utc
         )
 
-    def run(self, out: Path, name: str, contract: PerfContract, *, attempts: int = 3, **labels) -> dict:
+    def cool(self, contract: PerfContract) -> dict:
+        """Pre-run cool wait (Amendment 6, PROPOSED): unload, then hold <= 38 C; outside the run."""
+        virtual = self.virtual
+        transport = None if virtual is None else httpx.MockTransport(virtual.handler)
+        runner = run_command if virtual is None else virtual.runner
+        clock = time.perf_counter if virtual is None else virtual.clock
+        sleep = time.sleep if virtual is None else virtual.idle
+        client = httpx.Client(base_url="http://127.0.0.1:11434", transport=transport)
+
+        def unload() -> dict:
+            body = {"model": contract.model, "keep_alive": 0}
+            try:
+                response = client.post("/api/generate", json=body, timeout=contract.guards.max_host_gap_s)
+            except httpx.HTTPError as exc:
+                return {"http_status": None, "done_reason": None, "error": type(exc).__name__}
+            try:
+                reason = response.json().get("done_reason")
+            except ValueError:
+                reason = None
+            return {"http_status": response.status_code, "done_reason": reason, "error": None}
+
+        _say("Pre-run cool wait: unload, then GPU <= 38 C for 60 s (every 5 s, at most 45 min). Hands off.")
+        try:
+            record = wait_gpu_cool(runner=runner, clock=clock, sleep=sleep, unload=unload)
+        finally:
+            client.close()
+        state = "TIMED OUT" if record["timed_out"] else "done"
+        _say(
+            f"Pre-run cool wait {state} after {record['waited_s']:.0f} s; "
+            f"last reading {record['series'][-1][1]} C"
+        )
+        return record
+
+    def _excluded(self, contract: PerfContract, labels: dict, intercool: dict) -> dict:
+        """A run that was never started: no telemetry, no requests, exit 2 with gpu_cool_timeout."""
+        decision = {
+            "exit_code": 2,
+            "state": "error",
+            "reasons": ["gpu_cool_timeout"],
+            "signals": [],
+            "attempt_rates": [],
+            "attempt_passes": [],
+            "run_median_rate": None,
+            "decode_regressed": None,
+        }
+        return {
+            "label": _label(self.ctx.fake),
+            "fake": self.ctx.fake,
+            "experiment": self.ctx.experiment,
+            "session": self.session,
+            **labels,
+            "runner": self.ctx.runner_info(),
+            "build_preflight": self.build_preflight,
+            "contract_sha256": contract.sha256,
+            "registration_commit": contract.registration_commit,
+            "intercool": intercool,
+            "infra": [],
+            "preflight": [],
+            "meta": {},
+            "telemetry": None,
+            "requests": [],
+            "decision": decision,
+            "core_decision": dict(decision),
+            "analysis": None,
+            "evidence_sha256": None,
+            "evidence": None,
+            "loaded": None,
+            "journal": None,
+        }
+
+    def run(
+        self, out: Path, name: str, contract: PerfContract, *, attempts: int = 3, cool: bool = False, **labels
+    ) -> dict:
         if self.started_utc is None:
             self.started_utc = self.utc()
+        intercool = self.cool(contract) if cool else None
+        if intercool is not None and intercool["timed_out"]:
+            _say(f"{name}: NOT STARTED, excluded (exit 2) ['gpu_cool_timeout']")
+            return self._excluded(contract, labels, intercool)
         journal_path = out / f"{name}.journal.jsonl"
-        intercool = None
-        if not self.ctx.fake:  # Amendment 6: every real monitored run starts from a cool, idle GPU
-            hold = f"<= {INTERCOOL_THRESHOLD_C:g} C for {INTERCOOL_HOLD_S:g} s"
-            _say(f"{name}: waiting for the idle GPU to hold {hold}")
-            intercool = wait_for_cool_gpu()
-            state = "reached" if intercool["reached"] else "TIMED OUT (the 40 C start guard decides)"
-            _say(f"{name}: cool-down {state} after {intercool['waited_s']} s")
         capture = run_once(self.environment(contract, JsonlJournal(journal_path)), attempts=attempts)
         result = gate_result(capture)
         parsed = (capture.meta.get("conditions") or {}).get("parsed") or {}
@@ -425,7 +429,6 @@ class Session:
             **labels,
             "runner": self.ctx.runner_info(),
             "build_preflight": self.build_preflight,
-            "intercool": intercool,
             "contract_sha256": contract.sha256,
             "registration_commit": contract.registration_commit,
             "infra": capture.infra,
@@ -441,6 +444,8 @@ class Session:
             "loaded": loaded_window(evidence) if evidence else None,
             "journal": {"file": journal_path.name, "sha256": journal_sha},
         }
+        if intercool is not None:
+            document["intercool"] = intercool
         record = {
             "contract_snapshot": capture.contract_snapshot,
             "evidence": evidence,
@@ -537,7 +542,7 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
             out.mkdir(parents=True, exist_ok=False)
             codes = []
             for n in (1, 2):
-                document = session.run(out, f"run-{n}", ctx.contract, run=n)
+                document = session.run(out, f"run-{n}", ctx.contract, cool=True, run=n)
                 document["summary"] = l8_run_summary(document)
                 _write(out / f"run-{n}.json", document)
                 codes.append(0 if document["summary"]["valid"] else 2)
