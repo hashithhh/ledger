@@ -127,7 +127,6 @@ def test_l8_dry_run_binds_b_only_from_the_l8_run_files(dry):
     "scenario,needle",
     [
         ("low_ram", "[ram_below_floor]"),
-        ("hot_start", "[gpu_start_temperature_high]"),
         ("preload_vram", "[preload_vram_invalid]"),
         ("wrong_scheme", "[power_settings_changed]"),  # Linux dry run: the 4.5 rule 5 hash, not a GUID.
         ("no_unload", "[model_not_unloaded]"),
@@ -557,7 +556,9 @@ def test_waits_are_recorded_before_the_monitored_span(dry):
     document = json.loads(next(dry.runs.glob("L8-session1-*/run-2.json")).read_text())
     waits, marks = document["meta"]["waits"], document["meta"]["marks"]
     assert set(waits) == {"cooldown", "unload_absence", "vram_settle"}
-    assert waits["cooldown"]["seconds"] > 0 and waits["cooldown"]["max_s"] == 600.0  # Run 2 starts warm.
+    # The pre-run cool wait (Amendment 6, PROPOSED) now cools run 2 before it starts.
+    assert waits["cooldown"]["seconds"] == 0 and waits["cooldown"]["max_s"] == 600.0
+    assert document["intercool"]["ended_at"] <= waits["cooldown"]["started_at"]
     assert waits["unload_absence"]["max_s"] == waits["vram_settle"]["max_s"] == 30.0
     assert not any(w["timed_out"] for w in waits.values())
     assert max(w["ended_at"] for w in waits.values()) <= marks["monitor_start"] < marks["load_started_at"]
@@ -566,7 +567,6 @@ def test_waits_are_recorded_before_the_monitored_span(dry):
 @pytest.mark.parametrize(
     "scenario,wait,reason",
     [
-        ("hot_start", "cooldown", "cooldown_timeout"),
         ("preload_vram", "vram_settle", "vram_settle_timeout"),
         ("no_unload", "unload_absence", "unload_absence_timeout"),
     ],
@@ -592,6 +592,76 @@ def test_a_wait_timeout_is_exit_2_and_recorded(dry, tmp_path, scenario, wait, re
     document = next(d for d in documents if d["meta"].get("waits", {}).get(wait, {}).get("timed_out"))
     assert reason in document["decision"]["reasons"] and document["decision"]["exit_code"] == 2
     assert document["evidence"] is None and document["requests"] == []  # Nothing monitored or scored.
+
+
+def test_l8_waits_for_a_cool_unloaded_gpu_before_each_run(dry):
+    """Amendment 6 (PROPOSED): unload, then hold <= 38 C for 60 s before each run; run 2 waits."""
+    for session in dry.runs.glob("L8-session*-*"):
+        one, two = (json.loads((session / f"run-{n}.json").read_text())["intercool"] for n in (1, 2))
+        for record in (one, two):
+            assert record["timed_out"] is False and record["unload"]["done_reason"] == "unload"
+            assert (record["target_c"], record["hold_s"], record["poll_s"], record["max_s"]) == (
+                38,
+                60.0,
+                5.0,
+                2700.0,
+            )
+            assert record["series"][-1][1] <= 38 and record["waited_s"] >= 60.0
+        assert one["series"][0][1] == 34  # Fake idle: run 1 starts cool, so it waits only the hold.
+        assert two["series"][0][1] == 52  # Run 1 just ended under load: run 2 waits it out.
+        assert two["waited_s"] > one["waited_s"]
+
+
+@pytest.mark.parametrize("scenario", ["never_cool", "hot_start"])
+def test_l8_never_cooling_excludes_each_run_before_any_decode(dry, tmp_path, capsys, scenario):
+    args = [
+        "run",
+        "--session",
+        "1",
+        "--contract",
+        str(dry.contract),
+        "--manifest",
+        str(dry.l8_manifest),
+        "--out-root",
+        str(tmp_path),
+        "--dry-run",
+        "--dry-run-scenario",
+        scenario,
+    ]
+    assert main_l8(args, script=SCRIPTS / "l8.py") == 2
+    (out,) = tmp_path.glob("L8-session1-*")
+    for n in (1, 2):
+        document = json.loads((out / f"run-{n}.json").read_text())
+        assert document["intercool"]["timed_out"] is True
+        assert document["summary"]["valid"] is False and document["summary"]["reasons"] == [
+            "gpu_cool_timeout"
+        ]
+        assert document["decision"]["exit_code"] == 2 and document["decision"]["reasons"] == [
+            "gpu_cool_timeout"
+        ]
+        assert document["requests"] == [] and document["evidence"] is None and document["meta"] == {}
+        assert not (
+            out / f"run-{n}.journal.jsonl"
+        ).exists()  # The run never started: no telemetry, no decode.
+    assert "gpu_cool_timeout" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "check",
+    ["guard", "timeout"],
+)
+def test_the_in_run_cooldown_still_guards_runners_without_the_pre_run_wait(dry, tmp_path, capsys, check):
+    """L10 has no pre-run wait: its in-run cooldown still times out and the 40 C start guard still fires."""
+    args = ["run", "--session", "1", *bound_args(dry, dry.l10_manifest, tmp_path, "hot_start")]
+    assert main_l10(args, script=SCRIPTS / "l10.py") == 2
+    if check == "guard":
+        assert "[gpu_start_temperature_high]" in capsys.readouterr().out
+        return
+    document = json.loads(next(tmp_path.glob("L10-session1-*/slot-1.json")).read_text())
+    assert document["meta"]["waits"]["cooldown"]["timed_out"] is True
+    assert "cooldown_timeout" in document["decision"]["reasons"] and document["decision"]["exit_code"] == 2
+    assert document["evidence"] is None and document["requests"] == []
+    assert "intercool" not in document
 
 
 # Pins: every mismatch refuses before any request ------------------------------------------
