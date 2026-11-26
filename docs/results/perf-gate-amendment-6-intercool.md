@@ -80,7 +80,7 @@ query (`src/ledger/perf_fake.py`), so dry runs exercise the wait. Tests:
 
 | Item | Effect | Why |
 |---|---|---|
-| L8 manifest | v3b `4d719e8aed41…` is superseded, and so is the v3c built from `c84cec4` (`1e4380c0bbdc…`, PR #46 code). v3c is rebuilt from this PR's merge commit and verified there; its hash is recorded at that rebuild | Runner files changed: `perf_runners.py`, `perf_protocol.py`, `perf_preflight.py`, `perf_fake.py` |
+| L8 manifest | v3b `4d719e8aed41…` is superseded, and so is the v3c built from `c84cec4` (`1e4380c0bbdc…`, PR #46 code). v3c rebuilt from the PR #47 merge commit `30e9b6f` and verified there: `c3afdfbf9ec65aee77857406947dc9d8ddea5ab233ea54db1ac572893ff4fbb3` | Runner files changed: `perf_runners.py`, `perf_protocol.py`, `perf_preflight.py`, `perf_fake.py` |
 | L8 contract | unchanged, `633fc17bc427c33fb7c314635da0f908ce53dfeedc6fd4d4c72f0a373f8f9807` | No contract value and no `perf_contract.py` change; rebuilding from `pins-v3b.json` gave a byte-identical file |
 | Pins | unchanged (`pins-v3b.json`) | Pins capture machine and model state, not runner files |
 
@@ -108,7 +108,11 @@ L8 session 1 is the test. A wait that never reaches its hold shows up as
    300 s after an unload (`docs/results/perf-gate-amendment-5-linux.md:935`).
    In a warm room 38 C may not be reached in 45 min.
 2. L9, L10 and calibrate run several runs back to back with no pre-run wait
-   (section 3). They need the same decision before they run.
+   (section 3). Owner ruling, 2026-11-26: they get the same unload-first
+   wait, as **Amendment 7 (PROPOSED)**, built only after all five L8 sessions
+   are complete, so that every L8 session runs on one manifest (v3c,
+   `c3afdfbf9ec65aee77857406947dc9d8ddea5ab233ea54db1ac572893ff4fbb3`,
+   built from `30e9b6f`). No code for it until then.
 3. For the owner to rule on separately: `prereg:318` bounds the temperature
    "immediately before unload/load sequence", while the code checks the first
    sample after the unload (`perf_gate.py:533`). This wait satisfies both
