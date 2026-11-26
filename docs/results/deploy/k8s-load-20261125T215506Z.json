@@ -1,0 +1,97 @@
+{
+ "measurement": "O5 load test on Kubernetes, SYNTHETIC traces",
+ "runs": [
+  {
+   "config": "api1-worker1",
+   "job": "complete",
+   "report": {
+    "measurement": "Load test: ingest throughput/latency and scoring drain",
+    "api_url": "http://ledger-api:8080",
+    "total": 1500,
+    "concurrency": 16,
+    "turns_per_trace": 3,
+    "ingest": {
+     "requests": 1500,
+     "created": 1500,
+     "rejected_429": 0,
+     "errors": 0,
+     "statuses": {
+      "201": 1500
+     },
+     "turns": 4500,
+     "seconds": 16.791,
+     "requests_per_s": 89.3,
+     "turns_per_s": 268.0,
+     "latency_ms": {
+      "p50": 185.41,
+      "p95": 258.58,
+      "p99": 303.66,
+      "max": 410.32
+     }
+    },
+    "scoring": {
+     "status": "drained",
+     "jobs_done": 9000,
+     "jobs_dead": 0,
+     "backlog_left": 0,
+     "seconds_from_ingest_start": 68.3,
+     "jobs_per_s": 131.7
+    },
+    "host": {
+     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.41",
+     "processor": "unknown",
+     "logical_cpus": 16,
+     "python": "3.13.18",
+     "note": "kind on the laptop; api1-worker1; chart default resources; load Job in-cluster"
+    },
+    "data": "SYNTHETIC traces"
+   }
+  },
+  {
+   "config": "api2-worker2",
+   "job": "complete",
+   "report": {
+    "measurement": "Load test: ingest throughput/latency and scoring drain",
+    "api_url": "http://ledger-api:8080",
+    "total": 1500,
+    "concurrency": 16,
+    "turns_per_trace": 3,
+    "ingest": {
+     "requests": 1500,
+     "created": 1500,
+     "rejected_429": 0,
+     "errors": 0,
+     "statuses": {
+      "201": 1500
+     },
+     "turns": 4500,
+     "seconds": 17.694,
+     "requests_per_s": 84.8,
+     "turns_per_s": 254.3,
+     "latency_ms": {
+      "p50": 195.56,
+      "p95": 304.38,
+      "p99": 402.98,
+      "max": 569.4
+     }
+    },
+    "scoring": {
+     "status": "drained",
+     "jobs_done": 9000,
+     "jobs_dead": 0,
+     "backlog_left": 0,
+     "seconds_from_ingest_start": 76.0,
+     "jobs_per_s": 118.5
+    },
+    "host": {
+     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.41",
+     "processor": "unknown",
+     "logical_cpus": 16,
+     "python": "3.13.18",
+     "note": "kind on the laptop; api2-worker2; chart default resources; load Job in-cluster"
+    },
+    "data": "SYNTHETIC traces"
+   }
+  }
+ ]
+}
