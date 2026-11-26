@@ -28,7 +28,7 @@ k() { kubectl --context "$ctx" "$@"; }
   k -n ledger get pods -l app.kubernetes.io/component=api -o jsonpath='{range .items[*]}{.metadata.name} {.spec.containers[0].image} started={.status.startTime}{"\n"}{end}'
   echo
   echo "## Field managers in namespace ledger (anything but Argo CD's controller is a manual write)"
-  k -n ledger get deploy,sts,svc,cm,job -o json | python3 "$(dirname "$0")/field_managers.py"
+  k -n ledger get deploy,sts,svc,cm,secret,job -o json --show-managed-fields | python3 "$(dirname "$0")/field_managers.py"
   echo
   rev=$(k -n argocd get application ledger -o jsonpath='{.status.sync.revision}')
   img=$(k -n ledger get pods -l app.kubernetes.io/component=api -o jsonpath='{.items[0].spec.containers[0].image}')
