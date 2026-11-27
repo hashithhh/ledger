@@ -1,0 +1,106 @@
+# O4b verdict run: crash safety on Kubernetes with SIGKILL mid-job, commit bcea386079ede49393028c4ef35a5ab180287317
+CPU(s):                                  2
+Model name:                              AMD EPYC 7763 64-Core Processor
+kernel 7.0.0-1020-azure
+total        used        free      shared  buff/cache   available
+Mem:            7931        1404        3317          54        3567        6527
+Swap:           3071           0        3071
+
+requirements: {'kills': 40, 'min_turns': 600, 'min_reclaimed': 20}
+config: {'LEDGER_SCORERS': 'task_completion', 'LEDGER_TASK_COMPLETION_MODE': 'original', 'LEDGER_JUDGE_BASE_URL': 'http://fake-judge.ledger-chaos.svc.cluster.local:8000/v1', 'LEDGER_JUDGE_MODEL': 'fake-judge', 'LEDGER_JUDGE_TEMPERATURE': '0', 'LEDGER_JUDGE_TIMEOUT_S': '30', 'LEDGER_COLD_START_MIN_SAMPLES': '0', 'LEDGER_VISIBILITY_TIMEOUT_S': '10', 'LEDGER_MAX_ATTEMPTS': '5', 'LEDGER_RETRY_BACKOFF_S': '5'}
+judge delay s: (2.0, 4.0)
+
+verdict: INCOMPLETE
+  confirmed kills with a lease >= 40: NO
+  turns >= 600: yes
+  re-claimed jobs >= 20: yes
+  lost == 0: yes
+  double_scored == 0: yes
+  done_unscored == 0: yes
+  backlog drained: yes
+
+kills: 40 attempted, 19 confirmed, 19 counted (confirmed, victim held a lease)
+re-claimed jobs (done, attempts >= 2): 40
+interrupted jobs: {'interrupted_jobs': 18, 'ended': {'done, attempts >= 2': 17, 'done, attempts 1': 1}}
+waves: 16; seconds: {'kill_phase': 3657.3, 'drain': 206.9}; drained: True
+
+summary:
+  turns: 1600
+  expected_jobs: 1600
+  job_states: {'done': 1600}
+  jobs_total: 1600
+  missing_jobs: 0
+  not_terminal: 0
+  lost: 0
+  dead: 0
+  dead_reasons: {}
+  done_unscored: 0
+  double_scored: 0
+  multi_score_turn_scorer_pairs: 0
+  score_rows: 1600
+  attempts: {'1': 1560, '2': 40}
+
+log:
+15:20:07Z installed: 1 API, 3 workers, bundled Postgres, FAKE judge
+15:20:19Z wave 1: created 50, statuses {'201': 50}
+15:20:25Z wave 2: created 50, statuses {'201': 50}
+15:20:32Z kill 1: ledger-worker-d45947794-6rbz7 jobs [15] backlog 188 restarts 0->1 exit 137 (counted 1/40)
+15:20:42Z kill 2: ledger-worker-d45947794-qcxm6 jobs [24] backlog 180 restarts 0->1 exit 137 (counted 2/40)
+15:21:05Z kill 3: ledger-worker-d45947794-qcxm6 jobs [24] backlog 168 restarts 1->2 exit 137 (counted 3/40)
+15:21:30Z kill 4: ledger-worker-d45947794-6rbz7 jobs [52] backlog 149 restarts 1->2 exit 137 (counted 4/40)
+15:22:07Z kill 5: ledger-worker-d45947794-6rbz7 jobs [67] backlog 134 restarts 2->3 exit 137 (counted 5/40)
+15:22:31Z wave 3: created 50, statuses {'201': 50}
+15:22:42Z kill 6: ledger-worker-d45947794-qcxm6 jobs [98] backlog 104 restarts 2->3 exit 137 (counted 6/40)
+15:23:43Z kill 7: ledger-worker-d45947794-6rbz7 jobs [123] backlog 180 restarts 3->4 exit 137 (counted 7/40)
+15:24:39Z kill 8: ledger-worker-d45947794-qcxm6 jobs [168] backlog 134 restarts 3->4 exit 137 (counted 8/40)
+15:24:47Z wave 4: created 50, statuses {'201': 50}
+15:26:27Z kill 9: ledger-worker-d45947794-6rbz7 jobs [209] backlog 194 restarts 4->5 exit 137 (counted 9/40)
+15:27:15Z wave 5: created 50, statuses {'201': 50}
+15:28:38Z kill 10: ledger-worker-d45947794-6rbz7 jobs [281] backlog 121 restarts 5->5 exit 137 (counted 9/40)
+15:30:04Z wave 6: created 50, statuses {'201': 50}
+15:30:14Z kill 11: ledger-worker-d45947794-qcxm6 jobs [370] backlog 132 restarts 4->5 exit 137 (counted 10/40)
+15:30:23Z kill 12: ledger-worker-d45947794-qklcd jobs [418] backlog 185 restarts 0->1 exit 137 (counted 11/40)
+15:32:30Z wave 7: created 50, statuses {'201': 50}
+15:32:34Z kill 13: ledger-worker-d45947794-qcxm6 jobs [429] backlog 174 restarts 5->5 exit 137 (counted 11/40)
+15:32:57Z kill 14: ledger-worker-d45947794-qklcd jobs [512] backlog 189 restarts 1->2 exit 137 (counted 12/40)
+15:35:08Z kill 15: ledger-worker-d45947794-6rbz7 jobs [524] backlog 177 restarts 6->6 exit 137 (counted 12/40)
+15:35:24Z wave 8: created 50, statuses {'201': 50}
+15:35:44Z kill 16: ledger-worker-d45947794-qklcd jobs [602] backlog 99 restarts 2->3 exit 137 (counted 13/40)
+15:36:42Z kill 17: ledger-worker-d45947794-qklcd jobs [618] backlog 184 restarts 3->4 exit 137 (counted 14/40)
+15:38:53Z kill 18: ledger-worker-d45947794-qcxm6 jobs [639] backlog 163 restarts 6->6 exit 137 (counted 14/40)
+15:39:30Z wave 9: created 50, statuses {'201': 50}
+15:40:33Z kill 19: ledger-worker-d45947794-qklcd jobs [695] backlog 106 restarts 4->5 exit 137 (counted 15/40)
+15:42:45Z kill 20: ledger-worker-d45947794-qklcd jobs [731] backlog 170 restarts 5->5 exit 137 (counted 15/40)
+15:43:31Z wave 10: created 50, statuses {'201': 50}
+15:44:56Z kill 21: ledger-worker-d45947794-6rbz7 jobs [792] backlog 110 restarts 7->7 exit 137 (counted 15/40)
+15:47:06Z kill 22: ledger-worker-d45947794-qklcd jobs [860] backlog 141 restarts 6->6 exit 137 (counted 15/40)
+15:48:20Z wave 11: created 50, statuses {'201': 50}
+15:49:14Z kill 23: ledger-worker-d45947794-qcxm6 jobs [901] backlog 100 restarts 7->7 exit 137 (counted 15/40)
+15:51:26Z kill 24: ledger-worker-d45947794-6rbz7 jobs [924] backlog 177 restarts 8->8 exit 137 (counted 15/40)
+15:53:38Z kill 25: ledger-worker-d45947794-qklcd jobs [953] backlog 148 restarts 7->7 exit 137 (counted 15/40)
+15:54:00Z kill 26: ledger-worker-d45947794-qcxm6 jobs [979] backlog 122 restarts 8->9 exit 137 (counted 16/40)
+15:54:32Z kill 27: ledger-worker-d45947794-qcxm6 jobs [981] backlog 120 restarts 9->10 exit 137 (counted 17/40)
+15:55:37Z wave 12: created 50, statuses {'201': 50}
+15:56:43Z kill 28: ledger-worker-d45947794-6rbz7 jobs [986] backlog 116 restarts 9->9 exit 137 (counted 17/40)
+15:57:40Z kill 29: ledger-worker-d45947794-qcxm6 jobs [1030] backlog 171 restarts 10->11 exit 137 (counted 18/40)
+15:59:26Z kill 30: ledger-worker-d45947794-qcxm6 jobs [1053] backlog 149 restarts 11->12 exit 137 (counted 19/40)
+16:00:06Z wave 13: created 50, statuses {'201': 50}
+16:01:35Z kill 31: ledger-worker-d45947794-qklcd jobs [1089] backlog 112 restarts 8->8 exit 137 (counted 19/40)
+16:03:29Z wave 14: created 50, statuses {'201': 50}
+16:03:44Z kill 32: ledger-worker-d45947794-6rbz7 jobs [1170] backlog 132 restarts 10->10 exit 137 (counted 19/40)
+16:05:56Z kill 33: ledger-worker-d45947794-qcxm6 jobs [1212] backlog 189 restarts 12->12 exit 137 (counted 19/40)
+16:08:07Z kill 34: ledger-worker-d45947794-qklcd jobs [1238] backlog 163 restarts 9->9 exit 137 (counted 19/40)
+16:08:31Z wave 15: created 50, statuses {'201': 50}
+16:10:17Z kill 35: ledger-worker-d45947794-qcxm6 jobs [1298] backlog 104 restarts 13->13 exit 137 (counted 19/40)
+16:12:30Z kill 36: ledger-worker-d45947794-6rbz7 jobs [1342] backlog 159 restarts 11->11 exit 137 (counted 19/40)
+16:14:42Z kill 37: ledger-worker-d45947794-qklcd jobs [1370] backlog 131 restarts 10->10 exit 137 (counted 19/40)
+16:15:45Z wave 16: created 50, statuses {'201': 50}
+16:16:53Z kill 38: ledger-worker-d45947794-qcxm6 jobs [1399] backlog 102 restarts 14->14 exit 137 (counted 19/40)
+16:19:07Z kill 39: ledger-worker-d45947794-6rbz7 jobs [1428] backlog 173 restarts 12->12 exit 137 (counted 19/40)
+16:21:17Z kill 40: ledger-worker-d45947794-qklcd jobs [1459] backlog 142 restarts 11->11 exit 137 (counted 19/40)
+16:24:49Z verdict: INCOMPLETE
+
+free -m after:
+total        used        free      shared  buff/cache   available
+Mem:            7931        1795        1152          83        5380        6136
+Swap:           3071           0        3071

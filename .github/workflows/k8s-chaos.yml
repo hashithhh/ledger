@@ -1,0 +1,76 @@
+# O4b: crash safety on Kubernetes with SIGKILL mid-job (docs/results/deploy/preregistration-o4b-k8s-sigkill.md).
+# Pull requests that touch the harness, the fake judge or the queue/worker run a SMOKE (harness check,
+# not a verdict; it must PASS). The verdict run is a manual workflow_dispatch with mode=verdict on main;
+# its report is uploaded as an artifact and committed unchanged by a results PR.
+# Versions as in ci.yml (verified 2026-11-25): azure/setup-helm v5.1.0, helm v4.3.2, helm/kind-action
+# v1.15.2, kind v0.33.0 and its default node image. actions/upload-artifact v7: tag checked 2026-11-26.
+name: k8s-chaos
+
+on:
+  pull_request:
+    paths:
+      - scripts/k8s/chaos.py
+      - scripts/k8s/chaos_sigkill.py
+      - src/ledger/bench/fake_judge_server.py
+      - src/ledger/queue.py
+      - src/ledger/worker.py
+      - deploy/helm/ledger/**
+      - .github/workflows/k8s-chaos.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "smoke (harness check) or verdict (the pre-registered O4b run; main only)"
+        type: choice
+        options: [smoke, verdict]
+        default: smoke
+
+permissions:
+  contents: read
+
+jobs:
+  o4b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'smoke' }}
+    steps:
+      - name: The verdict run is main only (pre-registration)
+        if: env.MODE == 'verdict' && github.ref != 'refs/heads/main'
+        run: |
+          echo "mode=verdict must run on main, not ${GITHUB_REF}" >&2
+          exit 1
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5.1.0
+        with: {version: v4.3.2, checksum-policy: required}
+      - uses: helm/kind-action@v1.15.2
+        with:
+          version: v0.33.0
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+          cluster_name: ledger
+          wait: 180s
+      - name: Run O4b (${{ env.MODE }})
+        run: |
+          flag=--smoke
+          if [ "$MODE" = verdict ]; then flag=; fi
+          # shellcheck disable=SC2086 # $flag is empty or one flag
+          python3 scripts/k8s/chaos_sigkill.py --context kind-ledger $flag --out-dir o4b-out
+      - name: Report
+        if: always()
+        run: cat o4b-out/*.txt || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: o4b-${{ env.MODE }}-${{ github.sha }}
+          path: o4b-out/
+          if-no-files-found: warn
+      - name: A smoke must PASS (a harness check; a verdict run's result is reported, not enforced)
+        if: env.MODE == 'smoke'
+        run: |
+          python3 - <<'EOF'
+          import glob, json, sys
+          [path] = glob.glob("o4b-out/*.json")
+          r = json.load(open(path))
+          result = r.get("verdict", {}).get("result", "ERROR: " + str(r.get("error")))
+          print("smoke result:", result)
+          sys.exit(0 if result == "PASS" else 1)
+          EOF
