@@ -1,6 +1,7 @@
 # Ledger: what was built, and what the measurements say
 
-*2026-09-30, updated 2026-10-01 with the P0 judge probe and the dedup follow-ups. Every number here
+*2026-09-30, updated 2026-10-01 with the P0 judge probe and the dedup follow-ups; status lines corrected
+2026-11-26 (`docs/review/release-readiness-audit.md`). Every number here
 comes from a real run recorded in [`results-ledger.md`](results-ledger.md) with its conditions; nothing is
 estimated. Rows that have not been run are listed as not measured.*
 
@@ -17,8 +18,8 @@ A self-hostable service (FastAPI, Postgres, one Docker image, `docker compose up
 - makes a human promote each case with a written expected behaviour and a reason, in a small React
   review queue or the CLI, and records every decision in an append-only audit log;
 - re-runs the promoted suite against the agent in CI (`ledger run`, a GitHub composite Action) under a
-  flake policy and exits 0 (pass), 1 (regression) or 2 (judge/infra failure). The Action is linted but has
-  never run on GitHub (no remote).
+  flake policy and exits 0 (pass), 1 (regression) or 2 (judge/infra failure). The Action has run on GitHub
+  against a synthetic three-case suite (CI runs 37824388429 and 37825307927); not against a real agent.
 
 Around it: a Python client with a non-blocking `@trace` decorator, an OTel GenAI adapter (semconv pinned
 and marked where unverified), a read-only Nexus adapter, a scripted-workload runner, a deterministic
@@ -42,7 +43,7 @@ project opts in (the default stores metadata only).
 | **L1b** decomposed task completion, local Qwen3 4B | **σ_A 0.000, σ_B 0.041, paraphrase gap 0.017**; original prompts on the same turns σ_B 0.148, gap 0.183 (AMBER) | **PASS** (decomposed arm) | 30 synthetic templated turns, no labels; σ is noise, not correctness; PASS is weak evidence (PREREGISTRATION §9); Groq comparator incomplete (267/660), no verdict |
 | L2 Nexus workload | — | NOT MEASURED | owner: real documents; the runner ships with a synthetic workload |
 | L3 scorer validity | — | NOT MEASURED | owner: blind hand labels |
-| L6 CI wall-clock | — | NOT MEASURED | owner: needs real CI (no remote) |
+| L6 CI wall-clock | — | NOT MEASURED | owner: needs the gate in an agent repository's CI |
 
 ### The gate that fired: L4
 
@@ -68,7 +69,8 @@ synthetic turns: on the local judge it PASSED the noise target (σ_A 0.000, σ_B
 the original prompts on the same turns were AMBER (σ_B 0.148, gap 0.183). The same turns made the original prompts
 look better than in P0 (FIRE there), so they are easier turns, and PASS is weak evidence; there are no labels, and σ
 measures noise, not correctness. The Groq comparator did not finish (267 of 660 calls), so it has no verdict. The
-pre-registered consequence (the decomposed scorer as the local default) is drafted as ADR-006a, Proposed.
+pre-registered consequence (the decomposed scorer as the local default) is ADR-006a, accepted by the owner on
+2026-11-26 and provisional until L3; Compose and the Helm chart default to it, the library default stays `original`.
 
 ### What L5 and L5b do not say
 
@@ -90,7 +92,8 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 - **Re-running a workload label never replayed** (workload tests): payloads carried per-run latency, so
   every re-run conflicted. Payloads are now deterministic; genuine conflicts are counted.
 - **An API key could be passed on the command line by accident** (Nexus adapter tests): argparse accepted
-  `--api-key` as an abbreviation of `--api-key-env`. Abbreviations are off in every CLI.
+  `--api-key` as an abbreviation of `--api-key-env`. Abbreviations are off in every CLI that takes
+  `--api-key-env`.
 
 ## Limits that stay true
 
@@ -110,4 +113,5 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 - That a judge agrees with a human: no owner labels exist yet (L3).
 - That dedup works on real traces: L4 and L4c failed on synthetic data; L4b passed only with a designer leak.
 - That the gate handles flaky judges or agents: L5 and L5b are deterministic by construction.
-- L2 (Nexus scripted workload), L3 and L6 (CI wall-clock): not measured. CI has never run.
+- L2 (Nexus scripted workload), L3 and L6 (CI wall-clock): not measured. This repository's own CI runs;
+  that is not L6.
