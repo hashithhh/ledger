@@ -168,7 +168,7 @@ def test_explicit_defaults_and_omitted_fields_give_the_same_fingerprint():
 GOLDEN = {
     "89c1d11504d5b1821ad1d085c600da4c52623d1375abb45f4cd60958ad5c4c08": {
         "trace_id": "g-1", "turns": [{"turn_index": 0}]},
-    "5acdf86d2d331625d96988b79e2c115251ea86cb5304d0f95af510175fbddb1c": {
+    "badf6c9d592d6951b3948c1ce4f442394f3cfe3dfdda645abd96f776c4889c97": {
         "trace_id": "g-2", "agent": "bot",
         "metadata": {"b": [1, 2.5, None, True], "a": {"z": "é漢🙂", "y": -0.0}},
         "turns": [{"turn_index": 1, "input": "q", "output": "a", "retrieved_context": ["c1", "c2"],
@@ -235,3 +235,12 @@ def test_5000_digit_integer_is_a_client_error_not_500(raw, where):
     print(f"5000-digit integer in {where}: HTTP {r.status_code} {r.text[:200]}")
     assert r.status_code in (400, 422), (r.status_code, r.text[:300])
     assert _count(db_url, "traces") == 0
+
+
+# Pins ADR-009 option B (2026-11-26): the order of the turns list is not part of a trace's identity, so a
+# client that resends the same turns in another order gets a replay, not a 409.
+def test_reorder_turns_give_the_same_fingerprint():
+    turns = [{"turn_index": 0, "input": "q0"}, {"turn_index": 1, "input": "q1"}]
+    a = TracePayload.model_validate({"trace_id": "r", "turns": turns})
+    b = TracePayload.model_validate({"trace_id": "r", "turns": list(reversed(turns))})
+    assert a.canonical_sha256() == b.canonical_sha256()
