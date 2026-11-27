@@ -30,7 +30,7 @@ UNVERIFIED means the runner did not write the field.
   per-sample series is inside `run-N.json` and is covered by the manifest.
 - **Temp guard**: `analysis.guard_results.checks.temperature`.
 - **Inter-run cool-down**: the `intercool` block (`waited_s`, `timed_out`, first and last
-  `[seconds, C]` entries of `series`, `target_c`). Only the two latest folders have it.
+  `[seconds, C]` entries of `series`, `target_c`). Only the folders from `L8-session1-20261126T082823371675Z` on have it.
 - **Start-bound wait s**: `meta.waits.cooldown.seconds`.
 - **Rate**: `summary.run_median_rate`, the run's own summary rate. It is `null` when the run is not valid.
 - **Valid / reasons**: `summary.valid` and `summary.reasons`, written by `l8_run_summary`
@@ -56,6 +56,8 @@ UNVERIFIED means the runner did not write the field.
 | `L8-session1-20261126T082823371675Z` | 2 | `2026-11-26T14:10:52.786844+05:30` | `true` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `271.64276916000006` (`timed_out` `false`; series first `[0.0, 52]` → last `[271.643, 38]`, `target_c` `38`) | `6.091000159358373e-06` | `summary.run_median_rate` `62.33917811178981` | `true` | `contract_unbound` |
 | `L8-session2-20261126T153321561999Z` | 1 | `2026-11-26T21:04:22.059208+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `36` | UNVERIFIED | passed | `intercool.waited_s` `60.37018350899962` (`timed_out` `false`; series first `[0.0, 36]` → last `[60.37, 35]`, `target_c` `38`) | `8.816001354716718e-06` | `summary.run_median_rate` `62.308066959097744` | `true` | `contract_unbound` |
 | `L8-session2-20261126T153321561999Z` | 2 | `2026-11-26T21:15:10.834682+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `231.41901484000118` (`timed_out` `false`; series first `[0.0, 50]` → last `[231.419, 38]`, `target_c` `38`) | `2.5197001377819106e-05` | `summary.run_median_rate` `62.25659148337699` | `true` | `contract_unbound` |
+| `L8-session3-20261127T133246486257Z` | 1 | `2026-11-27T19:03:47.000830+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `36` | UNVERIFIED | passed | `intercool.waited_s` `60.36601540699985` (`timed_out` `false`; series first `[0.0, 38]` → last `[60.366, 36]`, `target_c` `38`) | `9.318000138591742e-06` | `summary.run_median_rate` `62.32161474433693` | `true` | `contract_unbound` |
+| `L8-session3-20261127T133246486257Z` | 2 | `2026-11-27T19:16:22.418216+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `337.06440199300005` (`timed_out` `false`; series first `[0.0, 51]` → last `[337.064, 38]`, `target_c` `38`) | `6.933000804565381e-06` | `summary.run_median_rate` `62.27725688561532` | `true` | `contract_unbound` |
 
 ## Sessions
 
@@ -71,3 +73,4 @@ A session counts toward L8 only when both of its runs have `summary.valid` `true
 - `L8-session1-20261126T071047995802Z` (`session.json` `session` 1, `rebooted` `true`): **counts toward L8: no.** `summary.valid` is not `true` for run 2 (`contract_unbound`, `gpu_start_temperature_high`).
 - `L8-session1-20261126T082823371675Z` (`session.json` `session` 1, `rebooted` `true`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
 - `L8-session2-20261126T153321561999Z` (`session.json` `session` 2, `rebooted` `false`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
+- `L8-session3-20261127T133246486257Z` (`session.json` `session` 3, `rebooted` `false`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
