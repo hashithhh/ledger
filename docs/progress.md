@@ -17,11 +17,12 @@ kept as written except where marked.
   ([`d4-gitops-20261126T061835Z.txt`](results/deploy/d4-gitops-20261126T061835Z.txt)); 4.16 OTel
   collector PASS; 4.17 worker scrape PASS; 4.18 Terraform in CI and the laptop RAM gate; 4.15
   autoscaling not run. Crash safety on Kubernetes (O4): no valid verdict; the SIGKILL redesign (O4b)
-  is pre-registered on open PR #51 and has not run.
+  ended INCOMPLETE (19 of 40 kills confirmed; 0 lost, 0 double-scored;
+  [report](results/deploy/k8s-sigkill-20261126T151846Z.txt)).
 - Performance gate (ADR-022): pre-registered
   ([`perf-gate-preregistration.md`](results/perf-gate-preregistration.md)); latest amendment 6,
-  approved 2026-11-26. No L8, L9 or L10 result exists; the first L8 session of 2026-11-26 is an
-  excluded attempt ([amendment 6, section 5](results/perf-gate-amendment-6-intercool.md)).
+  approved 2026-11-26. No L8, L9 or L10 result exists; L8 sessions are in progress, recorded per run in
+  [`l8-sessions.md`](results/l8-sessions.md) (no L8 statistic until 5 valid sessions).
 - L2: the workload runner can pace and resume, and `scripts/l2_question_set.py` validates and freezes a
   question set (PR #49). No real question set is frozen and no L2 turns are recorded.
 
