@@ -138,8 +138,10 @@ class TracePayload(_Strict):
         problem = unstorable_value(self.model_dump())
         if problem:
             raise ValueError(f"cannot fingerprint: unstorable value at {problem}")
+        data = self.model_dump(mode="json")
+        data["turns"] = sorted(data["turns"], key=lambda t: t["turn_index"])
         doc = json.dumps(
-            self.model_dump(mode="json"),
+            data,
             sort_keys=True,
             separators=(",", ":"),
             ensure_ascii=False,
