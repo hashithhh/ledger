@@ -141,3 +141,11 @@ Scanned with `git grep` over tracked files on this branch, 2026-11-26.
 | Remote branches fully merged into main | merged: chore/ignore-kubeconfig, decisions/2026-11-26, deploy/gitops, deploy/gitops-evidence, deploy/helm-chart, deploy/layer, deploy/observability, deploy/results-4.14, deploy/results-laptop, deploy/terraform, docs/amendment-6-followup, fix/evidence-managed-fields, fix/l8-intercool, fix/l8-intercool-unload, fix/run9-model-export-order, fix/run9-modelfile-parameter-order, fix/run9-rehearsal-contract, integrate/main-2026-11-26, overnight/docs, overnight/k8s-load, overnight/otel-collector, overnight/report, overnight/worker-scrape, perf-gate-build, perf-gate-proposed, perf/linux-deny-list. Not merged: deploy/o4b-k8s-sigkill (9 commits ahead, PR #51), overnight/k8s-chaos (4 commits ahead, PR #39) |
 | Issues blocking the public flip | #12 open ("Identifier scan with the owner's list; record the 2026-11-12 scan in the repo"); #18 open ("Protect main and perf-gate-build after the flip to public") |
 | Visibility | private (`gh api repos/hashithhh/ledger`) |
+
+## Update after #51, #53 and #54 (2026-11-27, Claude cloud session)
+
+`main` merged in. R27 and R29 re-checked against the new files: O4b now ended INCOMPLETE
+(`docs/results/deploy/k8s-sigkill-20261126T151846Z.txt`, `preregistration-o4b-k8s-sigkill.md` outcome section), and
+L8 sessions are recorded in `docs/results/l8-sessions.md` (#54). README.md and docs/progress.md now cite those files
+instead of "O4b not run" and "the first L8 session is an excluded attempt". L8 counts are not written into prose,
+so the docs stay true as sessions land; `l8-sessions.md` is the single source.
