@@ -181,8 +181,11 @@ cluster, one sync.
   [`k8s-load-20261125T215506Z.txt`](docs/results/deploy/k8s-load-20261125T215506Z.txt); not comparable
   with the Compose load row.
 - Crash safety on Kubernetes (O4, an L7 analogue): **no valid verdict**. Runs 2 and 3 were incomplete,
-  and no job was re-claimed, so the lease-expiry path was not exercised. A redesign with SIGKILL (O4b)
-  is pre-registered on the open PR #51 and has not run.
+  and no job was re-claimed, so the lease-expiry path was not exercised. The SIGKILL redesign (O4b,
+  [pre-registration](docs/results/deploy/preregistration-o4b-k8s-sigkill.md)) ended **INCOMPLETE**:
+  19 of 40 kills were confirmed (the harness's restart window was shorter than kubelet's back-off);
+  0 lost, 0 double-scored, 40 jobs re-claimed
+  ([report](docs/results/deploy/k8s-sigkill-20261126T151846Z.txt)).
 
 ## Measurements
 
@@ -205,7 +208,7 @@ design before any number existed and are never edited. Current status:
 | L6 | CI wall-clock of the gate in an agent repository | not measured: the synthetic Action exercise in this repo is separate evidence; the Nexus gate has not run |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s with the two programmatic scorers only** (no judge: throughput with an LLM judge is unmeasured and bounded by the judge) on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
-| L8-L10 | Performance gate on a local model (noise, detection, false blocks; ADR-022) | not measured: pre-registered ([`perf-gate-preregistration.md`](docs/results/perf-gate-preregistration.md), latest amendment 6, approved 2026-11-26). The first L8 session of 2026-11-26 is an excluded attempt (one of its two runs was invalid) |
+| L8-L10 | Performance gate on a local model (noise, detection, false blocks; ADR-022) | not measured: pre-registered ([`perf-gate-preregistration.md`](docs/results/perf-gate-preregistration.md), latest amendment 6, approved 2026-11-26). L8 sessions are in progress; per-run records and owner-copy hashes in [`l8-sessions.md`](docs/results/l8-sessions.md). No L8 statistic until 5 valid sessions |
 
 L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
 deterministic reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's
