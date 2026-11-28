@@ -82,6 +82,7 @@ is still the path that brings retrieval context.
 | Embeddings | `OPENAI_API_KEY` is empty, so Nexus uses its offline **hash** embeddings (keyword-only retrieval, `embedding_provider_degraded` in the log). L2 counts turns, so this does not block L2, but it must be disclosed in the row; a key added later needs `scripts/reindex_embeddings.py` |
 | Nexus on a Groq 429 | returns HTTP 502 (`AgentLLMCallError`); the bridge does not retry. Unpaced, the free tier turns most of a 220-question run into null-output turns |
 | Docker | Nexus runs on Docker Compose; the L8 protocol needs Docker **off** during an L8 session. Never run L2 inside an L8 session window |
+| Nexus token lifetime (found 2026-11-28 from the Nexus source, not yet seen in a run) | Nexus access tokens expire after `access_token_expire_minutes`, default **30** (`apps/api/app/core/config.py:47` in `hashithhh/nexus-ai`). Path B is paced (S ≥ 30 s per question), so 220 questions take far longer than 30 min: a token minted at the start turns the rest of a batch into HTTP 401 errors. Choose before the run, and disclose the choice in the row: either set `ACCESS_TOKEN_EXPIRE_MINUTES` in the Nexus `.env` for the L2 run only (config, no code change; remove it afterwards), or log in again before each batch and keep batches under 30 min. A 401 turn is an agent error, never an answer |
 
 ### Pacing and resuming (runner flags added 2026-11-26)
 
