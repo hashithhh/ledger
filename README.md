@@ -208,7 +208,8 @@ design before any number existed and are never edited. Current status:
 | L6 | CI wall-clock of the gate in an agent repository | not measured: the synthetic Action exercise in this repo is separate evidence; the Nexus gate has not run |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s with the two programmatic scorers only** (no judge: throughput with an LLM judge is unmeasured and bounded by the judge) on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
-| L8-L10 | Performance gate on a local model (noise, detection, false blocks; ADR-022) | not measured: pre-registered ([`perf-gate-preregistration.md`](docs/results/perf-gate-preregistration.md), latest amendment 6, approved 2026-11-26). L8 sessions are in progress; per-run records and owner-copy hashes in [`l8-sessions.md`](docs/results/l8-sessions.md). No L8 statistic until 5 valid sessions |
+| L8 | Performance gate: run-to-run decode noise on the unchanged local model (ADR-022) | **measured: PASS** — worse CV 0.108% (target ≤ 1%), session spread 0.29%, 5 sessions over 3 days; baseline **B = 62.31 tok/s** ([`l8-result.md`](docs/results/l8-result.md); pre-registered in [`perf-gate-preregistration.md`](docs/results/perf-gate-preregistration.md), amendments 6–8) |
+| L9-L10 | Performance gate: detection of injected slowdowns, false blocks on the unchanged model | not measured: they run against B, with the pre-run cool wait of amendment 7 |
 
 L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
 deterministic reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's
