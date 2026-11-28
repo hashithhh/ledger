@@ -33,7 +33,10 @@ from ledger.perf_collector import JsonlJournal, OllamaCollector, residency_sourc
 from ledger.perf_contract import PLATFORM_LINUX, MemoryInterval, PerfContract, Residency, registered_platform
 from ledger.perf_evidence import document_sha256
 from ledger.perf_experiments import (
+    BOOT_EVIDENCE_FORMAT,
+    BOOT_EVIDENCE_RULE,
     L9_PAIR_ORDER,
+    assign_boots,
     calibration_attempt,
     detection_round,
     dose_calibration,
@@ -266,6 +269,25 @@ def production_environment(contract, checklist, journal, *, ollama_exe, utc):
     )
 
 
+def linux_boot_identity(
+    stat: Path = Path("/proc/stat"), boot_id: Path = Path("/proc/sys/kernel/random/boot_id")
+) -> tuple[str | None, str | None]:
+    """Amendment 8 §4.3: boot time from /proc/stat `btime` (UTC) and the kernel boot id, or None."""
+    boot_time = identity = None
+    try:
+        for line in stat.read_text().splitlines():
+            if line.startswith("btime "):
+                boot_time = datetime.fromtimestamp(int(line.split()[1]), tz=UTC).isoformat()
+                break
+    except (OSError, ValueError, IndexError):
+        boot_time = None
+    try:
+        identity = boot_id.read_text().strip().replace("-", "") or None
+    except OSError:
+        identity = None
+    return boot_time, identity
+
+
 class Session:
     """One owner session (or one virtual dry-run session): checklist once, a fresh environment per run."""
 
@@ -296,6 +318,7 @@ class Session:
                 raise Refuse(str(exc)) from exc
             self.checklist = fake_checklist(ctx.contract, rebooted=session in (1, 3))
             self.boot_time: str | None = boot.isoformat()
+            self.boot_id: str | None = None
         else:
             if ctx.experiment == "L8":
                 plan = [{"attempts": 3, "prefill": False}] * 2 + [{"attempts": 0, "prefill": True}]
@@ -321,7 +344,11 @@ class Session:
             self.checklist = confirm_checklist(ask, ask_reboot=True)
             if not self.checklist.confirmed:
                 raise Refuse("checklist_unconfirmed: complete the owner checklist before starting a session")
-            self.boot_time = None
+            # Amendment 8 §4.3: on Linux the session records its own boot identity (None elsewhere; Windows
+            # still fills boot_time from the conditions script at the first run).
+            self.boot_time, self.boot_id = (
+                linux_boot_identity() if sys.platform.startswith("linux") else (None, None)
+            )
         _say(f"deny-list status: {self.build_preflight['closed_file_status']}")
 
     def utc(self) -> str:
@@ -487,7 +514,8 @@ class Session:
                 "ended_utc": self.utc(),
                 "boot_time": self.boot_time,
                 "rebooted": self.checklist.rebooted,
-            },
+            }
+            | ({"boot_id": self.boot_id} if self.boot_id else {}),
         )
 
 
@@ -520,6 +548,64 @@ def _foreign(documents, ctx: Context) -> bool:
 
 
 # L8 -------------------------------------------------------------------------
+def _counted_folders(root: Path, names: list[str] | None) -> set[str] | None:
+    """Amendment 8: the owner's explicit counted set; each must be a session folder directly under root."""
+    if names is None:
+        return None
+    folders = set(names)
+    if len(folders) != len(names):
+        raise Refuse("--sessions names a folder twice")
+    for name in sorted(folders):
+        if (
+            "/" in name
+            or not name.startswith("L8-session")
+            or not (Path(root) / name / "session.json").is_file()
+        ):
+            raise Refuse(f"--sessions: {name!r} is not an L8 session folder with session.json under {root}")
+    return folders
+
+
+def _in(relative: str, counted: set[str] | None) -> bool:
+    return counted is None or relative.split("/")[0] in counted
+
+
+def _l8_boot_evidence(args) -> int:
+    counted = _counted_folders(args.l8_dir, args.sessions)
+    raw = args.journal.read_bytes()
+    try:
+        boots = json.loads(raw)
+    except ValueError as exc:
+        raise Refuse(f"--journal is not JSON: {exc}") from exc
+    if not isinstance(boots, list):
+        raise Refuse("--journal must be the list from `journalctl --list-boots -o json`")
+    sessions = {name: load_json(Path(args.l8_dir) / name / "session.json") for name in sorted(counted)}
+    result = assign_boots(boots, sessions)
+    document = {
+        "format": BOOT_EVIDENCE_FORMAT,
+        "rule": BOOT_EVIDENCE_RULE,
+        "journal_file": args.journal.name,
+        "journal_sha256": hashlib.sha256(raw).hexdigest(),
+        **result,
+    }
+    _write(args.out, document)
+    ordered = sorted(result["sessions"].items(), key=lambda kv: kv[1]["started_utc"])
+    previous = None
+    for name, entry in ordered:
+        booted = (
+            "first counted session" if previous is None else ("yes" if entry["boot_id"] != previous else "no")
+        )
+        declared = {True: "yes", False: "no"}.get(entry["declared_rebooted"], "missing")
+        _say(
+            f"session {entry['session']} ({name}): boot {entry['boot_index']}, "
+            f"booted since previous counted session: {booted}; declared: {declared}"
+        )
+        previous = entry["boot_id"]
+    for problem in result["problems"]:
+        _say(f"PROBLEM: {problem}")
+    _say(f"boot evidence written to {args.out}")
+    return 2 if result["problems"] else 0
+
+
 def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str], str] = input) -> int:
     parser = argparse.ArgumentParser(prog="l8.py", description="L8 noise and baseline runs (owner-run)")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -529,7 +615,30 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
     agg = sub.add_parser("aggregate", help="ten runs -> verdict; on PASS, B and its provenance")
     agg.add_argument("--l8-dir", required=True, type=Path)
     agg.add_argument("--out", required=True, type=Path)
+    agg.add_argument(
+        "--sessions",
+        nargs="+",
+        metavar="FOLDER",
+        help="Amendment 8: the counted session folders under --l8-dir (the owner's selection), in any order; "
+        "the schedule is then checked in started_utc order",
+    )
+    agg.add_argument(
+        "--boot-evidence",
+        type=Path,
+        help="Amendment 8: the JSON from `l8.py boot-evidence`; reboots are then read from the boot log",
+    )
     _common(agg, bound=False)
+    boot = sub.add_parser(
+        "boot-evidence",
+        help="Amendment 8: map counted sessions to boots from `journalctl --list-boots -o json`",
+    )
+    boot.add_argument(
+        "--journal", required=True, type=Path, help="saved `journalctl --list-boots -o json` output"
+    )
+    boot.add_argument("--l8-dir", required=True, type=Path)
+    boot.add_argument("--sessions", required=True, nargs="+", metavar="FOLDER")
+    boot.add_argument("--out", required=True, type=Path)
+    _common(boot, bound=False)
     args = parser.parse_args(argv)
 
     def body() -> int:
@@ -560,9 +669,30 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
             session.close(out)
             _say(f"L8 session {args.session} written to {out}")
             return _worst(codes)
-        runs = _files(args.l8_dir, "L8-session*/run-*.json")
-        sessions = [doc for _, doc in _files(args.l8_dir, "L8-session*/session.json")]
+        if args.cmd == "boot-evidence":
+            return _l8_boot_evidence(args)
+        counted = _counted_folders(args.l8_dir, args.sessions)
+        if args.boot_evidence is not None and counted is None:
+            raise Refuse("--boot-evidence needs --sessions: the evidence maps the owner's counted folders")
+        runs = [r for r in _files(args.l8_dir, "L8-session*/run-*.json") if _in(r[0], counted)]
+        session_files = [r for r in _files(args.l8_dir, "L8-session*/session.json") if _in(r[0], counted)]
         problems = []
+        evidence_record = None
+        if args.boot_evidence is not None:
+            evidence = load_json(args.boot_evidence)
+            mapped = evidence.get("sessions") if evidence.get("format") == BOOT_EVIDENCE_FORMAT else None
+            if not isinstance(mapped, dict) or evidence.get("problems"):
+                raise Refuse("boot evidence unreadable or not clean: rebuild it with `l8.py boot-evidence`")
+            for name, doc in session_files:
+                entry = mapped.get(name.split("/")[0])
+                doc["boot_id"] = entry.get("boot_id") if isinstance(entry, dict) else None
+            evidence_record = {
+                "file": args.boot_evidence.name,
+                "sha256": file_sha256(args.boot_evidence),
+                "journal_sha256": evidence.get("journal_sha256"),
+                "rule": evidence.get("rule"),
+            }
+        sessions = [doc for _, doc in session_files]
         if _foreign([doc for _, doc in runs], ctx):
             problems.append("L8 files mix fake/real outputs or another contract")
         if len({(doc["session"], doc["run"]) for _, doc in runs}) != len(runs):
@@ -570,11 +700,17 @@ def main_l8(argv: list[str] | None = None, *, script: Path, ask: Callable[[str],
                 "duplicate session/run outputs: the owner must decide; nothing is selected silently"
             )
         summaries = [doc["summary"] for _, doc in runs]
-        report = l8_aggregate(summaries, sessions)
+        report = l8_aggregate(
+            summaries, sessions, by_time=counted is not None, boot_evidence=evidence_record is not None
+        )
+        if counted is not None:
+            report["counted_sessions"] = sorted(counted)
+        if evidence_record is not None:
+            report["boot_evidence"] = evidence_record
         from ledger.perf_prefill import prefill_coverage, prefill_files
 
         report["prefill_coverage"] = prefill_coverage(
-            prefill_files(args.l8_dir),
+            [f for f in prefill_files(args.l8_dir) if _in(f["file"], counted)],
             ctx.contract.sha256,
             fake=ctx.fake,
         )
@@ -625,7 +761,7 @@ def main_l10(argv: list[str] | None = None, *, script: Path, ask: Callable[[str]
             out.mkdir(parents=True, exist_ok=False)
             codes = []
             for slot in range(1, 5):
-                document = session.run(out, f"slot-{slot}", ctx.contract, slot=slot)
+                document = session.run(out, f"slot-{slot}", ctx.contract, cool=True, slot=slot)
                 _write(out / f"slot-{slot}.json", document)
                 codes.append(document["decision"]["exit_code"])
             session.close(out)
@@ -689,7 +825,7 @@ def _l9_main(argv, *, script: Path, kind: str, ask: Callable[[str], str]) -> int
             for role in order:  # B: unchanged control attempt; C: injected attempt.
                 contract = ctx.contract if role == "B" else doses[args.dose]["contract"]
                 document = session.run(
-                    out, f"attempt-{role}", contract, attempts=1, role=role, dose=args.dose
+                    out, f"attempt-{role}", contract, attempts=1, cool=True, role=role, dose=args.dose
                 )
                 document["calibration"] = calibration_attempt(document, contract)
                 _write(out / f"attempt-{role}.json", document)
@@ -712,17 +848,21 @@ def _l9_main(argv, *, script: Path, kind: str, ask: Callable[[str], str]) -> int
             out = _out_dir(args, f"{experiment}-round{args.round}", create=False)
             session = Session(ctx, 1, ask=ask)
             out.mkdir(parents=True, exist_ok=False)
-            before = session.run(out, "control-before", ctx.contract, role="control", round=args.round)
+            before = session.run(
+                out, "control-before", ctx.contract, cool=True, role="control", round=args.round
+            )
             _write(out / "control-before.json", before)
             slots = {}
             for dose in sorted(ctx.candidates, key=lambda c: c["severity_order"]):
                 name = f"dose-{_slug(dose['name'])}"
                 document = session.run(
-                    out, name, dose["contract"], role="dose", dose=dose["name"], round=args.round
+                    out, name, dose["contract"], cool=True, role="dose", dose=dose["name"], round=args.round
                 )
                 _write(out / f"{name}.json", document)
                 slots[dose["name"]] = document["decision"]
-            after = session.run(out, "control-after", ctx.contract, role="control", round=args.round)
+            after = session.run(
+                out, "control-after", ctx.contract, cool=True, role="control", round=args.round
+            )
             _write(out / "control-after.json", after)
             outcome = detection_round(
                 ctx.contract.baseline_decode_tps, before["decision"], slots, after["decision"]

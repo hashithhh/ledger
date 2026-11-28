@@ -12,7 +12,7 @@ import math
 import statistics
 from collections import defaultdict
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from fractions import Fraction
 
 from ledger.perf_contract import MemoryInterval, PerfContract, Residency
@@ -83,12 +83,33 @@ def loaded_window(evidence: dict) -> dict:
     }
 
 
-def schedule_check(sessions: list[dict], *, expected: int) -> dict:
-    """§5: >=3 calendar days, sessions >=4 h apart, >=2 after a reboot and >=2 not."""
-    problems = []
-    ordered = sorted(sessions, key=lambda s: s["session"])
-    if [s["session"] for s in ordered] != list(range(1, expected + 1)):
-        return {"ok": False, "problems": [f"expected sessions 1-{expected}"]}
+def schedule_check(
+    sessions: list[dict], *, expected: int, by_time: bool = False, boot_evidence: bool = False
+) -> dict:
+    """§5: >=3 calendar days, sessions >=4 h apart, >=2 after a reboot and >=2 not.
+
+    Amendment 8 (owner, 2026-11-28): with `by_time` the counted sessions are ordered by `started_utc` (an
+    excluded session's replacement keeps its label but runs later) and the labels must still be exactly
+    1..expected. With `boot_evidence` every session carries `boot_id` from the owner's boot-log evidence:
+    "rebooted" is then the code's meaning, *the machine booted since the previous counted session*, and that
+    is what the reboot counts use; a declaration that disagrees is listed as a disclosure, not a problem.
+    The first counted session has no previous session, so its declaration stands (the log cannot test it).
+    Without `boot_evidence` the declarations are checked against the recorded boot identity as before; the
+    boot id is compared when both sessions recorded one, else `boot_time`.
+    """
+    problems: list[str] = []
+    if by_time:
+        try:
+            ordered = sorted(sessions, key=lambda s: datetime.fromisoformat(s["started_utc"]))
+        except (KeyError, TypeError, ValueError):
+            return {"ok": False, "problems": ["session times unreadable"]}
+        if sorted(s["session"] for s in ordered) != list(range(1, expected + 1)):
+            return {"ok": False, "problems": [f"expected sessions 1-{expected}"]}
+    else:
+        ordered = sorted(sessions, key=lambda s: s["session"])
+        if [s["session"] for s in ordered] != list(range(1, expected + 1)):
+            return {"ok": False, "problems": [f"expected sessions 1-{expected}"]}
+    labels = [s["session"] for s in ordered]
     try:
         starts = [datetime.fromisoformat(s["started_utc"]) for s in ordered]
         ends = [datetime.fromisoformat(s["ended_utc"]) for s in ordered]
@@ -96,19 +117,110 @@ def schedule_check(sessions: list[dict], *, expected: int) -> dict:
         return {"ok": False, "problems": ["session times unreadable"]}
     if len({t.date() for t in starts}) < MIN_CALENDAR_DAYS:
         problems.append(f"sessions span fewer than {MIN_CALENDAR_DAYS} calendar days")
-    for n, (end, start) in enumerate(zip(ends, starts[1:], strict=False), 2):
-        if start - end < MIN_SESSION_GAP:
-            problems.append(f"session {n} starts less than 4 h after session {n - 1} ended")
+    for n in range(1, len(ordered)):
+        if starts[n] - ends[n - 1] < MIN_SESSION_GAP:
+            problems.append(f"session {labels[n]} starts less than 4 h after session {labels[n - 1]} ended")
     flags = [s.get("rebooted") for s in ordered]
     if any(f not in (True, False) for f in flags):
         problems.append("reboot declaration missing")
-    for n in range(1, len(ordered)):
-        changed = ordered[n].get("boot_time") != ordered[n - 1].get("boot_time")
-        if flags[n] in (True, False) and flags[n] != changed:
-            problems.append(f"session {n + 1} reboot declaration disagrees with the recorded boot time")
-    if flags.count(True) < MIN_REBOOT_SESSIONS or flags.count(False) < MIN_NON_REBOOT_SESSIONS:
+    disclosures: list[str] = []
+    counted = list(flags)
+    if boot_evidence:
+        ids = [s.get("boot_id") for s in ordered]
+        if any(not isinstance(i, str) or not i for i in ids):
+            missing = [labels[n] for n, i in enumerate(ids) if not isinstance(i, str) or not i]
+            problems.append(f"boot evidence missing for session(s) {missing}")
+        else:
+            for n in range(1, len(ordered)):
+                counted[n] = ids[n] != ids[n - 1]
+                if flags[n] in (True, False) and flags[n] != counted[n]:
+                    disclosures.append(
+                        f"session {labels[n]} declared rebooted={'yes' if flags[n] else 'no'}; the boot log "
+                        f"shows {'a boot' if counted[n] else 'no boot'} since session {labels[n - 1]} "
+                        "(disclosed; the boot log counts, Amendment 8)"
+                    )
+    else:
+        for n in range(1, len(ordered)):
+            a, b = ordered[n], ordered[n - 1]
+            if a.get("boot_id") and b.get("boot_id"):
+                changed = a["boot_id"] != b["boot_id"]
+            else:
+                changed = a.get("boot_time") != b.get("boot_time")
+            if flags[n] in (True, False) and flags[n] != changed:
+                problems.append(
+                    f"session {labels[n]} reboot declaration disagrees with the recorded boot time"
+                )
+    if counted.count(True) < MIN_REBOOT_SESSIONS or counted.count(False) < MIN_NON_REBOOT_SESSIONS:
         problems.append("need at least two sessions after a reboot and two without")
-    return {"ok": not problems, "problems": problems}
+    result: dict = {"ok": not problems, "problems": problems}
+    if by_time or boot_evidence:
+        result["order"] = labels
+    if boot_evidence:
+        result["rebooted_counted"] = dict(zip(labels, counted, strict=True))
+        result["disclosures"] = disclosures
+    return result
+
+
+BOOT_EVIDENCE_FORMAT = "ledger-boot-evidence-v1"
+BOOT_EVIDENCE_RULE = (
+    "last-entry rule (Amendment 8 §3): a session belongs to the boot whose last journal entry is the first "
+    "one at or after the session's start, after the previous boot's last entry; first entries are never used "
+    "(the hardware clock runs in local time, so first entries are skewed until the clock syncs)"
+)
+
+
+def _from_usec(value: int) -> datetime:
+    return datetime.fromtimestamp(value / 1_000_000, tz=UTC)
+
+
+def assign_boots(boots: list[dict], sessions: dict[str, dict]) -> dict:
+    """Map each counted session folder to a boot from `journalctl --list-boots -o json` (Amendment 8 §4.1).
+
+    Only `last_entry` is read. Boots are taken in journal index order and their last entries must rise with
+    it; a session must also end before its boot's last entry (it ran inside that boot). Anything else is a
+    problem, never a guess.
+    """
+    problems: list[str] = []
+    try:
+        ordered = sorted(boots, key=lambda b: int(b["index"]))
+        lasts = [int(b["last_entry"]) for b in ordered]
+        ids = [str(b["boot_id"]) for b in ordered]
+    except (KeyError, TypeError, ValueError):
+        return {"sessions": {}, "problems": ["boot list unreadable (index, boot_id, last_entry)"]}
+    if any(b <= a for a, b in zip(lasts, lasts[1:], strict=False)):
+        problems.append(
+            "boot last entries do not rise with the journal index: the last-entry rule cannot apply"
+        )
+        return {"sessions": {}, "problems": problems}
+    assigned: dict[str, dict] = {}
+    for folder, doc in sorted(sessions.items()):
+        try:
+            start = datetime.fromisoformat(doc["started_utc"])
+            end = datetime.fromisoformat(doc["ended_utc"])
+        except (KeyError, TypeError, ValueError):
+            problems.append(f"{folder}: session times unreadable")
+            continue
+        start_us = round(start.timestamp() * 1_000_000)
+        end_us = round(end.timestamp() * 1_000_000)
+        k = next((i for i, last in enumerate(lasts) if last >= start_us), None)
+        if k is None:
+            problems.append(
+                f"{folder}: starts after the last boot's last entry (evidence captured too early)"
+            )
+            continue
+        if lasts[k] < end_us:
+            problems.append(f"{folder}: ends after its boot's last entry (the session would span a boot)")
+            continue
+        assigned[folder] = {
+            "session": doc.get("session"),
+            "started_utc": doc["started_utc"],
+            "declared_rebooted": doc.get("rebooted"),
+            "boot_id": ids[k],
+            "boot_index": int(ordered[k]["index"]),
+            "boot_last_entry_utc": _from_usec(lasts[k]).isoformat(),
+            "previous_boot_last_entry_utc": _from_usec(lasts[k - 1]).isoformat() if k else None,
+        }
+    return {"sessions": assigned, "problems": problems}
 
 
 def _exact(value: float) -> Fraction:
@@ -148,7 +260,9 @@ def l8_run_summary(document: dict) -> dict:
     }
 
 
-def l8_aggregate(summaries: list[dict], sessions: list[dict]) -> dict:
+def l8_aggregate(
+    summaries: list[dict], sessions: list[dict], *, by_time: bool = False, boot_evidence: bool = False
+) -> dict:
     problems = []
     layout = sorted((s["session"], s["run"]) for s in summaries)
     if layout != [(n, r) for n in range(1, L8_SESSIONS + 1) for r in range(1, L8_RUNS_PER_SESSION + 1)]:
@@ -156,7 +270,7 @@ def l8_aggregate(summaries: list[dict], sessions: list[dict]) -> dict:
     problems += [
         f"session {s['session']} run {s['run']}: {s['reasons']}" for s in summaries if not s["valid"]
     ]
-    schedule = schedule_check(sessions, expected=L8_SESSIONS)
+    schedule = schedule_check(sessions, expected=L8_SESSIONS, by_time=by_time, boot_evidence=boot_evidence)
     problems += schedule["problems"]
     report: dict = {"experiment": "L8", "problems": problems, "schedule": schedule}
     valid = [s for s in summaries if s["valid"]]
@@ -419,11 +533,23 @@ def l10_aggregate(slots: list[dict], baseline: float, sessions: list[dict]) -> d
         (n, k) for n in range(1, L10_SESSIONS + 1) for k in range(1, L10_RUNS_PER_SESSION + 1)
     ]:
         problems.append("L10 needs sessions 1-5 with slots 1-4 each")
-    exit2 = sum(s["decision"]["exit_code"] not in (0, 1) for s in ordered)
+    # Amendment 7 §7.1 (owner, 2026-11-28): a slot never started because the pre-run cool wait timed out is
+    # excluded: neither a pass nor a false block. Only valid slots count; fewer than 20 valid slots needs a
+    # replacement L10 session, so the row stays INCOMPLETE until one is run.
+    excluded = sum(
+        s["decision"]["exit_code"] == 2 and s["decision"]["reasons"] == ["gpu_cool_timeout"] for s in ordered
+    )
+    exit2 = sum(s["decision"]["exit_code"] not in (0, 1) for s in ordered) - excluded
     if exit2:
         problems.append(f"{exit2} infrastructure-invalid slot(s): the 20-run target is INCOMPLETE")
     blocks = [s for s in ordered if s["decision"]["exit_code"] == 1]
     valid = [s for s in ordered if s["decision"]["exit_code"] in (0, 1)]
+    if excluded:
+        problems.append(
+            f"{excluded} slot(s) excluded (gpu_cool_timeout, neither pass nor false block); "
+            f"{len(valid)} valid of {L10_SESSIONS * L10_RUNS_PER_SESSION}: "
+            "a replacement L10 session is required"
+        )
     schedule = schedule_check(sessions, expected=L10_SESSIONS)
     problems += schedule["problems"]
     by_session = defaultdict(list)
@@ -448,6 +574,7 @@ def l10_aggregate(slots: list[dict], baseline: float, sessions: list[dict]) -> d
         "false_blocks": len(blocks),
         "valid_runs": len(valid),
         "exit_2": exit2,
+        "excluded_cool_timeout": excluded,
         "false_blocks_residency": sum("residency_changed" in s["decision"]["reasons"] for s in blocks),
         "false_blocks_decode": sum("decode_regressed" in s["decision"]["reasons"] for s in blocks),
         "interval_95": clopper_pearson(len(blocks), len(valid)),
