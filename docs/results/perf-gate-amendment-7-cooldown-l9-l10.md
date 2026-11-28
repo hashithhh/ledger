@@ -1,6 +1,6 @@
 # Amendment 7: the Amendment 6 cool-down before every L9, L10 and calibration run
 
-Status: **PROPOSED (drafted 2026-11-27 by the agent; owner approval pending).** Text only. Owner ruling of
+Status: **APPROVED (owner, 2026-11-28, chat), text drafted 2026-11-27 by the agent.** Text only until built. Owner ruling of
 2026-11-26 (`perf-gate-amendment-6-intercool.md` §7.2): L9, L10 and calibrate get the same unload-first wait,
 **built only after all five L8 sessions are complete**, so that every L8 session runs on one manifest
 (v3c, `c3afdfbf…`, built from `30e9b6f`). This draft changes no code, no runner file and no manifest. It was
@@ -73,3 +73,15 @@ cooler hours. This is a scheduling cost, not a change to any rule.
    round INCOMPLETE under the existing rule (UNVERIFIED: confirm in `detection_round` when building).
 3. **The wrapper.** L9/L10 need owner wrappers like `scratchpad/l8-session.sh` (pre-start 38 C check, power
    state, closed apps). Proposed: copy the L8 wrapper's checks, one script per experiment.
+
+## 7. Owner decisions (2026-11-28, chat)
+
+1. **Excluded L10 slots:** a slot excluded by `gpu_cool_timeout` is neither a pass nor a false block. L10 counts
+   valid slots only; if fewer than 20 slots are valid, a replacement L10 session is run.
+2. **L9 bracket:** accepted. The wait applies identically before every run, so control-before and control-after
+   stay symmetric.
+3. **Wrappers:** one owner wrapper each for L9 and L10, copying the L8 wrapper's checks (pre-start 38 C wait, power
+   state, closed apps, Docker stopped).
+
+Built together with Amendment 8 into `perf-gate-build` after the replacement L8 session, one manifest (v3d).
+
