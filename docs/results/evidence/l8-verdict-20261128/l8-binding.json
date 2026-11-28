@@ -1,0 +1,366 @@
+{
+ "format": "ledger-perf-l8-binding/v1",
+ "fake": false,
+ "label": "OWNER RUN - raw evidence for review; not a measurement claim until reviewed",
+ "report": {
+  "experiment": "L8",
+  "problems": [],
+  "schedule": {
+   "ok": true,
+   "problems": [],
+   "order": [
+    1,
+    2,
+    3,
+    5,
+    4
+   ],
+   "rebooted_counted": {
+    "1": true,
+    "2": false,
+    "3": true,
+    "5": true,
+    "4": false
+   },
+   "disclosures": [
+    "session 3 declared rebooted=no; the boot log shows a boot since session 2 (disclosed; the boot log counts, Amendment 8)"
+   ]
+  },
+  "cv_runs_pct": 0.10774002458632834,
+  "cv_attempts_pct": 0.10584055407043265,
+  "within_session_cv_pct": {
+   "1": 0.05940445831247263,
+   "2": 0.07513398685830018,
+   "3": 0.0613123996921732,
+   "4": 0.07844048966179032,
+   "5": 0.06808442594383392
+  },
+  "session_medians": [
+   62.3473497796129,
+   62.28232922123736,
+   62.29943581497612,
+   62.40004952082444,
+   62.21713383503291
+  ],
+  "session_spread_pct": 0.29360729097896426,
+  "session_spread_over_amber": false,
+  "residency_pairs": [
+   [
+    "ollama-ps-text/v2:100% GPU;runner=llamacpp",
+    "ollama-ps-text/v2:3.9 GB"
+   ]
+  ],
+  "memory_interval": [
+   3820,
+   3820
+  ],
+  "worse_cv_pct": 0.10774002458632834,
+  "residency_consistent": true,
+  "verdict": "PASS",
+  "counted_sessions": [
+   "L8-session1-20261126T082823371675Z",
+   "L8-session2-20261126T153321561999Z",
+   "L8-session3-20261127T133246486257Z",
+   "L8-session4-20261128T134305170500Z",
+   "L8-session5-20261128T091027900140Z"
+  ],
+  "boot_evidence": {
+   "file": "l8-boot-evidence-20261128T2140.json",
+   "sha256": "80880532470d68ef49fe3455c69d6577d95281f1e36098e4445dd6e146b0a25c",
+   "journal_sha256": "ad7420c8aa51fcbb270934bbdd1e6fa7a68e18e9bf14c1523df453bcdaea3e62",
+   "rule": "last-entry rule (Amendment 8 \u00a73): a session belongs to the boot whose last journal entry is the first one at or after the session's start, after the previous boot's last entry; first entries are never used (the hardware clock runs in local time, so first entries are skewed until the clock syncs)"
+  },
+  "prefill_coverage": [
+   {
+    "session": 1,
+    "status": "INCOMPLETE",
+    "reports": [
+     {
+      "file": "L8-session1-20261126T082823371675Z/prefill.json",
+      "sha256": "4da704243b85ba50b6c0d20810c3a531d74c3b630f79949104be1cddc870acad",
+      "status": "INCOMPLETE",
+      "measured_requests": 5,
+      "issues": [
+       "gpu_start_temperature_high"
+      ]
+     }
+    ]
+   },
+   {
+    "session": 2,
+    "status": "INCOMPLETE",
+    "reports": [
+     {
+      "file": "L8-session2-20261126T153321561999Z/prefill.json",
+      "sha256": "d42c75d275fffd901b53ed0e9f3486934d89c37c57c04b9d932790860161f0e9",
+      "status": "INCOMPLETE",
+      "measured_requests": 5,
+      "issues": [
+       "gpu_start_temperature_high"
+      ]
+     }
+    ]
+   },
+   {
+    "session": 3,
+    "status": "INCOMPLETE",
+    "reports": [
+     {
+      "file": "L8-session3-20261127T133246486257Z/prefill.json",
+      "sha256": "7e4a475d86b975150a71718b5bb7f37da2402e219ce52b12f7bd977e5b660879",
+      "status": "INCOMPLETE",
+      "measured_requests": 5,
+      "issues": [
+       "gpu_start_temperature_high"
+      ]
+     }
+    ]
+   },
+   {
+    "session": 4,
+    "status": "INCOMPLETE",
+    "reports": [
+     {
+      "file": "L8-session4-20261128T134305170500Z/prefill.json",
+      "sha256": "7f50a48f6c486df3ab9e9062045da8aa530fffe7c1501a73519975929b3164a8",
+      "status": "INCOMPLETE",
+      "measured_requests": 5,
+      "issues": [
+       "gpu_start_temperature_high"
+      ]
+     }
+    ]
+   },
+   {
+    "session": 5,
+    "status": "INCOMPLETE",
+    "reports": [
+     {
+      "file": "L8-session5-20261128T091027900140Z/prefill.json",
+      "sha256": "9f22d3816b5cb90115f9752076b653cc2c5f06941de6cd0cdd0977a70e6d8e28",
+      "status": "INCOMPLETE",
+      "measured_requests": 5,
+      "issues": [
+       "gpu_start_temperature_high"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "l8_run_manifest": {
+  "format": "ledger-perf-l8-runs/v1",
+  "files": {
+   "L8-session1-20261126T082823371675Z/run-1.json": "e69e185b542f3c5e2ee80c064034c776c3394f0d61dcae1a282ac3d237b0a381",
+   "L8-session1-20261126T082823371675Z/run-2.json": "b7b144cd341dbc20d5f189d865328f2444ee38c07e1af4d4332954006be4e4fa",
+   "L8-session2-20261126T153321561999Z/run-1.json": "b0899a9b05b9cddfb90ac40c2da0d9b5046b85efd7b21fa01da9684daece94c0",
+   "L8-session2-20261126T153321561999Z/run-2.json": "cf1e3b284a53a6d8afd95558397f83f8840a6a03133369ced42633364f9d6cbd",
+   "L8-session3-20261127T133246486257Z/run-1.json": "8a33d223c77fbffc0a276b034dfabf3df6a73e0211df62d697ea2902a93badb6",
+   "L8-session3-20261127T133246486257Z/run-2.json": "1e757ab2549ac31611bdd8ee126ffed8a884df6ff9d0c8d3b8f0ebea9dd01670",
+   "L8-session4-20261128T134305170500Z/run-1.json": "695156daf2a8761aada03d790fdc618527b87648ef03028ed2628e65f90a3a1c",
+   "L8-session4-20261128T134305170500Z/run-2.json": "228910199c36b5c6d6af0e08037f27a34c4cf16d6f4acf895d8cb5eb8af25feb",
+   "L8-session5-20261128T091027900140Z/run-1.json": "6828b0618da82d1a118b6b5815bbd760b3dd105efeb0d5f127604dce8732b2c2",
+   "L8-session5-20261128T091027900140Z/run-2.json": "839b40029fd504f28112ec8acf94ba10c8f14fa822433f1a2432ac56d3378bd2"
+  }
+ },
+ "baseline_provenance": {
+  "method": "median_of_30_l8_attempt_rates",
+  "registration_commit": "192c251",
+  "l8_manifest_sha256": "58b0f3372ae51897a1df9456f2b57234288dab72fda7e617ddb17965829b7b92",
+  "runs": [
+   {
+    "session": 1,
+    "evidence_sha256": "6af97c822b555432776cb7413121417fd10886c9ef904fa6e4ce93190375b7cb",
+    "attempt_rates": [
+     62.370341317017115,
+     62.355521447435976,
+     62.337871403725735
+    ]
+   },
+   {
+    "session": 1,
+    "evidence_sha256": "c10c17bfb9f17b2291f033f60a89ed037df993e610626b3f1f27458aeed2f384",
+    "attempt_rates": [
+     62.364643686546735,
+     62.33917811178981,
+     62.268688688885675
+    ]
+   },
+   {
+    "session": 2,
+    "evidence_sha256": "c10080da931d3afff5e8eca8d2159cc9c1401e98938192bf8528b938a40fcd41",
+    "attempt_rates": [
+     62.280731765306065,
+     62.308066959097744,
+     62.37177268138602
+    ]
+   },
+   {
+    "session": 2,
+    "evidence_sha256": "7e2d326bf13075f2ca3ceb6e30960ed050123a35e22e7d4fe7ca4b430d495a59",
+    "attempt_rates": [
+     62.33501268535117,
+     62.25244839938824,
+     62.25659148337699
+    ]
+   },
+   {
+    "session": 3,
+    "evidence_sha256": "0b5d5874188e4c81ffcb39a11f0ffe5854f41ca42cf375c63843cd3d5fbe0329",
+    "attempt_rates": [
+     62.345737651411945,
+     62.32161474433693,
+     62.30374671386412
+    ]
+   },
+   {
+    "session": 3,
+    "evidence_sha256": "23e2ec1746bd5bda377200d0bc2a836bc0252ad0ebfa42c2270c7a6aa72d926d",
+    "attempt_rates": [
+     62.3309094618754,
+     62.24231187281604,
+     62.27725688561532
+    ]
+   },
+   {
+    "session": 4,
+    "evidence_sha256": "e3a34c4482058191e2a460a368876f89c7bff012b0f067c50d22c52e56154e18",
+    "attempt_rates": [
+     62.409031750452506,
+     62.40755013729865,
+     62.366837826329025
+    ]
+   },
+   {
+    "session": 4,
+    "evidence_sha256": "d6041be21ff8524c1fb77d113b59006cb77fe9c2f8f3d2305cc0620c95248f74",
+    "attempt_rates": [
+     62.280288418635266,
+     62.395181131958566,
+     62.39254890435022
+    ]
+   },
+   {
+    "session": 5,
+    "evidence_sha256": "11f110d48a482d8a171b8e1f857cda3a2388652d081aa8575a90fcaae1a1dc73",
+    "attempt_rates": [
+     62.28505936258807,
+     62.217613268834405,
+     62.19987419899936
+    ]
+   },
+   {
+    "session": 5,
+    "evidence_sha256": "3327f804f6205b798b97aa75b5cf745863dda67c83ce4b276cd58eed22540688",
+    "attempt_rates": [
+     62.24192492173977,
+     62.15805274116199,
+     62.21665440123141
+    ]
+   }
+  ]
+ },
+ "bound_contract_snapshot": {
+  "contract": {
+   "ac_supply": "ACAD",
+   "algorithm_version": "perf-decision/v1",
+   "baseline_decode_tps": 62.314840851717335,
+   "binding_reference": "baseline-provenance:sha256:f6fa2adfecf4427f0a67bf787e87aeaa6007c8baf1c5be12f0dcd7d3f59a8bae",
+   "client_config_sha256": "afe468c8278ec263f18efd05cbb470a5bdeed7f79a28806de954ad432b97b9ec",
+   "concurrency": 1,
+   "cuda_guard_reference": "qualified incomplete guard: A5 4.9, O6 rehearsal rehearsal-20261121T194223946757Z",
+   "driver_version": "595.99.02",
+   "executable_pins_sha256": "1d5d44454c6c022b8753ccda2cfbf70f53055f746af5c1920b8edc448c5f3fb5",
+   "expected_residency": {
+    "model_size": "ollama-ps-text/v2:3.9 GB",
+    "processor_split": "ollama-ps-text/v2:100% GPU;runner=llamacpp"
+   },
+   "gpu_memory_mib": 6141,
+   "gpu_name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+   "guards": {
+    "busy_consecutive_samples": 2,
+    "busy_threshold_pct": 5.0,
+    "clock_edge_exclusion_s": 1.0,
+    "delayed_gpu_gap_s": 1.0,
+    "gpu_period_s": 0.25,
+    "host_period_s": 1.0,
+    "idle_check_s": 10.0,
+    "idle_settle_s": 2.0,
+    "max_delayed_gpu_fraction": 0.01,
+    "max_gpu_gap_s": 2.0,
+    "max_host_gap_s": 3.0,
+    "max_start_temperature_c": 40.0,
+    "max_temperature_c": 70.0,
+    "memory_clock_mhz": 8001,
+    "min_ram_gib": 3.0,
+    "preload_memory_max_mib": 64,
+    "preload_memory_min_mib": 0,
+    "preload_settle_s": 2.0,
+    "request_timeout_s": 120.0,
+    "scored_min_s_exclusive": 45.0,
+    "warmup_cv_max_pct": 1.0,
+    "warmup_max_requests": 30,
+    "warmup_max_s": 300.0,
+    "warmup_mean_drift_max_pct": 1.0,
+    "warmup_min_requests": 6,
+    "warmup_min_s": 90.0,
+    "warmup_temperature_drift_max_c": 2.0,
+    "warmup_window_requests": 3
+   },
+   "keep_alive": "10m",
+   "kernel_release": "7.0.0-43-generic",
+   "loaded_memory_interval": {
+    "max_mib": 3820,
+    "min_mib": 3820
+   },
+   "model": "ledger-judge-qwen3-4b-8k",
+   "model_digest": "814d45e79cc776294ae4fafa9a7acd47cbe3e614d20b80ee83e4096fdf9e1782",
+   "model_export_sha256": "3bfd9e862fd118cc47de98d8f256859877d959e6d19af110b0f0d8c748eca9f9",
+   "model_store_pins": [
+    [
+     "ledger-judge-qwen3-4b-8k:latest",
+     "814d45e79cc776294ae4fafa9a7acd47cbe3e614d20b80ee83e4096fdf9e1782"
+    ],
+    [
+     "nomic-embed-text:latest",
+     "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+    ],
+    [
+     "qwen3:4b-instruct-2507-q4_K_M",
+     "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+    ],
+    [
+     "qwen3:8b",
+     "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+    ]
+   ],
+   "num_ctx": 8192,
+   "num_gpu": -1,
+   "num_predict": 400,
+   "nvidia_powerd_state": "inactive",
+   "ollama_client_version": "0.40.16",
+   "ollama_version": "0.40.16",
+   "performance_mode": "balanced-performance",
+   "platform_profile": "balanced-performance",
+   "power_default_limit_w": 60.0,
+   "power_max_limit_w": 75.0,
+   "power_profile": "balanced",
+   "power_settings_sha256": "334cd7ca4f4d03985735598115c71f624f0595711c732824adc88b6cc7c5bcee",
+   "prefill_manifest_sha256": "1bf95dab70880239a95c873430d264b3c8f17b847b383e5f451bc2d0e8d1a754",
+   "prefill_num_predict": 40,
+   "prefill_workload_id": "perf-prefill-v1",
+   "process_allowlist": [
+    "gnome-shell"
+   ],
+   "prompt_manifest_sha256": "0a40e13543a1e9a3fb4d94f15f62d56a6e73086be6936433899858700dddc77c",
+   "raw": false,
+   "registration_commit": "192c251",
+   "seed": 1,
+   "server_settings_sha256": "cee958f7b2d8e397a382eed01db74bc931e37833dd65d4db0f06d386bfe843f3",
+   "stream": true,
+   "temperature": 0.0,
+   "workload_id": "perf-decode-v1"
+  },
+  "contract_sha256": "046407dca9a529f7f0f1ebb0195b4c4ab4851e8773399cbfe1acb17cd6328ed0"
+ }
+}
