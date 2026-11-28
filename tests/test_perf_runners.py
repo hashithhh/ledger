@@ -793,6 +793,79 @@ def test_l9_calibrate_waits_before_each_attempt_and_a_timeout_excludes_only_that
     assert second["calibration"]["valid"] is True
 
 
+# Amendment 7 §7.1: an L10 replacement session, chosen with --sessions -------------------------------
+def _l10_with_replacement(l10_runs, root):
+    """Copy the clean fake sessions, spoil session 3 with a cool-timeout slot and add its replacement,
+    labelled 3, run five hours after session 5 ended."""
+    from datetime import datetime, timedelta
+
+    runs = copy_runs(l10_runs, root / "l10-runs")
+    original = next(runs.glob("L10-session3-*"))
+    replacement = copy_runs(original, runs / "L10-session3-99991231T000000000000Z")
+    slot = json.loads((original / "slot-2.json").read_text())
+    slot["decision"] |= {"exit_code": 2, "reasons": ["gpu_cool_timeout"], "run_median_rate": None}
+    (original / "slot-2.json").write_text(json.dumps(slot))
+    five = json.loads(next(runs.glob("L10-session5-*/session.json")).read_text())
+    start = datetime.fromisoformat(five["ended_utc"]) + timedelta(hours=5)
+    doc = json.loads((replacement / "session.json").read_text())
+    doc |= {
+        "started_utc": start.isoformat(),
+        "ended_utc": (start + timedelta(hours=1)).isoformat(),
+        "boot_time": (start - timedelta(minutes=10)).isoformat(),
+        "rebooted": True,
+    }
+    (replacement / "session.json").write_text(json.dumps(doc))
+    # In time order session 4 now follows session 2, across the boot that came before the original session 3,
+    # so its truthful declaration is "rebooted" (the check compares neighbours in time order).
+    four = next(runs.glob("L10-session4-*/session.json"))
+    four.write_text(json.dumps(json.loads(four.read_text()) | {"rebooted": True}))
+    counted = sorted(p.name for p in runs.glob("L10-session*") if p.is_dir() and p != original)
+    return runs, original.name, counted
+
+
+def test_l10_replacement_session_is_counted_only_when_named(dry, l10_runs, tmp_path, capsys):
+    runs, original, counted = _l10_with_replacement(l10_runs, tmp_path)
+    out = tmp_path / "l10.json"
+    base = [
+        "aggregate",
+        "--l10-dir",
+        str(runs),
+        "--out",
+        str(out),
+        *bound_args(dry, dry.l10_manifest, tmp_path),
+    ]
+    assert main_l10(base, script=SCRIPTS / "l10.py") == 2  # Both session-3 folders: the layout check fails.
+    assert "L10 needs sessions 1-5 with slots 1-4 each" in json.loads(out.read_text())["report"]["problems"]
+    named = [*base, "--sessions", *counted]
+    code = main_l10(named, script=SCRIPTS / "l10.py")
+    report = json.loads(out.read_text())["report"]
+    assert code == 0, (report["problems"], capsys.readouterr().out[-800:])
+    assert report["verdict"] == "PASS" and report["valid_runs"] == 20 and report["excluded_cool_timeout"] == 0
+    assert report["counted_sessions"] == counted and original not in counted
+    assert report["schedule"]["order"] == [1, 2, 4, 5, 3]
+    assert [r["session"] for r in report["chronological"]][-4:] == [3, 3, 3, 3]  # Start-time order.
+    spoiled = [*base, "--sessions", *[c for c in counted if "9999" not in c], original]
+    assert main_l10(spoiled, script=SCRIPTS / "l10.py") == 2
+    report = json.loads(out.read_text())["report"]
+    assert report["excluded_cool_timeout"] == 1 and report["valid_runs"] == 19
+    assert any("replacement L10 session is required" in p for p in report["problems"])
+
+
+def test_l10_sessions_must_be_l10_folders(dry, l10_runs, tmp_path, capsys):
+    args = [
+        "aggregate",
+        "--l10-dir",
+        str(l10_runs),
+        "--out",
+        str(tmp_path / "x.json"),
+        "--sessions",
+        "L8-session1-x",
+        *bound_args(dry, dry.l10_manifest, tmp_path),
+    ]
+    assert main_l10(args, script=SCRIPTS / "l10.py") == 2
+    assert "is not an L10 session folder" in capsys.readouterr().out
+
+
 # Amendment 8: boot evidence, explicit counted set, time order -------------------------------------
 def _dry_journal(dry, path):
     """A fake `journalctl --list-boots -o json` for the dry sessions: boot A for 1-2, boot B for 3-5."""
