@@ -1,0 +1,892 @@
+{
+ "name": "p02",
+ "dataset": "nexus-scripted-workload",
+ "provenance": {
+  "written_by": "owner",
+  "source_sha256": "6030967d505c5f141c4bdb5d6fdc17e89a8255c0398a2414a62c60716a28dc58",
+  "questions": 220
+ },
+ "documents": [],
+ "questions": [
+  {
+   "id": "q0001",
+   "question": "What is the role of the position-wise feed-forward network in each layer?"
+  },
+  {
+   "id": "q0002",
+   "question": "Why does the Transformer use residual connections and layer normalization around every sub-layer?"
+  },
+  {
+   "id": "q0003",
+   "question": "How does the encoder-decoder attention layer connect the encoder output to the decoder?"
+  },
+  {
+   "id": "q0004",
+   "question": "How many GPUs and how many hours did it take to train the base model?"
+  },
+  {
+   "id": "q0005",
+   "question": "What is the difference between the base model and the big model in terms of architecture and hyperparameters?"
+  },
+  {
+   "id": "q0006",
+   "question": "What would happen if label smoothing were removed during training?"
+  },
+  {
+   "id": "q0007",
+   "question": "Why did the authors choose sinusoidal functions instead of learned positional embeddings?"
+  },
+  {
+   "id": "q0008",
+   "question": "How does the paper measure the training cost of the Transformer compared to previous state-of-the-art models?"
+  },
+  {
+   "id": "q0009",
+   "question": "What are the limitations of self-attention when processing very long sequences?"
+  },
+  {
+   "id": "q0010",
+   "question": "How well does the Transformer architecture perform on protein folding tasks like AlphaFold?"
+  },
+  {
+   "id": "q0011",
+   "question": "What parameters does LoRA freeze, and what new matrices does it train during adaptation?"
+  },
+  {
+   "id": "q0012",
+   "question": "What does the rank r represent in LoRA, and how did the authors choose its value?"
+  },
+  {
+   "id": "q0013",
+   "question": "Which weight matrices in the Transformer architecture did the authors adapt with LoRA?"
+  },
+  {
+   "id": "q0014",
+   "question": "How does LoRA compare to full fine-tuning in GPU memory usage and downstream task quality?"
+  },
+  {
+   "id": "q0015",
+   "question": "Why does LoRA introduce no additional inference latency compared to a fully fine-tuned model?"
+  },
+  {
+   "id": "q0016",
+   "question": "How are the low-rank matrices A and B initialized before training begins?"
+  },
+  {
+   "id": "q0017",
+   "question": "What is the role of the scaling factor alpha/r in the LoRA update equation?"
+  },
+  {
+   "id": "q0018",
+   "question": "How does LoRA compare to other parameter-efficient methods like adapters and prefix-tuning?"
+  },
+  {
+   "id": "q0019",
+   "question": "What happens to model performance when the rank r is increased from 1 or 4 up to 64?"
+  },
+  {
+   "id": "q0020",
+   "question": "How does QLoRA combine 4-bit quantization with LoRA to fine-tune 65B-parameter models on a single GPU?"
+  },
+  {
+   "id": "q0021",
+   "question": "What pre-trained models do the authors use for the retriever and the generator in RAG?"
+  },
+  {
+   "id": "q0022",
+   "question": "What is the difference between RAG-Sequence and RAG-Token when generating an output?"
+  },
+  {
+   "id": "q0023",
+   "question": "What document index do the authors retrieve from, and how is it structured for fast search?"
+  },
+  {
+   "id": "q0024",
+   "question": "How many documents does RAG retrieve per query during training and at test time?"
+  },
+  {
+   "id": "q0025",
+   "question": "Which parts of the retriever are updated during fine-tuning, and why is the document encoder kept fixed?"
+  },
+  {
+   "id": "q0026",
+   "question": "Which knowledge-intensive NLP tasks and benchmarks do the authors evaluate RAG on?"
+  },
+  {
+   "id": "q0027",
+   "question": "How does RAG compare to closed-book parametric models like BART and T5 in accuracy, factuality, and diversity?"
+  },
+  {
+   "id": "q0028",
+   "question": "How do the authors update RAG's world knowledge without retraining the model?"
+  },
+  {
+   "id": "q0029",
+   "question": "Why does RAG-Sequence require a specialized procedure like \"Fast Decoding\" instead of a single standard beam search?"
+  },
+  {
+   "id": "q0030",
+   "question": "How does Microsoft's GraphRAG improve upon standard vector-based RAG for global summarization queries?"
+  },
+  {
+   "id": "q0031",
+   "question": "What does \"deep bidirectional\" mean in BERT, and how does it differ from unidirectional or shallowly bidirectional models?"
+  },
+  {
+   "id": "q0032",
+   "question": "What are the two unsupervised pre-training tasks used to train BERT?"
+  },
+  {
+   "id": "q0033",
+   "question": "Why do the authors use the 80/10/10 masking rule instead of replacing every selected token with [MASK]?"
+  },
+  {
+   "id": "q0034",
+   "question": "How do BERT-Base and BERT-Large differ in their number of layers, hidden size, attention heads, and total parameters?"
+  },
+  {
+   "id": "q0035",
+   "question": "What are the roles of the special tokens [CLS] and [SEP] in BERT's input representation?"
+  },
+  {
+   "id": "q0036",
+   "question": "How is BERT fine-tuned for downstream tasks like GLUE classification and SQuAD question answering?"
+  },
+  {
+   "id": "q0037",
+   "question": "How does BERT's pre-training architecture compare to OpenAI GPT-1 and ELMo?"
+  },
+  {
+   "id": "q0038",
+   "question": "What three embeddings are summed together to form BERT's input representation for each token?"
+  },
+  {
+   "id": "q0039",
+   "question": "What happens to BERT's downstream performance when the Next Sentence Prediction task is removed in the ablation study?"
+  },
+  {
+   "id": "q0040",
+   "question": "How does RoBERTa modify BERT's pre-training procedure to achieve higher scores on GLUE and SQuAD?"
+  },
+  {
+   "id": "q0041",
+   "question": "Why do many approximate attention methods fail to achieve real wall-clock speedups even though they reduce FLOPs?"
+  },
+  {
+   "id": "q0042",
+   "question": "What is the difference between GPU HBM and on-chip SRAM, and why does that memory hierarchy matter for attention?"
+  },
+  {
+   "id": "q0043",
+   "question": "How does FlashAttention use tiling to compute exact softmax without materializing the full N-by-N attention matrix in HBM?"
+  },
+  {
+   "id": "q0044",
+   "question": "What statistics does FlashAttention save from the forward pass to enable recomputation during the backward pass?"
+  },
+  {
+   "id": "q0045",
+   "question": "Why is FlashAttention faster during the backward pass even though recomputing the attention matrix requires more FLOPs?"
+  },
+  {
+   "id": "q0046",
+   "question": "How does the IO complexity of FlashAttention compare asymptotically to standard attention?"
+  },
+  {
+   "id": "q0047",
+   "question": "What wall-clock speedups does FlashAttention achieve on BERT-large and GPT-2 compared to the baselines in the paper?"
+  },
+  {
+   "id": "q0048",
+   "question": "How does extending FlashAttention to block-sparse attention further reduce HBM accesses?"
+  },
+  {
+   "id": "q0049",
+   "question": "What new long-context benchmarks, like Path-X and Path-256, does FlashAttention enable Transformers to solve above random chance?"
+  },
+  {
+   "id": "q0050",
+   "question": "How does FlashAttention-3 take advantage of NVIDIA Hopper H100 hardware features like asynchronous Tensor Memory Accelerator (TMA) and FP8?"
+  },
+  {
+   "id": "q0051",
+   "question": "Why do traditional LLM serving systems waste 60% to 80% of their KV cache memory?"
+  },
+  {
+   "id": "q0052",
+   "question": "How does PagedAttention borrow the concept of virtual memory and paging from operating systems to manage the KV cache?"
+  },
+  {
+   "id": "q0053",
+   "question": "What is the role of the block table in mapping logical KV blocks to physical KV blocks?"
+  },
+  {
+   "id": "q0054",
+   "question": "How does vLLM use copy-on-write to share KV cache memory across multiple sequences during parallel sampling or beam search?"
+  },
+  {
+   "id": "q0055",
+   "question": "What two eviction strategies does vLLM use when the GPU runs out of free physical blocks for incoming tokens?"
+  },
+  {
+   "id": "q0056",
+   "question": "How does the choice of KV block size affect memory waste and GPU kernel execution efficiency?"
+  },
+  {
+   "id": "q0057",
+   "question": "What throughput improvements does vLLM achieve compared to FasterTransformer and Orca in the paper's benchmarks?"
+  },
+  {
+   "id": "q0058",
+   "question": "How does vLLM coordinate KV cache management across multiple GPUs when using tensor parallelism?"
+  },
+  {
+   "id": "q0059",
+   "question": "What kernel latency overhead does PagedAttention's memory indirection introduce compared to standard contiguous attention?"
+  },
+  {
+   "id": "q0060",
+   "question": "How does SGLang's RadixAttention improve upon vLLM's prefix caching for complex multi-turn and tree-structured LLM programs?"
+  },
+  {
+   "id": "q0061",
+   "question": "What is the 4-bit NormalFloat (NF4) data type, and why is it information-theoretically optimal for pretrained neural network weights?"
+  },
+  {
+   "id": "q0062",
+   "question": "How does Double Quantization reduce the memory footprint of quantization constants without hurting model performance?"
+  },
+  {
+   "id": "q0063",
+   "question": "What problem do Paged Optimizers solve during fine-tuning, and how do they use NVIDIA Unified Memory to prevent out-of-memory errors?"
+  },
+  {
+   "id": "q0064",
+   "question": "Why does QLoRA use a 4-bit storage data type alongside a 16-bit BFloat16 computation data type during the forward and backward passes?"
+  },
+  {
+   "id": "q0065",
+   "question": "Which linear layers in the Transformer block do the authors find must receive LoRA adapters to match full 16-bit fine-tuning performance?"
+  },
+  {
+   "id": "q0066",
+   "question": "How much GPU memory does QLoRA require to fine-tune a 65B-parameter model compared to standard 16-bit fine-tuning?"
+  },
+  {
+   "id": "q0067",
+   "question": "How does the Guanaco 65B model perform relative to ChatGPT on the Vicuna benchmark, and how long did it take to train on a single GPU?"
+  },
+  {
+   "id": "q0068",
+   "question": "What do the authors conclude about the reliability of GPT-4 evaluations versus human evaluations and standard chatbot benchmarks?"
+  },
+  {
+   "id": "q0069",
+   "question": "Why does the paper's \"lemon-picked\" analysis highlight specific failure modes of Guanaco compared to ChatGPT?"
+  },
+  {
+   "id": "q0070",
+   "question": "How does DoRA (Weight-Decomposed Low-Rank Adaptation) improve upon QLoRA by separating weight updates into magnitude and direction components?"
+  },
+  {
+   "id": "q0071",
+   "question": "how many parameters does gpt-3 have?"
+  },
+  {
+   "id": "q0072",
+   "question": "What is the difference between zero-shot, one-shot, and few-shot in-context learning as defined in the paper?"
+  },
+  {
+   "id": "q0073",
+   "question": "does gpt-3 update its weights during few-shot learning?"
+  },
+  {
+   "id": "q0074",
+   "question": "What datasets make up GPT-3's training mix, and why did the authors weight higher-quality corpora more heavily than their raw size?"
+  },
+  {
+   "id": "q0075",
+   "question": "How did the authors measure the impact of train-test data contamination after a filtering bug left some benchmark overlaps in the training data?"
+  },
+  {
+   "id": "q0076",
+   "question": "can humans tell gpt-3 news articles apart from real ones?"
+  },
+  {
+   "id": "q0077",
+   "question": "Why do the authors hypothesize that GPT-3 struggles on comparison tasks like ANLI and WiC compared to fine-tuned bidirectional models?"
+  },
+  {
+   "id": "q0078",
+   "question": "How does GPT-3's architecture differ from GPT-2 in its attention layers and context window length?"
+  },
+  {
+   "id": "q0079",
+   "question": "what gender and occupational biases did the authors find in gpt-3?"
+  },
+  {
+   "id": "q0080",
+   "question": "How does InstructGPT use reinforcement learning from human feedback (RLHF) to align GPT-3 with user intent?"
+  },
+  {
+   "id": "q0081",
+   "question": "what are the three steps of rlhf in instructgpt?"
+  },
+  {
+   "id": "q0082",
+   "question": "Why do the authors add a per-token KL penalty from the SFT model during PPO training?"
+  },
+  {
+   "id": "q0083",
+   "question": "how did the 1.3b instructgpt model compare to the 175b gpt-3 model in human evaluations?"
+  },
+  {
+   "id": "q0084",
+   "question": "What is the \"alignment tax,\" and how does PPO-ptx try to reduce it on public NLP benchmarks?"
+  },
+  {
+   "id": "q0085",
+   "question": "How many human labelers did OpenAI hire, and how did they collect comparison data instead of just pairwise rankings?"
+  },
+  {
+   "id": "q0086",
+   "question": "does instructgpt still make up facts or follow false premises?"
+  },
+  {
+   "id": "q0087",
+   "question": "How does InstructGPT perform on TruthfulQA and RealToxicityPrompts compared to standard GPT-3?"
+  },
+  {
+   "id": "q0088",
+   "question": "Why do the authors argue that fine-tuning on public NLP datasets like FLAN and T0 is not enough to match real API usage?"
+  },
+  {
+   "id": "q0089",
+   "question": "What limitations do the authors acknowledge regarding whose values and preferences InstructGPT is actually aligned to?"
+  },
+  {
+   "id": "q0090",
+   "question": "How does Direct Preference Optimization (DPO) simplify alignment by removing the separate reward model and PPO loop used in InstructGPT?"
+  },
+  {
+   "id": "q0091",
+   "question": "does chain-of-thought prompting work on small language models?"
+  },
+  {
+   "id": "q0092",
+   "question": "What are the three main categories of reasoning tasks the authors evaluate chain-of-thought prompting on?"
+  },
+  {
+   "id": "q0093",
+   "question": "how many few-shot examples did they use for gsm8k?"
+  },
+  {
+   "id": "q0094",
+   "question": "Why do the authors describe chain-of-thought reasoning as an emergent ability of model scale, and roughly what parameter count is needed for it to appear?"
+  },
+  {
+   "id": "q0095",
+   "question": "What happened in the \"equation only\" ablation study on GSM8K compared to simpler one- or two-step math problems?"
+  },
+  {
+   "id": "q0096",
+   "question": "How did PaLM 540B with chain-of-thought prompting compare to finetuned GPT-3 with a verifier on GSM8K?"
+  },
+  {
+   "id": "q0097",
+   "question": "does changing the wording or annotator of the chain-of-thought examples break performance?"
+  },
+  {
+   "id": "q0098",
+   "question": "What happened when the authors tested \"variable compute only\" (generating dots instead of reasoning steps) and \"chain of thought after answer\" in their ablation studies?"
+  },
+  {
+   "id": "q0099",
+   "question": "How does chain-of-thought prompting perform on out-of-distribution length generalization in symbolic reasoning tasks like last-letter concatenation and coin flip?"
+  },
+  {
+   "id": "q0100",
+   "question": "How does Tree of Thoughts (ToT) extend chain-of-thought prompting by allowing backtracking and search over multiple reasoning paths?"
+  },
+  {
+   "id": "q0101",
+   "question": "what does react stand for?"
+  },
+  {
+   "id": "q0102",
+   "question": "How does ReAct interleave reasoning traces and task-specific actions compared to Chain-of-Thought or Act-only prompting?"
+  },
+  {
+   "id": "q0103",
+   "question": "What three Wikipedia API actions do the authors give ReAct for HotpotQA and FEVER?"
+  },
+  {
+   "id": "q0104",
+   "question": "does react hallucinate less than chain of thought?"
+  },
+  {
+   "id": "q0105",
+   "question": "Why do the authors combine ReAct with Chain-of-Thought Self-Consistency (CoT-SC), and what heuristics decide when to switch between them?"
+  },
+  {
+   "id": "q0106",
+   "question": "How does ReAct perform on the interactive decision-making benchmarks ALFWorld and WebShop compared to imitation learning baselines?"
+  },
+  {
+   "id": "q0107",
+   "question": "what happens when a human edits one of react's thoughts mid-trajectory?"
+  },
+  {
+   "id": "q0108",
+   "question": "What are the main failure modes of ReAct on HotpotQA, such as repetitive reasoning loops and non-informative search results?"
+  },
+  {
+   "id": "q0109",
+   "question": "How does fine-tuning smaller PaLM models on ReAct trajectories compare to few-shot prompting?"
+  },
+  {
+   "id": "q0110",
+   "question": "How does Reflexion build on ReAct by adding verbal self-reflection and episodic memory across multiple trials?"
+  },
+  {
+   "id": "q0111",
+   "question": "what five tools does toolformer learn to use?"
+  },
+  {
+   "id": "q0112",
+   "question": "What base language model and parameter size did the authors use to build Toolformer?"
+  },
+  {
+   "id": "q0113",
+   "question": "How does Toolformer's self-supervised filtering criterion decide which sampled API calls to keep in the training dataset?"
+  },
+  {
+   "id": "q0114",
+   "question": "Why does the paper represent API calls using existing tokens like \"[\", \"]\", and \"->\" instead of adding new special tokens to the vocabulary?"
+  },
+  {
+   "id": "q0115",
+   "question": "does toolformer hurt the base model's general language modeling perplexity?"
+  },
+  {
+   "id": "q0116",
+   "question": "How does Toolformer (6.7B) compare to GPT-3 (175B) on zero-shot LAMA and math benchmarks like ASDiv and SVAMP?"
+  },
+  {
+   "id": "q0117",
+   "question": "At roughly what parameter count does tool-use ability begin to emerge in the authors' GPT-2 scaling experiments?"
+  },
+  {
+   "id": "q0118",
+   "question": "What happens during inference when Toolformer generates the \"->\" token?"
+  },
+  {
+   "id": "q0119",
+   "question": "What limitations do the authors note about Toolformer's inability to chain multiple tools together or use tools interactively?"
+  },
+  {
+   "id": "q0120",
+   "question": "How does the Model Context Protocol (MCP) standardize how modern LLM agents discover and invoke external tools?"
+  },
+  {
+   "id": "q0121",
+   "question": "does reflexion update the model's weights when it learns from mistakes?"
+  },
+  {
+   "id": "q0122",
+   "question": "What are the three core models in the Reflexion framework, and what role does each one play?"
+  },
+  {
+   "id": "q0123",
+   "question": "How does Reflexion turn a sparse binary reward signal into a \"semantic gradient\" for the next trial?"
+  },
+  {
+   "id": "q0124",
+   "question": "What is the difference between short-term memory and long-term memory in Reflexion, and why is long-term memory capped at 1 to 3 stored experiences?"
+  },
+  {
+   "id": "q0125",
+   "question": "what three task domains did the authors test reflexion on?"
+  },
+  {
+   "id": "q0126",
+   "question": "How does Reflexion's Evaluator work differently in programming tasks compared to decision-making tasks like ALFWorld?"
+  },
+  {
+   "id": "q0127",
+   "question": "what pass@1 score did reflexion with gpt-4 get on humaneval python?"
+  },
+  {
+   "id": "q0128",
+   "question": "Why did the authors introduce LeetcodeHardGym and translate HumanEval and MBPP into Rust?"
+  },
+  {
+   "id": "q0129",
+   "question": "What causes Reflexion to fail or underperform on MBPP Python when its self-generated unit tests are flawed?"
+  },
+  {
+   "id": "q0130",
+   "question": "How does OpenAI's o1 model use internal reinforcement learning over chain-of-thought reasoning compared to Reflexion's external verbal self-reflection loop?"
+  },
+  {
+   "id": "q0131",
+   "question": "what game does voyager play?"
+  },
+  {
+   "id": "q0132",
+   "question": "What are the three core components of the Voyager framework?"
+  },
+  {
+   "id": "q0133",
+   "question": "How does Voyager's automatic curriculum decide what task to propose next without a fixed goal?"
+  },
+  {
+   "id": "q0134",
+   "question": "How does the skill library store, index, and retrieve executable JavaScript programs?"
+  },
+  {
+   "id": "q0135",
+   "question": "does voyager fine-tune gpt-4's weights to learn new skills?"
+  },
+  {
+   "id": "q0136",
+   "question": "What three types of feedback does Voyager's iterative prompting mechanism use to refine generated code?"
+  },
+  {
+   "id": "q0137",
+   "question": "how many unique items did voyager discover in 160 prompting iterations compared to baselines?"
+  },
+  {
+   "id": "q0138",
+   "question": "What happens when Voyager's learned skill library is transferred to a brand-new Minecraft world with an empty inventory?"
+  },
+  {
+   "id": "q0139",
+   "question": "Why does Voyager rely on the Mineflayer API and text state instead of raw visual pixels, and what limitation does that create?"
+  },
+  {
+   "id": "q0140",
+   "question": "How does Google DeepMind's SIMA agent differ from Voyager by learning to play multiple 3D video games directly from raw pixel inputs?"
+  },
+  {
+   "id": "q0141",
+   "question": "what is the degradation problem in deep neural networks, and why isn't it just overfitting?"
+  },
+  {
+   "id": "q0142",
+   "question": "How does a residual block reformulate the target mapping H(x) as F(x) + x?"
+  },
+  {
+   "id": "q0143",
+   "question": "do identity shortcut connections add any extra parameters or computational complexity?"
+  },
+  {
+   "id": "q0144",
+   "question": "What three options (A, B, and C) do the authors compare for handling shortcut connections when feature dimensions increase?"
+  },
+  {
+   "id": "q0145",
+   "question": "Why do deeper architectures like ResNet-50, ResNet-101, and ResNet-152 use a 3-layer bottleneck block instead of the standard 2-layer block?"
+  },
+  {
+   "id": "q0146",
+   "question": "how does resnet-152 compare to vgg-16 and vgg-19 in computational complexity (flops)?"
+  },
+  {
+   "id": "q0147",
+   "question": "What top-5 error rate did the ResNet ensemble achieve on the ImageNet test set in ILSVRC 2015?"
+  },
+  {
+   "id": "q0148",
+   "question": "What happened when the authors trained an ultra-deep 1202-layer ResNet on CIFAR-10 compared to a 110-layer ResNet?"
+  },
+  {
+   "id": "q0149",
+   "question": "Why did the authors leave out dropout when training ResNet on ImageNet?"
+  },
+  {
+   "id": "q0150",
+   "question": "How do Vision Transformers (ViT) replace ResNet's convolutional layers with self-attention over image patches?"
+  },
+  {
+   "id": "q0151",
+   "question": "what is internal covariate shift?"
+  },
+  {
+   "id": "q0152",
+   "question": "Why do the authors normalize each scalar feature independently instead of performing full whitening of layer inputs?"
+  },
+  {
+   "id": "q0153",
+   "question": "Why does Batch Normalization introduce two learned parameters, gamma and beta, after normalizing the activations?"
+  },
+  {
+   "id": "q0154",
+   "question": "does batchnorm behave differently during inference compared to training?"
+  },
+  {
+   "id": "q0155",
+   "question": "Where in a layer do the authors insert the Batch Normalization transform—before or after the nonlinearity—and why can the bias term b be omitted?"
+  },
+  {
+   "id": "q0156",
+   "question": "How is Batch Normalization applied to convolutional layers to preserve the convolutional property across spatial locations?"
+  },
+  {
+   "id": "q0157",
+   "question": "why does batchnorm allow you to use much higher learning rates without the model diverging?"
+  },
+  {
+   "id": "q0158",
+   "question": "Why does Batch Normalization act as a regularizer, and what happens to dropout when using it?"
+  },
+  {
+   "id": "q0159",
+   "question": "how many times fewer training steps did the batch-normalized inception model need to match the original model's accuracy on imagenet?"
+  },
+  {
+   "id": "q0160",
+   "question": "What top-5 test error rate did the ensemble of batch-normalized networks achieve on ImageNet?"
+  },
+  {
+   "id": "q0161",
+   "question": "what is the difference between cbow and skip-gram?"
+  },
+  {
+   "id": "q0162",
+   "question": "Why did the authors remove the non-linear hidden layer from standard neural network language models?"
+  },
+  {
+   "id": "q0163",
+   "question": "how does vector arithmetic like \"king - man + woman = queen\" work in word2vec?"
+  },
+  {
+   "id": "q0164",
+   "question": "Why does the CBOW architecture average the context word vectors in the projection layer, and what does that mean for word order?"
+  },
+  {
+   "id": "q0165",
+   "question": "How does the Skip-gram model weight context words that are farther away from the current word?"
+  },
+  {
+   "id": "q0166",
+   "question": "what training dataset and distributed framework did the authors use to train word2vec at scale?"
+  },
+  {
+   "id": "q0167",
+   "question": "How does the computational complexity of CBOW and Skip-gram compare to Feedforward NNLM and Recurrent NNLM?"
+  },
+  {
+   "id": "q0168",
+   "question": "What types of semantic and syntactic questions make up the authors' new word analogy test set?"
+  },
+  {
+   "id": "q0169",
+   "question": "how does increasing the vector dimensionality and training data size together affect accuracy compared to increasing just one?"
+  },
+  {
+   "id": "q0170",
+   "question": "Why do the authors use hierarchical softmax with a binary Huffman tree at the output layer?"
+  },
+  {
+   "id": "q0171",
+   "question": "how much faster is flashattention-2 than the first flashattention?"
+  },
+  {
+   "id": "q0172",
+   "question": "Why are non-matmul FLOPs so much more expensive than matmul FLOPs on modern GPUs like the A100?"
+  },
+  {
+   "id": "q0173",
+   "question": "How does FlashAttention-2 tweak the online softmax algorithm to reduce the number of rescaling operations in the inner loop?"
+  },
+  {
+   "id": "q0174",
+   "question": "Why does FlashAttention-2 only need to save the logsumexp L instead of both the row-wise max and sum of exponentials for the backward pass?"
+  },
+  {
+   "id": "q0175",
+   "question": "why did flashattention-1 have low gpu occupancy on long sequences?"
+  },
+  {
+   "id": "q0176",
+   "question": "How does FlashAttention-2 parallelize the forward and backward passes along the sequence length dimension?"
+  },
+  {
+   "id": "q0177",
+   "question": "What is the difference between the \"split-K\" warp partitioning scheme in FlashAttention-1 and the \"split-Q\" scheme in FlashAttention-2?"
+  },
+  {
+   "id": "q0178",
+   "question": "Why does the backward pass in FlashAttention-2 require atomic adds between different thread blocks to update dQ?"
+  },
+  {
+   "id": "q0179",
+   "question": "How does FlashAttention-2 skip unnecessary causal masking operations for blocks that are strictly above or below the diagonal?"
+  },
+  {
+   "id": "q0180",
+   "question": "what training speed in tflops/s per a100 gpu did flashattention-2 reach when training gpt-style models end-to-end?"
+  },
+  {
+   "id": "q0181",
+   "question": "does speculative decoding change the output distribution of the target model?"
+  },
+  {
+   "id": "q0182",
+   "question": "What two key observations about autoregressive language modeling motivate speculative decoding?"
+  },
+  {
+   "id": "q0183",
+   "question": "How does the speculative sampling rule decide whether to accept or reject a draft token, and what adjusted distribution does it sample from upon rejection?"
+  },
+  {
+   "id": "q0184",
+   "question": "Why is each parallel run of the target model guaranteed to produce at least one new token and at most gamma + 1 tokens?"
+  },
+  {
+   "id": "q0185",
+   "question": "how does speculative decoding handle sampling methods like argmax, top-k, and temperature?"
+  },
+  {
+   "id": "q0186",
+   "question": "What is the acceptance rate alpha, and how does it determine the expected number of tokens generated per target-model run?"
+  },
+  {
+   "id": "q0187",
+   "question": "Why can speculative decoding reduce total memory accesses even though it increases the total number of arithmetic operations?"
+  },
+  {
+   "id": "q0188",
+   "question": "what wall-clock speedup did the authors measure on t5-xxl compared to standard t5x decoding?"
+  },
+  {
+   "id": "q0189",
+   "question": "How do the authors choose the optimal number of speculative tokens gamma based on the acceptance rate alpha and the cost coefficient c?"
+  },
+  {
+   "id": "q0190",
+   "question": "does speculative decoding require retraining or changing the architecture of the target model?"
+  },
+  {
+   "id": "q0191",
+   "question": "does gptq require retraining the model?"
+  },
+  {
+   "id": "q0192",
+   "question": "How does GPTQ build on Optimal Brain Quantization (OBQ), and why is OBQ too slow for billion-parameter models?"
+  },
+  {
+   "id": "q0193",
+   "question": "What is the \"arbitrary order insight\" in GPTQ, and how does it let all rows of a weight matrix share the same inverse Hessian?"
+  },
+  {
+   "id": "q0194",
+   "question": "How does GPTQ's lazy batch-updates trick solve the low compute-to-memory ratio problem on GPUs?"
+  },
+  {
+   "id": "q0195",
+   "question": "Why does GPTQ use Cholesky reformulation and mild dampening instead of repeated Gaussian elimination for the inverse Hessian?"
+  },
+  {
+   "id": "q0196",
+   "question": "how long does it take gptq to quantize a 175b parameter model like opt-175b?"
+  },
+  {
+   "id": "q0197",
+   "question": "does gptq quantize activations too, or only weights?"
+  },
+  {
+   "id": "q0198",
+   "question": "What inference speedups over FP16 does GPTQ achieve on NVIDIA A100 and A6000 GPUs?"
+  },
+  {
+   "id": "q0199",
+   "question": "How does 3-bit and 4-bit GPTQ quantization affect perplexity on OPT-175B and BLOOM-176B compared to round-to-nearest (RTN)?"
+  },
+  {
+   "id": "q0200",
+   "question": "What happens when GPTQ pushes quantization down to 2 bits or ternary weights using group-wise quantization?"
+  },
+  {
+   "id": "q0201",
+   "question": "why does awq look at activations instead of weights if it only quantizes weights?"
+  },
+  {
+   "id": "q0202",
+   "question": "What fraction of salient weights do the authors find need to be protected to sharply reduce quantization error?"
+  },
+  {
+   "id": "q0203",
+   "question": "Why do the authors avoid keeping the salient weights in FP16 mixed-precision format?"
+  },
+  {
+   "id": "q0204",
+   "question": "How does per-channel scaling mathematically reduce the relative quantization error of salient weights without changing the full-precision output?"
+  },
+  {
+   "id": "q0205",
+   "question": "why can't you just make the scaling factor s really large for salient channels?"
+  },
+  {
+   "id": "q0206",
+   "question": "How does AWQ search for the optimal per-channel scaling factors without using backpropagation or weight reconstruction?"
+  },
+  {
+   "id": "q0207",
+   "question": "why does awq generalize better than gptq when the calibration set and test set come from different domains?"
+  },
+  {
+   "id": "q0208",
+   "question": "What is TinyChat, and how do on-the-fly dequantization, kernel fusion, and SIMD-aware weight packing turn 4-bit weights into real speedups?"
+  },
+  {
+   "id": "q0209",
+   "question": "Why is the token generation stage of on-device LLM inference memory-bandwidth bound rather than compute bound?"
+  },
+  {
+   "id": "q0210",
+   "question": "what speedup does tinychat achieve over huggingface fp16 on desktop and mobile gpus?"
+  },
+  {
+   "id": "q0211",
+   "question": "at what parameter scale do emergent outlier features suddenly appear across all transformer layers?"
+  },
+  {
+   "id": "q0212",
+   "question": "How does vector-wise quantization assign normalization constants differently from standard absmax quantization?"
+  },
+  {
+   "id": "q0213",
+   "question": "What are the two main parts of the LLM.int8() matrix multiplication procedure?"
+  },
+  {
+   "id": "q0214",
+   "question": "How does mixed-precision decomposition separate outlier feature dimensions from the remaining 99.9% of values?"
+  },
+  {
+   "id": "q0215",
+   "question": "what magnitude threshold alpha do the authors use to identify outlier dimensions?"
+  },
+  {
+   "id": "q0216",
+   "question": "What happens to model perplexity and attention probabilities when the authors zero out the emergent outlier dimensions compared to zeroing out random dimensions?"
+  },
+  {
+   "id": "q0217",
+   "question": "does llm.int8() require any retraining or fine-tuning of the 16-bit checkpoint?"
+  },
+  {
+   "id": "q0218",
+   "question": "How much memory does LLM.int8() save when running inference on a 176B-parameter model like BLOOM-176B?"
+  },
+  {
+   "id": "q0219",
+   "question": "why can llm.int8() actually be slower than fp16 inference on smaller models?"
+  },
+  {
+   "id": "q0220",
+   "question": "How does the zero-shot accuracy of OPT-175B with LLM.int8() compare to the 16-bit baseline and standard 8-bit quantization?"
+  }
+ ]
+}
