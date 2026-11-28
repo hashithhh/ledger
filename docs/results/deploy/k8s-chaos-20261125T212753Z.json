@@ -1,0 +1,32 @@
+{
+ "measurement": "Crash safety on Kubernetes (L7 analogue), SYNTHETIC traces",
+ "commit": "19480a81b891e2797a9c602dab3ee8658d574277",
+ "namespace": "ledger-chaos",
+ "config": {
+  "LEDGER_SCORERS": "tool_call_correctness,path_efficiency",
+  "LEDGER_VISIBILITY_TIMEOUT_S": "10",
+  "LEDGER_MAX_ATTEMPTS": "5",
+  "LEDGER_RETRY_BACKOFF_S": "5"
+ },
+ "worker_replicas": 3,
+ "seed": 1,
+ "wave": {
+  "traces": 100,
+  "turns_per_trace": 2,
+  "backlog_pause": 4000
+ },
+ "hardware_before": {
+  "lscpu": "CPU(s):                                  16\nModel name:                              AMD Ryzen 7 7735HS with Radeon Graphics",
+  "free_m": "total        used        free      shared  buff/cache   available\nMem:           14772        4618        2402          38        8094       10153\nSwap:          11481           3       11478",
+  "kernel": "7.0.0-44-generic"
+ },
+ "error": "['helm', '--kube-context', 'kind-ledger', 'install']... exit 1: Error: INSTALLATION FAILED: failed parsing --set-string data: key \"path_efficiency\" has no value",
+ "hardware_after": {
+  "lscpu": "CPU(s):                                  16\nModel name:                              AMD Ryzen 7 7735HS with Radeon Graphics",
+  "free_m": "total        used        free      shared  buff/cache   available\nMem:           14772        4799        2220          38        8095        9972\nSwap:          11481           3       11478",
+  "kernel": "7.0.0-44-generic"
+ },
+ "log": [
+  "21:27:56Z ERROR: ['helm', '--kube-context', 'kind-ledger', 'install']... exit 1: Error: INSTALLATION FAILED: failed parsing --set-string data: key \"path_efficiency\" has no value"
+ ]
+}

@@ -1,0 +1,159 @@
+# O4 crash safety on Kubernetes, commit 076fb9f5acf487e169e8aea18e74cb52118f3ca1
+CPU(s):                                  16
+Model name:                              AMD Ryzen 7 7735HS with Radeon Graphics
+kernel 7.0.0-44-generic
+total        used        free      shared  buff/cache   available
+Mem:           14772        4627        2389          38        8097       10144
+Swap:          11481           3       11478
+
+namespace ledger-chaos, worker replicas 3, seed 1
+config: {'LEDGER_SCORERS': 'tool_call_correctness,path_efficiency', 'LEDGER_VISIBILITY_TIMEOUT_S': '10', 'LEDGER_MAX_ATTEMPTS': '5', 'LEDGER_RETRY_BACKOFF_S': '5'}
+
+verdict: INCOMPLETE
+  kills during backlog >= 40: NO
+  turns >= 1000: yes
+  lost == 0: yes
+  double_scored == 0: yes
+  done_unscored == 0: yes
+
+kills: 40 (with backlog > 0: 39)
+ingest waves: 74, turns ingested (DB): 14800
+seconds: {'kill_phase': 523.6, 'drain_after_kills': 135.2}, drained: True
+
+summary:
+  turns: 14800
+  expected_jobs: 29600
+  job_states: {'done': 29600}
+  jobs_total: 29600
+  missing_jobs: 0
+  not_terminal: 0
+  lost: 0
+  dead: 0
+  dead_reasons: {}
+  done_unscored: 0
+  double_scored: 0
+  multi_score_turn_scorer_pairs: 0
+  score_rows: 29600
+  attempts: {'1': 29600}
+
+log:
+21:29:36Z installed: 1 API, 3 workers, bundled Postgres
+21:29:42Z wave 1: created 100, statuses {'201': 100}
+21:29:45Z wave 2: created 100, statuses {'201': 100}
+21:29:47Z kill 1: ledger-worker-6f6d469644-5n475 (backlog 0, 3 running)
+21:29:49Z wave 3: created 100, statuses {'201': 100}
+21:29:53Z wave 4: created 100, statuses {'201': 100}
+21:29:57Z wave 5: created 100, statuses {'201': 100}
+21:29:58Z kill 2: ledger-worker-6f6d469644-9blk7 (backlog 31, 3 running)
+21:30:01Z wave 6: created 100, statuses {'201': 100}
+21:30:04Z wave 7: created 100, statuses {'201': 100}
+21:30:07Z wave 8: created 100, statuses {'201': 100}
+21:30:10Z wave 9: created 100, statuses {'201': 100}
+21:30:13Z kill 3: ledger-worker-6f6d469644-tpj9r (backlog 18, 3 running)
+21:30:15Z wave 10: created 100, statuses {'201': 100}
+21:30:18Z wave 11: created 100, statuses {'201': 100}
+21:30:21Z wave 12: created 100, statuses {'201': 100}
+21:30:26Z wave 13: created 100, statuses {'201': 100}
+21:30:27Z kill 4: ledger-worker-6f6d469644-58lmx (backlog 173, 3 running)
+21:30:30Z wave 14: created 100, statuses {'201': 100}
+21:30:34Z wave 15: created 100, statuses {'201': 100}
+21:30:36Z kill 5: ledger-worker-6f6d469644-5n9mq (backlog 183, 3 running)
+21:30:39Z wave 16: created 100, statuses {'201': 100}
+21:30:43Z wave 17: created 100, statuses {'201': 100}
+21:30:47Z wave 18: created 100, statuses {'201': 100}
+21:30:51Z wave 19: created 100, statuses {'201': 100}
+21:30:52Z kill 6: ledger-worker-6f6d469644-l5wfm (backlog 379, 3 running)
+21:30:55Z wave 20: created 100, statuses {'201': 100}
+21:31:00Z wave 21: created 100, statuses {'201': 100}
+21:31:04Z kill 7: ledger-worker-6f6d469644-bhsrs (backlog 653, 3 running)
+21:31:04Z wave 22: created 100, statuses {'201': 100}
+21:31:08Z wave 23: created 100, statuses {'201': 100}
+21:31:12Z wave 24: created 100, statuses {'201': 100}
+21:31:17Z wave 25: created 100, statuses {'201': 100}
+21:31:18Z kill 8: ledger-worker-6f6d469644-blp8g (backlog 999, 3 running)
+21:31:21Z wave 26: created 100, statuses {'201': 100}
+21:31:26Z wave 27: created 100, statuses {'201': 100}
+21:31:30Z wave 28: created 100, statuses {'201': 100}
+21:31:33Z kill 9: ledger-worker-6f6d469644-4h2lk (backlog 1280, 3 running)
+21:31:35Z wave 29: created 100, statuses {'201': 100}
+21:31:40Z wave 30: created 100, statuses {'201': 100}
+21:31:44Z wave 31: created 100, statuses {'201': 100}
+21:31:45Z kill 10: ledger-worker-6f6d469644-42dst (backlog 1765, 3 running)
+21:31:49Z wave 32: created 100, statuses {'201': 100}
+21:31:53Z wave 33: created 100, statuses {'201': 100}
+21:31:58Z wave 34: created 100, statuses {'201': 100}
+21:32:02Z kill 11: ledger-worker-6f6d469644-bzbgh (backlog 2333, 3 running)
+21:32:03Z wave 35: created 100, statuses {'201': 100}
+21:32:07Z wave 36: created 100, statuses {'201': 100}
+21:32:09Z kill 12: ledger-worker-6f6d469644-vz6lh (backlog 2549, 3 running)
+21:32:12Z wave 37: created 100, statuses {'201': 100}
+21:32:17Z wave 38: created 100, statuses {'201': 100}
+21:32:22Z wave 39: created 100, statuses {'201': 100}
+21:32:22Z kill 13: ledger-worker-6f6d469644-hhgzl (backlog 3168, 3 running)
+21:32:26Z wave 40: created 100, statuses {'201': 100}
+21:32:31Z wave 41: created 100, statuses {'201': 100}
+21:32:36Z wave 42: created 100, statuses {'201': 100}
+21:32:36Z kill 14: ledger-worker-6f6d469644-fgtx9 (backlog 3740, 3 running)
+21:32:40Z wave 43: created 100, statuses {'201': 100}
+21:32:45Z wave 44: created 100, statuses {'201': 100}
+21:32:51Z kill 15: ledger-worker-6f6d469644-mhjgq (backlog 3830, 3 running)
+21:32:53Z wave 45: created 100, statuses {'201': 100}
+21:33:00Z kill 16: ledger-worker-6f6d469644-frlqj (backlog 4063, 3 running)
+21:33:01Z wave 46: created 100, statuses {'201': 100}
+21:33:09Z wave 47: created 100, statuses {'201': 100}
+21:33:17Z kill 17: ledger-worker-6f6d469644-skzf6 (backlog 3841, 3 running)
+21:33:20Z wave 48: created 100, statuses {'201': 100}
+21:33:27Z kill 18: ledger-worker-6f6d469644-5qt97 (backlog 3801, 3 running)
+21:33:29Z wave 49: created 100, statuses {'201': 100}
+21:33:37Z wave 50: created 100, statuses {'201': 100}
+21:33:40Z kill 19: ledger-worker-6f6d469644-czqg9 (backlog 4068, 3 running)
+21:33:45Z wave 51: created 100, statuses {'201': 100}
+21:33:56Z wave 52: created 100, statuses {'201': 100}
+21:33:56Z kill 20: ledger-worker-6f6d469644-6w6d5 (backlog 4201, 3 running)
+21:34:07Z kill 21: ledger-worker-6f6d469644-mflmv (backlog 4122, 3 running)
+21:34:08Z wave 53: created 100, statuses {'201': 100}
+21:34:16Z wave 54: created 100, statuses {'201': 100}
+21:34:24Z kill 22: ledger-worker-6f6d469644-8zb6s (backlog 3879, 3 running)
+21:34:27Z wave 55: created 100, statuses {'201': 100}
+21:34:33Z kill 23: ledger-worker-6f6d469644-vlzdt (backlog 3931, 3 running)
+21:34:36Z wave 56: created 100, statuses {'201': 100}
+21:34:47Z wave 57: created 100, statuses {'201': 100}
+21:34:49Z kill 24: ledger-worker-6f6d469644-m7kkn (backlog 4157, 3 running)
+21:34:56Z wave 58: created 100, statuses {'201': 100}
+21:35:02Z kill 25: ledger-worker-6f6d469644-xt7zc (backlog 4071, 3 running)
+21:35:10Z wave 59: created 100, statuses {'201': 100}
+21:35:19Z kill 26: ledger-worker-6f6d469644-tn72v (backlog 3828, 3 running)
+21:35:22Z wave 60: created 100, statuses {'201': 100}
+21:35:33Z wave 61: created 100, statuses {'201': 100}
+21:35:35Z kill 27: ledger-worker-6f6d469644-sdlhd (backlog 4114, 3 running)
+21:35:44Z wave 62: created 100, statuses {'201': 100}
+21:35:47Z kill 28: ledger-worker-6f6d469644-t65cn (backlog 4107, 3 running)
+21:35:56Z kill 29: ledger-worker-6f6d469644-cprrs (backlog 4044, 3 running)
+21:35:57Z wave 63: created 100, statuses {'201': 100}
+21:36:08Z wave 64: created 100, statuses {'201': 100}
+21:36:09Z kill 30: ledger-worker-6f6d469644-t6thq (backlog 4215, 3 running)
+21:36:20Z wave 65: created 100, statuses {'201': 100}
+21:36:24Z kill 31: ledger-worker-6f6d469644-zpjcq (backlog 4087, 3 running)
+21:36:32Z wave 66: created 100, statuses {'201': 100}
+21:36:34Z kill 32: ledger-worker-6f6d469644-5t5k4 (backlog 4172, 3 running)
+21:36:46Z kill 33: ledger-worker-6f6d469644-sch2r (backlog 4158, 3 running)
+21:36:46Z wave 67: created 100, statuses {'201': 100}
+21:36:58Z wave 68: created 100, statuses {'201': 100}
+21:37:00Z kill 34: ledger-worker-6f6d469644-p98pn (backlog 4186, 3 running)
+21:37:12Z wave 69: created 100, statuses {'201': 100}
+21:37:14Z kill 35: ledger-worker-6f6d469644-s7g6w (backlog 4158, 3 running)
+21:37:24Z wave 70: created 100, statuses {'201': 100}
+21:37:26Z kill 36: ledger-worker-6f6d469644-wfgr4 (backlog 4160, 3 running)
+21:37:37Z wave 71: created 100, statuses {'201': 100}
+21:37:41Z kill 37: ledger-worker-6f6d469644-l6wr7 (backlog 4114, 3 running)
+21:37:49Z wave 72: created 100, statuses {'201': 100}
+21:37:51Z kill 38: ledger-worker-6f6d469644-glmq6 (backlog 4232, 3 running)
+21:38:04Z wave 73: created 100, statuses {'201': 100}
+21:38:05Z kill 39: ledger-worker-6f6d469644-52rsb (backlog 4258, 3 running)
+21:38:19Z wave 74: created 100, statuses {'201': 100}
+21:38:20Z kill 40: ledger-worker-6f6d469644-nq45t (backlog 4231, 3 running)
+
+free -m after:
+total        used        free      shared  buff/cache   available
+Mem:           14772        4861        1919         105        8399        9910
+Swap:          11481           3       11478
