@@ -59,11 +59,24 @@ UNVERIFIED means the runner did not write the field.
 | `L8-session3-20261127T133246486257Z` | 1 | `2026-11-27T19:03:47.000830+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `36` | UNVERIFIED | passed | `intercool.waited_s` `60.36601540699985` (`timed_out` `false`; series first `[0.0, 38]` → last `[60.366, 36]`, `target_c` `38`) | `9.318000138591742e-06` | `summary.run_median_rate` `62.32161474433693` | `true` | `contract_unbound` |
 | `L8-session3-20261127T133246486257Z` | 2 | `2026-11-27T19:16:22.418216+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `337.06440199300005` (`timed_out` `false`; series first `[0.0, 51]` → last `[337.064, 38]`, `target_c` `38`) | `6.933000804565381e-06` | `summary.run_median_rate` `62.27725688561532` | `true` | `contract_unbound` |
 
+## Excluded sessions
+
+Sessions the owner excluded from the L8 count although the runner marked their runs valid. The run
+rows are moved here from the Runs table unchanged, with their rates still shown, and are not used in
+any L8 statistic. Attempts the runner itself marked invalid stay in the Runs table above with the
+runner's reasons. The owner's decision for each session is on its line under Sessions.
+
+| Folder | Run | Started | Rebooted | Kernel | Reg. commit | Contract | Start GPU C | Max GPU C | Temp guard | Inter-run cool-down | Start-bound wait s | Rate | Valid | Reasons |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `L8-session4-20261127T184003088731Z` | 1 | `2026-11-28T00:11:03.584951+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `36` | UNVERIFIED | passed | `intercool.waited_s` `60.37243073099671` (`timed_out` `false`; series first `[0.0, 38]` → last `[60.372, 35]`, `target_c` `38`) | `8.566003089072183e-06` | `summary.run_median_rate` `62.32643112070741` | `true` | `contract_unbound` |
+| `L8-session4-20261127T184003088731Z` | 2 | `2026-11-28T00:22:27.610608+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `266.637412013999` (`timed_out` `false`; series first `[0.0, 52]` → last `[266.637, 38]`, `target_c` `38`) | `8.356000762432814e-06` | `summary.run_median_rate` `62.31565885520942` | `true` | `contract_unbound` |
+
 ## Sessions
 
-A session counts toward L8 only when both of its runs have `summary.valid` `true`. The runner exits
-0 only in that case (`src/ledger/perf_runners.py:548`), and L8 requires all ten runs to be valid
-(`docs/results/perf-gate-preregistration.md:572-598`).
+A session counts toward L8 only when both of its runs have `summary.valid` `true` and the owner has
+not excluded it (see Excluded sessions). The runner exits 0 only when both runs are valid
+(`src/ledger/perf_runners.py:548`); it does not see owner exclusions. L8 requires all ten runs to be
+valid (`docs/results/perf-gate-preregistration.md:572-598`).
 
 - `L8-session1-20261121T204421943084Z`: **counts toward L8: no.** The runner wrote no `session.json` or `run-N.json`, so it recorded no validity decision or reason (UNVERIFIED).
 - `L8-session1-20261121T205038857830Z` (`session.json` `session` 1, `rebooted` `true`): **counts toward L8: no.** `summary.valid` is not `true` for run 1 (`model_export_changed`, `invalid_evidence`); run 2 (`model_export_changed`, `invalid_evidence`).
@@ -74,3 +87,8 @@ A session counts toward L8 only when both of its runs have `summary.valid` `true
 - `L8-session1-20261126T082823371675Z` (`session.json` `session` 1, `rebooted` `true`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
 - `L8-session2-20261126T153321561999Z` (`session.json` `session` 2, `rebooted` `false`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
 - `L8-session3-20261127T133246486257Z` (`session.json` `session` 3, `rebooted` `false`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
+- `L8-session4-20261127T184003088731Z` (`session.json` `session` 4, `rebooted` `false`): **counts toward L8: no (excluded by owner decision).** Both runs have `summary.valid` `true`; the exclusion comes from the owner decision below, not from the runner. Its run rows are under Excluded sessions.
+  **Owner decision** (verbatim, dated 2026-11-28): "Session 4 (L8-session4-20261127T184003088731Z) is EXCLUDED from the L8 count. Reason: a Claude Code terminal was open during measurement, breaching the pre-registered 'close optional apps before measuring' rule (docs/results/perf-gate-preregistration.md:577-578) and checklist item 1 (src/ledger/perf_preflight.py:34-35). The decision was made before looking at session 4's rates or its effect on session spread."
+  **Owner disclosure** (stated by the owner on 2026-11-28; not a runner field): "An idle Claude Code terminal was open during this session although checklist item 1 was answered yes; the runner's own preflight passed."
+
+Sessions counting toward L8: **3 of 5** (`L8-session1-20261126T082823371675Z`, `L8-session2-20261126T153321561999Z`, `L8-session3-20261127T133246486257Z`).
