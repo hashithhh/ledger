@@ -58,6 +58,15 @@ Report-only prefill coverage is INCOMPLETE in all five sessions (`gpu_start_temp
    commit's `src/` and `scripts/` trees equal `e23c484`'s.** If they don't, re-run the two commands
    below and replace this document.
 
+## Merge check (2026-11-29)
+
+PR #60 merged as `55f07a6`. `git ls-tree -r` of `src/` and `scripts/` in `55f07a6` is identical to the same
+trees in `e23c484`, so the verdict above was computed on exactly the merged code. PR #62 (`777d891`, L10
+counted set) changed `perf_runners.py` and `perf_experiments.py` after the verdict. The manifests rebuilt on
+`777d891` are L8 v3e `5fbc50d64591136041a48d9e2c62e6c3070e694eeea02ffde59447242ef05b2c` and L10 v3e
+`dfa3ef2e62b56f6ebd72eaa9bfabafb9535fc31f7c85d3f8e26bf239ffe71fd6` (from `l8-binding.json`). L10 runs on
+L10 v3e. The L8 verdict stays tied to v3d.
+
 ## Code and identities
 
 | Item | Value |
