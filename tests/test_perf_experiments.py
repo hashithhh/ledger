@@ -8,6 +8,7 @@ import pytest
 
 from ledger.perf_contract import MemoryInterval, PerfContract, Residency
 from ledger.perf_experiments import (
+    assign_boots,
     clopper_pearson,
     detection_round,
     gross_verdict,
@@ -192,6 +193,146 @@ def test_schedule_rules():
     lying = sessions()
     lying[1]["rebooted"] = True  # Declared a reboot, but the boot time did not change.
     assert any("disagrees" in p for p in schedule_check(lying, expected=5)["problems"])
+
+
+def test_l10_a_cool_timeout_slot_is_excluded_not_a_pass_or_false_block():
+    """Amendment 7 §7.1: neither pass nor false block; under 20 valid slots needs a replacement session."""
+    codes = slots([0] * 20)
+    codes[5]["decision"] = decision(2, reasons=["gpu_cool_timeout"]) | {"run_median_rate": None}
+    report = l10_aggregate(codes, 60.0, sessions())
+    assert report["verdict"] == "INCOMPLETE" and report["valid_runs"] == 19 and report["false_blocks"] == 0
+    assert report["excluded_cool_timeout"] == 1 and report["exit_2"] == 0
+    assert any("replacement L10 session is required" in p for p in report["problems"])
+    assert not any("infrastructure-invalid" in p for p in report["problems"])
+    other = slots([0] * 20)
+    other[5]["decision"] = decision(2)  # Any other exit 2 stays an infrastructure-invalid slot.
+    report = l10_aggregate(other, 60.0, sessions())
+    assert report["exit_2"] == 1 and report["excluded_cool_timeout"] == 0
+
+
+# Amendment 8 ------------------------------------------------------------------
+def replaced(*, gap_hours=5):
+    """Sessions 1, 2, 3, 5 on days 0-3 and a replacement labelled 4 run after 5 the same day."""
+    result = sessions()
+    four = result.pop(3)
+    five = result[3]
+    start = datetime.fromisoformat(five["ended_utc"]) + timedelta(hours=gap_hours)
+    four |= {
+        "started_utc": start.isoformat(),
+        "ended_utc": (start + timedelta(hours=1)).isoformat(),
+        "boot_time": five["boot_time"],
+        "rebooted": False,
+    }
+    return result + [four]
+
+
+def test_schedule_orders_a_later_lower_label_by_time():
+    by_label = schedule_check(replaced(), expected=5)
+    assert not by_label["ok"]  # Label order puts the late session 4 before 5: the gaps read wrong.
+    by_time = schedule_check(replaced(), expected=5, by_time=True)
+    assert by_time["ok"] and by_time["order"] == [1, 2, 3, 5, 4]
+    close = schedule_check(replaced(gap_hours=3), expected=5, by_time=True)
+    assert "session 4 starts less than 4 h after session 5 ended" in close["problems"]
+    missing = [s for s in replaced() if s["session"] != 2]
+    assert schedule_check(missing, expected=5, by_time=True)["problems"] == ["expected sessions 1-5"]
+
+
+def with_boots(docs, ids):
+    return [d | {"boot_id": i} for d, i in zip(docs, ids, strict=True)]
+
+
+def test_boot_evidence_counts_the_log_and_discloses_a_disagreeing_declaration():
+    docs = replaced()  # Time order 1, 2, 3, 5, 4; declared reboots at 1 and 3.
+    docs[2]["rebooted"] = False  # Session 3: declared no, but the log shows a boot (the real session 3 case).
+    docs[3]["rebooted"] = True
+    ids = ["a", "a", "b", "c", "c"]  # Boots change before 3 and before 5.
+    plain = schedule_check(docs, expected=5, by_time=True)  # Old path: recorded boot_time vs declarations.
+    assert any("disagrees" in p for p in plain["problems"])
+    result = schedule_check(with_boots(docs, ids), expected=5, by_time=True, boot_evidence=True)
+    assert result["ok"], result["problems"]
+    assert result["rebooted_counted"] == {1: True, 2: False, 3: True, 5: True, 4: False}
+    (disclosure,) = result["disclosures"]
+    assert disclosure.startswith("session 3 declared rebooted=no; the boot log shows a boot since session 2")
+    too_few = schedule_check(with_boots(docs, ["a"] * 5), expected=5, by_time=True, boot_evidence=True)
+    assert "need at least two sessions after a reboot and two without" in too_few["problems"]
+    gap = schedule_check(
+        with_boots(docs, ["a", "a", None, "c", "c"]), expected=5, by_time=True, boot_evidence=True
+    )
+    assert "boot evidence missing for session(s) [3]" in gap["problems"]
+
+
+def test_without_evidence_a_recorded_boot_id_is_compared_before_boot_time():
+    docs = sessions()
+    for d in docs:
+        d["boot_time"] = "2026-11-02T08:50:00+05:30"  # btime can move by a second; the boot id does not.
+    for d, i in zip(docs, ["a", "a", "b", "b", "b"], strict=True):
+        d["boot_id"] = i
+    assert schedule_check(docs, expected=5)["ok"]
+
+
+def _usec(dt):
+    return round(dt.timestamp() * 1_000_000)
+
+
+def test_last_entry_rule_ignores_skewed_first_entries():
+    skew = timedelta(hours=5, minutes=30)  # RTC in local time: first entries run 5 h 30 min ahead.
+    s1 = {
+        "session": 1,
+        "started_utc": START.isoformat(),
+        "ended_utc": (START + timedelta(hours=1)).isoformat(),
+    }
+    later = START + timedelta(days=1)
+    s2 = {
+        "session": 2,
+        "started_utc": later.isoformat(),
+        "ended_utc": (later + timedelta(hours=1)).isoformat(),
+    }
+    boots = [
+        {
+            "index": -2,
+            "boot_id": "old",
+            "first_entry": _usec(START - timedelta(days=2) + skew),
+            "last_entry": _usec(START - timedelta(minutes=8)),
+        },
+        {
+            "index": -1,
+            "boot_id": "one",
+            "first_entry": _usec(START - timedelta(minutes=5) + skew),
+            "last_entry": _usec(later - timedelta(hours=3)),
+        },
+        {
+            "index": 0,
+            "boot_id": "two",
+            "first_entry": _usec(later - timedelta(hours=2) + skew),
+            "last_entry": _usec(later + timedelta(hours=4)),
+        },
+    ]
+    result = assign_boots(boots, {"f1": s1, "f2": s2})
+    assert result["problems"] == []
+    assert result["sessions"]["f1"]["boot_id"] == "one" and result["sessions"]["f1"]["boot_index"] == -1
+    assert result["sessions"]["f2"]["boot_id"] == "two"
+    # A first-entry rule would have put session 1 in boot -2: its skewed first entry is after the start.
+    assert boots[1]["first_entry"] > _usec(START)
+
+
+def test_last_entry_rule_refuses_to_guess():
+    s = {
+        "session": 1,
+        "started_utc": START.isoformat(),
+        "ended_utc": (START + timedelta(hours=1)).isoformat(),
+    }
+    early = [{"index": 0, "boot_id": "x", "first_entry": 0, "last_entry": _usec(START - timedelta(hours=1))}]
+    assert "evidence captured too early" in assign_boots(early, {"f": s})["problems"][0]
+    span = [
+        {"index": 0, "boot_id": "x", "first_entry": 0, "last_entry": _usec(START + timedelta(minutes=30))}
+    ]
+    assert "span a boot" in assign_boots(span, {"f": s})["problems"][0]
+    unordered = [
+        {"index": -1, "boot_id": "x", "first_entry": 0, "last_entry": 20},
+        {"index": 0, "boot_id": "y", "first_entry": 0, "last_entry": 10},
+    ]
+    assert "do not rise" in assign_boots(unordered, {"f": s})["problems"][0]
+    assert "unreadable" in assign_boots([{"index": 0}], {"f": s})["problems"][0]
 
 
 # L8 ---------------------------------------------------------------------------

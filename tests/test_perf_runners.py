@@ -650,8 +650,15 @@ def test_l8_never_cooling_excludes_each_run_before_any_decode(dry, tmp_path, cap
     "check",
     ["guard", "timeout"],
 )
-def test_the_in_run_cooldown_still_guards_runners_without_the_pre_run_wait(dry, tmp_path, capsys, check):
-    """L10 has no pre-run wait: its in-run cooldown still times out and the 40 C start guard still fires."""
+def test_the_in_run_cooldown_still_guards_a_run_whose_pre_run_wait_is_bypassed(
+    dry, tmp_path, capsys, monkeypatch, check
+):
+    """Amendment 7 gives L10 the pre-run wait. If that wait were bypassed (a hot GPU reported as cool), the
+    in-run cooldown still times out and the registered 40 C start guard still fires: no guard relies on it."""
+    from ledger.perf_runners import Session
+
+    bypassed = {"timed_out": False, "waited_s": 0.0, "series": [[0.0, 45]], "bypassed_in_test": True}
+    monkeypatch.setattr(Session, "cool", lambda self, contract: dict(bypassed))
     args = ["run", "--session", "1", *bound_args(dry, dry.l10_manifest, tmp_path, "hot_start")]
     assert main_l10(args, script=SCRIPTS / "l10.py") == 2
     if check == "guard":
@@ -661,7 +668,230 @@ def test_the_in_run_cooldown_still_guards_runners_without_the_pre_run_wait(dry, 
     assert document["meta"]["waits"]["cooldown"]["timed_out"] is True
     assert "cooldown_timeout" in document["decision"]["reasons"] and document["decision"]["exit_code"] == 2
     assert document["evidence"] is None and document["requests"] == []
-    assert "intercool" not in document
+    assert document["intercool"]["bypassed_in_test"] is True
+
+
+# Amendment 7: the pre-run cool wait before every L9, L10 and calibration run ----------------------
+def _time_out_call(monkeypatch, k):
+    """Force only the k-th pre-run wait of the command to time out; every other wait runs for real."""
+    from ledger.perf_runners import Session
+
+    original, calls = Session.cool, {"n": 0}
+
+    def cool(self, contract):
+        record = original(self, contract)
+        calls["n"] += 1
+        if calls["n"] == k:
+            record = record | {"timed_out": True}
+        return record
+
+    monkeypatch.setattr(Session, "cool", cool)
+    return calls
+
+
+def _l9_args(dry, tmp_path, *command):
+    return [
+        *command,
+        "--candidates",
+        str(dry.dir / "candidates-gross.json"),
+        *bound_args(dry, dry.gross_manifest, tmp_path),
+    ]
+
+
+def _assert_cooled(document):
+    record = document["intercool"]
+    assert record["timed_out"] is False and record["unload"]["done_reason"] == "unload"
+    assert record["series"][-1][1] <= 38 and record["waited_s"] >= 60.0
+
+
+def _assert_excluded(document):
+    assert document["intercool"]["timed_out"] is True
+    assert document["decision"]["exit_code"] == 2 and document["decision"]["reasons"] == ["gpu_cool_timeout"]
+    assert document["requests"] == [] and document["evidence"] is None and document["telemetry"] is None
+
+
+def test_l10_waits_before_every_slot(dry, tmp_path):
+    assert (
+        main_l10(
+            ["run", "--session", "1", *bound_args(dry, dry.l10_manifest, tmp_path)], script=SCRIPTS / "l10.py"
+        )
+        == 0
+    )
+    (out,) = tmp_path.glob("L10-session1-*")
+    for slot in range(1, 5):
+        _assert_cooled(json.loads((out / f"slot-{slot}.json").read_text()))
+
+
+@pytest.mark.parametrize("k", [1, 3])
+def test_l10_a_timed_out_wait_excludes_only_that_slot(dry, tmp_path, monkeypatch, k):
+    calls = _time_out_call(monkeypatch, k)
+    args = ["run", "--session", "1", *bound_args(dry, dry.l10_manifest, tmp_path)]
+    assert main_l10(args, script=SCRIPTS / "l10.py") == 2
+    assert calls["n"] == 4  # The command went on to every slot.
+    (out,) = tmp_path.glob("L10-session1-*")
+    for slot in range(1, 5):
+        document = json.loads((out / f"slot-{slot}.json").read_text())
+        if slot == k:
+            _assert_excluded(document)
+            assert not (out / f"slot-{slot}.journal.jsonl").exists()
+        else:
+            _assert_cooled(document)
+            assert document["decision"]["exit_code"] == 0
+
+
+def test_l9_detect_waits_before_every_run(dry, tmp_path):
+    assert (
+        main_l9_gross(_l9_args(dry, tmp_path, "detect", "--round", "1"), script=SCRIPTS / "l9_gross.py") == 1
+    )  # The fake dose is caught (exit 1); every run, controls included, was cooled first.
+    (out,) = tmp_path.glob("L9-gross-round1*")
+    documents = [json.loads(p.read_text()) for p in sorted(out.glob("*.json")) if p.name != "round.json"]
+    assert {"control-before.json", "control-after.json"} <= {p.name for p in out.glob("*.json")}
+    assert len(documents) >= 3
+    for document in documents:
+        _assert_cooled(document)
+
+
+@pytest.mark.parametrize("k,which", [(1, "control-before"), (2, "dose"), (-1, "control-after")])
+def test_l9_detect_a_timed_out_wait_excludes_only_that_run(dry, tmp_path, monkeypatch, k, which):
+    runs = 2 + len(json.loads((dry.dir / "candidates-gross.json").read_text())["candidates"])
+    calls = _time_out_call(monkeypatch, runs if k == -1 else k)
+    args = _l9_args(dry, tmp_path, "detect", "--round", "1")
+    assert main_l9_gross(args, script=SCRIPTS / "l9_gross.py") == 2
+    assert calls["n"] == runs  # The round went on to every run.
+    (out,) = tmp_path.glob("L9-gross-round1*")
+    documents = {p.name: json.loads(p.read_text()) for p in out.glob("*.json") if p.name != "round.json"}
+    excluded = [name for name, d in documents.items() if d["intercool"]["timed_out"]]
+    assert len(excluded) == 1 and excluded[0].startswith(which)
+    for name, document in documents.items():
+        (_assert_excluded if name in excluded else _assert_cooled)(document)
+    outcome = json.loads((out / "round.json").read_text())
+    if which.startswith("control"):
+        # Amendment 7 §6.2, confirmed in detection_round: a missing control makes the round unattributable.
+        assert outcome["attributable"] is False and set(outcome["slots"].values()) == {"INCOMPLETE"}
+    else:
+        assert "INCOMPLETE" in outcome["slots"].values()
+
+
+def test_l9_calibrate_waits_before_each_attempt_and_a_timeout_excludes_only_that_attempt(
+    dry, tmp_path, monkeypatch
+):
+    dose = json.loads((dry.dir / "candidates-gross.json").read_text())["candidates"][0]["name"]
+    args = _l9_args(dry, tmp_path / "ok", "calibrate", "--dose", dose, "--pair", "1")
+    assert main_l9_gross(args, script=SCRIPTS / "l9_gross.py") == 0
+    (out,) = (tmp_path / "ok").glob("L9-gross-calibration-*")
+    for role in ("B", "C"):
+        _assert_cooled(json.loads((out / f"attempt-{role}.json").read_text()))
+    calls = _time_out_call(monkeypatch, 1)
+    args = _l9_args(dry, tmp_path / "hot", "calibrate", "--dose", dose, "--pair", "1")
+    assert main_l9_gross(args, script=SCRIPTS / "l9_gross.py") == 2
+    assert calls["n"] == 2
+    (out,) = (tmp_path / "hot").glob("L9-gross-calibration-*")
+    first, second = (json.loads((out / f"attempt-{r}.json").read_text()) for r in ("B", "C"))  # Pair 1 is BC.
+    _assert_excluded(first)
+    assert first["calibration"]["valid"] is False
+    _assert_cooled(second)
+    assert second["calibration"]["valid"] is True
+
+
+# Amendment 8: boot evidence, explicit counted set, time order -------------------------------------
+def _dry_journal(dry, path):
+    """A fake `journalctl --list-boots -o json` for the dry sessions: boot A for 1-2, boot B for 3-5."""
+    from datetime import datetime, timedelta
+
+    docs = {
+        int(p.parent.name.split("-")[1][len("session") :]): json.loads(p.read_text())
+        for p in dry.runs.glob("L8-session*/session.json")
+    }
+
+    def usec(text, hours):
+        return round((datetime.fromisoformat(text) + timedelta(hours=hours)).timestamp() * 1_000_000)
+
+    boots = [
+        {"index": -1, "boot_id": "aaaa", "first_entry": 0, "last_entry": usec(docs[2]["ended_utc"], 1)},
+        {"index": 0, "boot_id": "bbbb", "first_entry": 0, "last_entry": usec(docs[5]["ended_utc"], 1)},
+    ]
+    path.write_text(json.dumps(boots))
+    return sorted(p.name for p in dry.runs.glob("L8-session*") if p.is_dir())
+
+
+def test_l8_boot_evidence_then_aggregate_over_the_counted_set(dry, tmp_path, capsys):
+    folders = _dry_journal(dry, tmp_path / "boots.json")
+    common = ["--contract", str(dry.contract), "--manifest", str(dry.l8_manifest), "--dry-run"]
+    evidence = tmp_path / "boot-evidence.json"
+    args = ["boot-evidence", "--journal", str(tmp_path / "boots.json"), "--l8-dir", str(dry.runs)]
+    assert (
+        main_l8([*args, "--sessions", *folders, "--out", str(evidence), *common], script=SCRIPTS / "l8.py")
+        == 0
+    )
+    document = json.loads(evidence.read_text())
+    assert document["problems"] == [] and len(document["sessions"]) == 5
+    assert document["journal_sha256"] == hashlib.sha256((tmp_path / "boots.json").read_bytes()).hexdigest()
+    out = capsys.readouterr().out
+    assert "booted since previous counted session: first counted session; declared: yes" in out
+    assert "booted since previous counted session: yes; declared: yes" in out  # Session 3.
+    binding = tmp_path / "binding.json"
+    agg = ["aggregate", "--l8-dir", str(dry.runs), "--out", str(binding), "--sessions", *folders]
+    assert main_l8([*agg, "--boot-evidence", str(evidence), *common], script=SCRIPTS / "l8.py") == 0
+    report = json.loads(binding.read_text())["report"]
+    assert report["verdict"] == "PASS" and report["schedule"]["disclosures"] == []
+    assert (
+        report["counted_sessions"] == folders
+        and report["boot_evidence"]["sha256"] == hashlib.sha256(evidence.read_bytes()).hexdigest()
+    )
+    assert report["schedule"]["rebooted_counted"] == {
+        "1": True,
+        "2": False,
+        "3": True,
+        "4": False,
+        "5": False,
+    }
+
+
+def test_l8_aggregate_counts_only_the_named_folders(dry, tmp_path, capsys):
+    runs = copy_runs(dry.runs, tmp_path / "l8-runs")
+    extra = next(runs.glob("L8-session4-*"))
+    copy_runs(extra, runs / "L8-session4-99999999T000000000000Z")  # An excluded attempt left in the folder.
+    common = ["--contract", str(dry.contract), "--manifest", str(dry.l8_manifest), "--dry-run"]
+    out = tmp_path / "binding.json"
+    assert (
+        main_l8(["aggregate", "--l8-dir", str(runs), "--out", str(out), *common], script=SCRIPTS / "l8.py")
+        == 2
+    )
+    counted = sorted(p.name for p in dry.runs.glob("L8-session*") if p.is_dir())
+    agg = ["aggregate", "--l8-dir", str(runs), "--out", str(out), "--sessions", *counted, *common]
+    assert main_l8(agg, script=SCRIPTS / "l8.py") == 0
+    binding = json.loads(out.read_text())
+    assert binding["report"]["verdict"] == "PASS" and len(binding["l8_run_manifest"]["files"]) == 10
+    assert all(name.split("/")[0] in counted for name in binding["l8_run_manifest"]["files"])
+
+
+@pytest.mark.parametrize("problem", ["no_sessions", "unknown_folder", "twice"])
+def test_l8_aggregate_refuses_an_unclear_counted_set(dry, tmp_path, capsys, problem):
+    folders = sorted(p.name for p in dry.runs.glob("L8-session*") if p.is_dir())
+    common = ["--contract", str(dry.contract), "--manifest", str(dry.l8_manifest), "--dry-run"]
+    agg = ["aggregate", "--l8-dir", str(dry.runs), "--out", str(tmp_path / "b.json")]
+    if problem == "no_sessions":
+        (tmp_path / "e.json").write_text("{}")
+        agg += ["--boot-evidence", str(tmp_path / "e.json")]
+    elif problem == "unknown_folder":
+        agg += ["--sessions", *folders[:4], "L8-session5-nope"]
+    else:
+        agg += ["--sessions", *folders, folders[0]]
+    assert main_l8([*agg, *common], script=SCRIPTS / "l8.py") == 2
+    assert "REFUSED" in capsys.readouterr().out and not (tmp_path / "b.json").exists()
+
+
+def test_linux_boot_identity_reads_btime_and_boot_id(tmp_path):
+    from ledger.perf_runners import linux_boot_identity
+
+    stat, boot_id = tmp_path / "stat", tmp_path / "boot_id"
+    stat.write_text("cpu  1 2 3\nbtime 1795855836\nprocesses 9\n")
+    boot_id.write_text("4e9a1b2c-3d4e-5f60-7182-93a4b5c6d7e8\n")
+    assert linux_boot_identity(stat, boot_id) == (
+        "2026-11-28T08:50:36+00:00",
+        "4e9a1b2c3d4e5f60718293a4b5c6d7e8",
+    )
+    assert linux_boot_identity(tmp_path / "missing", tmp_path / "missing") == (None, None)
 
 
 # Pins: every mismatch refuses before any request ------------------------------------------
