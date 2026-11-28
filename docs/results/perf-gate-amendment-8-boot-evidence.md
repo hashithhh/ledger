@@ -1,7 +1,7 @@
 # Amendment 8: reboot evidence from the boot log, sessions in time order, boot time recorded on Linux
 
-Status: **PROPOSED (drafted 2026-11-28 by the agent on the owner's two decisions of 2026-11-28; owner approval
-pending).** Text only. Code is built only after the replacement L8 session (below), so every counted L8 run stays
+Status: **APPROVED (owner, 2026-11-28 15:19 IST, chat)**, drafted the same day by the agent on the owner's two
+decisions. Text only. Code is built only after the replacement L8 session (below), so every counted L8 run stays
 on manifest v3c (`c3afdfbf…`). No threshold, rate, target or kill value changes. **L8: NOT MEASURED**: the
 aggregate has not produced a verdict (its one run, 2026-11-28 15:06 IST, returned INCOMPLETE for the defect in §1
 and printed no L8 statistic).
