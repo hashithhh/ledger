@@ -1,0 +1,54 @@
+{
+ "format": "ledger-boot-evidence-v1",
+ "rule": "last-entry rule (Amendment 8 \u00a73): a session belongs to the boot whose last journal entry is the first one at or after the session's start, after the previous boot's last entry; first entries are never used (the hardware clock runs in local time, so first entries are skewed until the clock syncs)",
+ "journal_file": "boot-evidence-20261128T2140.json",
+ "journal_sha256": "ad7420c8aa51fcbb270934bbdd1e6fa7a68e18e9bf14c1523df453bcdaea3e62",
+ "sessions": {
+  "L8-session1-20261126T082823371675Z": {
+   "session": 1,
+   "started_utc": "2026-11-26T13:58:23.464348+05:30",
+   "declared_rebooted": true,
+   "boot_id": "3b9c13aec6d64829808096ae51fe16f6",
+   "boot_index": -6,
+   "boot_last_entry_utc": "2026-11-27T12:30:34.328975+00:00",
+   "previous_boot_last_entry_utc": "2026-11-26T08:19:57.093870+00:00"
+  },
+  "L8-session2-20261126T153321561999Z": {
+   "session": 2,
+   "started_utc": "2026-11-26T21:03:21.636802+05:30",
+   "declared_rebooted": false,
+   "boot_id": "3b9c13aec6d64829808096ae51fe16f6",
+   "boot_index": -6,
+   "boot_last_entry_utc": "2026-11-27T12:30:34.328975+00:00",
+   "previous_boot_last_entry_utc": "2026-11-26T08:19:57.093870+00:00"
+  },
+  "L8-session3-20261127T133246486257Z": {
+   "session": 3,
+   "started_utc": "2026-11-27T19:02:46.582290+05:30",
+   "declared_rebooted": false,
+   "boot_id": "f07e0074f5354e2aae413825ca6923ff",
+   "boot_index": -4,
+   "boot_last_entry_utc": "2026-11-27T21:32:56.388467+00:00",
+   "previous_boot_last_entry_utc": "2026-11-27T12:32:58.777400+00:00"
+  },
+  "L8-session4-20261128T134305170500Z": {
+   "session": 4,
+   "started_utc": "2026-11-28T19:13:05.237047+05:30",
+   "declared_rebooted": false,
+   "boot_id": "ac79abc84b694650a15d1e64f7f908b0",
+   "boot_index": 0,
+   "boot_last_entry_utc": "2026-11-28T16:06:14.371568+00:00",
+   "previous_boot_last_entry_utc": "2026-11-28T08:50:16.554211+00:00"
+  },
+  "L8-session5-20261128T091027900140Z": {
+   "session": 5,
+   "started_utc": "2026-11-28T14:40:28.000712+05:30",
+   "declared_rebooted": true,
+   "boot_id": "ac79abc84b694650a15d1e64f7f908b0",
+   "boot_index": 0,
+   "boot_last_entry_utc": "2026-11-28T16:06:14.371568+00:00",
+   "previous_boot_last_entry_utc": "2026-11-28T08:50:16.554211+00:00"
+  }
+ },
+ "problems": []
+}

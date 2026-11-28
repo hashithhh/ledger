@@ -1,0 +1,9 @@
+Sat Nov 28 09:36:15 PM IST 2026
+2026-11-28 14:20:36
+               Local time: Sat 2026-11-28 21:36:15 IST
+           Universal time: Sat 2026-11-28 16:06:15 UTC
+                 RTC time: Sat 2026-11-28 21:36:15
+                Time zone: Asia/Kolkata (IST, +0530)
+System clock synchronized: yes
+              NTP service: active
+          RTC in local TZ: yes

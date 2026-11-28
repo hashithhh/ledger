@@ -20,11 +20,13 @@ kept as written except where marked.
   ended INCOMPLETE (19 of 40 kills confirmed; 0 lost, 0 double-scored;
   [report](results/deploy/k8s-sigkill-20261126T151846Z.txt)).
 - Performance gate (ADR-022): pre-registered
-  ([`perf-gate-preregistration.md`](results/perf-gate-preregistration.md)); latest amendment 6,
-  approved 2026-11-26. No L8, L9 or L10 result exists; L8 sessions are in progress, recorded per run in
-  [`l8-sessions.md`](results/l8-sessions.md) (no L8 statistic until 5 valid sessions).
+  ([`perf-gate-preregistration.md`](results/perf-gate-preregistration.md)); amendment 6 approved 2026-11-26,
+  amendments 7 and 8 approved 2026-11-28. **L8: PASS** (worse CV 0.108%, session spread 0.294%,
+  B = 62.314840851717335 tok/s; [`l8-result.md`](results/l8-result.md), sessions in
+  [`l8-sessions.md`](results/l8-sessions.md)). L9 and L10 not measured.
 - L2: the workload runner can pace and resume, and `scripts/l2_question_set.py` validates and freezes a
-  question set (PR #49). No real question set is frozen and no L2 turns are recorded.
+  question set (PR #49). The owner wrote the real-document question set on 2026-11-28 (220 questions
+  over the 22-paper corpus); it is not frozen yet, and no L2 turns are recorded.
 
 ## Completed in the session of 2026-10-09
 
