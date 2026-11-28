@@ -548,7 +548,7 @@ def _foreign(documents, ctx: Context) -> bool:
 
 
 # L8 -------------------------------------------------------------------------
-def _counted_folders(root: Path, names: list[str] | None) -> set[str] | None:
+def _counted_folders(root: Path, names: list[str] | None, prefix: str = "L8") -> set[str] | None:
     """Amendment 8: the owner's explicit counted set; each must be a session folder directly under root."""
     if names is None:
         return None
@@ -558,10 +558,12 @@ def _counted_folders(root: Path, names: list[str] | None) -> set[str] | None:
     for name in sorted(folders):
         if (
             "/" in name
-            or not name.startswith("L8-session")
+            or not name.startswith(f"{prefix}-session")
             or not (Path(root) / name / "session.json").is_file()
         ):
-            raise Refuse(f"--sessions: {name!r} is not an L8 session folder with session.json under {root}")
+            raise Refuse(
+                f"--sessions: {name!r} is not an {prefix} session folder with session.json under {root}"
+            )
     return folders
 
 
@@ -750,6 +752,13 @@ def main_l10(argv: list[str] | None = None, *, script: Path, ask: Callable[[str]
     agg = sub.add_parser("aggregate", help="twenty slots -> verdict")
     agg.add_argument("--l10-dir", required=True, type=Path)
     agg.add_argument("--out", required=True, type=Path)
+    agg.add_argument(
+        "--sessions",
+        nargs="+",
+        metavar="FOLDER",
+        help="Amendment 7 §7.1 / Amendment 8: the counted session folders under --l10-dir (a replacement "
+        "keeps the label of the session it replaces); the schedule is then checked in started_utc order",
+    )
     _common(agg, bound=True)
     args = parser.parse_args(argv)
 
@@ -766,11 +775,14 @@ def main_l10(argv: list[str] | None = None, *, script: Path, ask: Callable[[str]
                 codes.append(document["decision"]["exit_code"])
             session.close(out)
             return _worst(codes)
-        slots = [doc for _, doc in _files(args.l10_dir, "L10-session*/slot-*.json")]
-        sessions = [doc for _, doc in _files(args.l10_dir, "L10-session*/session.json")]
+        counted = _counted_folders(args.l10_dir, args.sessions, prefix="L10")
+        slots = [d for n, d in _files(args.l10_dir, "L10-session*/slot-*.json") if _in(n, counted)]
+        sessions = [d for n, d in _files(args.l10_dir, "L10-session*/session.json") if _in(n, counted)]
         if _foreign(slots, ctx):
             raise Refuse("L10 files mix fake/real outputs or another contract")
-        report = l10_aggregate(slots, ctx.contract.baseline_decode_tps, sessions)
+        report = l10_aggregate(slots, ctx.contract.baseline_decode_tps, sessions, by_time=counted is not None)
+        if counted is not None:
+            report["counted_sessions"] = sorted(counted)
         _write(args.out, {"label": _label(ctx.fake), "fake": ctx.fake, "report": report})
         _say(
             f"L10 verdict: {report['verdict']}; "
