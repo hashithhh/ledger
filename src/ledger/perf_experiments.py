@@ -525,7 +525,7 @@ def one_sided_upper(k: int, n: int, alpha: float = 0.05) -> float:
     return clopper_pearson(k, n, 2 * alpha)[1]
 
 
-def l10_aggregate(slots: list[dict], baseline: float, sessions: list[dict]) -> dict:
+def l10_aggregate(slots: list[dict], baseline: float, sessions: list[dict], *, by_time: bool = False) -> dict:
     """20 scheduled runs (5 x 4) against the frozen B; any exit-2 slot makes the row INCOMPLETE."""
     problems = []
     ordered = sorted(slots, key=lambda s: (s["session"], s["slot"]))
@@ -550,8 +550,12 @@ def l10_aggregate(slots: list[dict], baseline: float, sessions: list[dict]) -> d
             f"{len(valid)} valid of {L10_SESSIONS * L10_RUNS_PER_SESSION}: "
             "a replacement L10 session is required"
         )
-    schedule = schedule_check(sessions, expected=L10_SESSIONS)
+    schedule = schedule_check(sessions, expected=L10_SESSIONS, by_time=by_time)
     problems += schedule["problems"]
+    if by_time and "order" in schedule:
+        # Chronological report (pre-registration: "chronological results"): session start order, then slot.
+        rank = {label: n for n, label in enumerate(schedule["order"])}
+        ordered = sorted(ordered, key=lambda s: (rank.get(s["session"], len(rank)), s["slot"]))
     by_session = defaultdict(list)
     for s in valid:
         if isinstance(s["decision"].get("run_median_rate"), float):
