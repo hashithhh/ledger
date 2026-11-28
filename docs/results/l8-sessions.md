@@ -1,7 +1,7 @@
 # L8 session record
 
-Status: RECORD ONLY. Per-run fields as written by the runner; no cross-session analysis until 5 valid
-sessions (L8 not measured). Kept under pre-registration §7, "Evidence to retain with every number"
+Status: RECORD ONLY. Per-run fields as written by the runner; no cross-session analysis here. The
+five counted sessions are complete; the L8 verdict is in `docs/results/l8-result.md`. Kept under pre-registration §7, "Evidence to retain with every number"
 (`docs/results/perf-gate-preregistration.md:725`): the git-ignored raw folders under
 `scratchpad/run9/l8-runs/` are not durable evidence on their own, so each folder has a retained owner
 copy and a SHA-256 manifest, and only safe summaries and hashes are published here.
@@ -58,6 +58,10 @@ UNVERIFIED means the runner did not write the field.
 | `L8-session2-20261126T153321561999Z` | 2 | `2026-11-26T21:15:10.834682+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `231.41901484000118` (`timed_out` `false`; series first `[0.0, 50]` → last `[231.419, 38]`, `target_c` `38`) | `2.5197001377819106e-05` | `summary.run_median_rate` `62.25659148337699` | `true` | `contract_unbound` |
 | `L8-session3-20261127T133246486257Z` | 1 | `2026-11-27T19:03:47.000830+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `36` | UNVERIFIED | passed | `intercool.waited_s` `60.36601540699985` (`timed_out` `false`; series first `[0.0, 38]` → last `[60.366, 36]`, `target_c` `38`) | `9.318000138591742e-06` | `summary.run_median_rate` `62.32161474433693` | `true` | `contract_unbound` |
 | `L8-session3-20261127T133246486257Z` | 2 | `2026-11-27T19:16:22.418216+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `337.06440199300005` (`timed_out` `false`; series first `[0.0, 51]` → last `[337.064, 38]`, `target_c` `38`) | `6.933000804565381e-06` | `summary.run_median_rate` `62.27725688561532` | `true` | `contract_unbound` |
+| `L8-session5-20261128T091027900140Z` | 1 | `2026-11-28T14:41:28.413667+05:30` | `true` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `36` | UNVERIFIED | passed | `intercool.waited_s` `60.359858539000015` (`timed_out` `false`; series first `[0.0, 36]` → last `[60.36, 35]`, `target_c` `38`) | `9.186999932353501e-06` | `summary.run_median_rate` `62.217613268834405` | `true` | `contract_unbound` |
+| `L8-session5-20261128T091027900140Z` | 2 | `2026-11-28T14:53:23.668723+05:30` | `true` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `296.80598562599994` (`timed_out` `false`; series first `[0.0, 52]` → last `[296.806, 38]`, `target_c` `38`) | `7.073999995554914e-06` | `summary.run_median_rate` `62.21665440123141` | `true` | `contract_unbound` |
+| `L8-session4-20261128T134305170500Z` | 1 | `2026-11-28T19:14:05.662353+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `35` | UNVERIFIED | passed | `intercool.waited_s` `60.37260649899872` (`timed_out` `false`; series first `[0.0, 38]` → last `[60.373, 35]`, `target_c` `38`) | `8.4550010797102e-06` | `summary.run_median_rate` `62.40755013729865` | `true` | `contract_unbound` |
+| `L8-session4-20261128T134305170500Z` | 2 | `2026-11-28T19:24:27.270024+05:30` | `false` | `7.0.0-43-generic` | `192c251` | `633fc17bc427` | `38` | UNVERIFIED | passed | `intercool.waited_s` `206.2602090399996` (`timed_out` `false`; series first `[0.0, 51]` → last `[206.26, 38]`, `target_c` `38`) | `8.225000783568248e-06` | `summary.run_median_rate` `62.39254890435022` | `true` | `contract_unbound` |
 
 ## Excluded sessions
 
@@ -91,4 +95,7 @@ valid (`docs/results/perf-gate-preregistration.md:572-598`).
   **Owner decision** (verbatim, dated 2026-11-28): "Session 4 (L8-session4-20261127T184003088731Z) is EXCLUDED from the L8 count. Reason: a Claude Code terminal was open during measurement, breaching the pre-registered 'close optional apps before measuring' rule (docs/results/perf-gate-preregistration.md:577-578) and checklist item 1 (src/ledger/perf_preflight.py:34-35). The decision was made before looking at session 4's rates or its effect on session spread."
   **Owner disclosure** (stated by the owner on 2026-11-28; not a runner field): "An idle Claude Code terminal was open during this session although checklist item 1 was answered yes; the runner's own preflight passed."
 
-Sessions counting toward L8: **3 of 5** (`L8-session1-20261126T082823371675Z`, `L8-session2-20261126T153321561999Z`, `L8-session3-20261127T133246486257Z`).
+- `L8-session5-20261128T091027900140Z` (`session.json` `session` 5, `rebooted` `true`): **counts toward L8: yes.** Both runs have `summary.valid` `true`.
+- `L8-session4-20261128T134305170500Z` (`session.json` `session` 4, `rebooted` `false`): **counts toward L8: yes.** Both runs have `summary.valid` `true`. This is the replacement for the excluded `L8-session4-20261127T184003088731Z`. It keeps label 4 and ran after session 5; it started 4 h 08 min after session 5 ended (`2026-11-28T15:04:29.032276+05:30` → `2026-11-28T19:13:05.237047+05:30`). Order by start time is Amendment 8 §4.2.
+
+Sessions counting toward L8: **5 of 5** (`L8-session1-20261126T082823371675Z`, `L8-session2-20261126T153321561999Z`, `L8-session3-20261127T133246486257Z`, `L8-session5-20261128T091027900140Z`, `L8-session4-20261128T134305170500Z`, in start-time order). The L8 verdict is in `docs/results/l8-result.md`.
