@@ -1,8 +1,13 @@
-# Ledger progress — updated 2026-11-26
+# Ledger progress — updated 2026-12-03
 
 BUILD_STATE.md retains the historical session logs; the results ledger retains all original
 measurement targets and failed results. The section after this one is the 2026-10-09 snapshot,
 kept as written except where marked.
+
+## Status on 2026-12-03
+
+P0.2 is frozen. The owner committed the 220-question set in `ee6b16d` and PR #63 merged it into
+main. L2 still needs a recorded count of answered turns. L3 still needs the owner's blind labels.
 
 ## Status on 2026-11-26
 
@@ -25,8 +30,8 @@ kept as written except where marked.
   B = 62.314840851717335 tok/s; [`l8-result.md`](results/l8-result.md), sessions in
   [`l8-sessions.md`](results/l8-sessions.md)). L9 and L10 not measured.
 - L2: the workload runner can pace and resume, and `scripts/l2_question_set.py` validates and freezes a
-  question set (PR #49). The owner wrote the real-document question set on 2026-11-28 (220 questions
-  over the 22-paper corpus); it is not frozen yet, and no L2 turns are recorded.
+  question set (PR #49). The owner subsequently froze the real-document question set on 2026-11-28 (220 questions
+  over the 22-paper corpus, PR #63).
 
 ## Completed in the session of 2026-10-09
 
@@ -55,9 +60,9 @@ with 6 slow tests deselected; the prepared fix checkout separately passed all 74
 | Item | What remains |
 |---|---|
 | Personal ownership | Owner rewrites/explanations are not satisfied by integrating AI-written fixes. |
-| P0 question set | The owner-authored real-document question set was never supplied here. Historical probe results stay intact. |
+| P0 question set | Complete. The owner-authored set is in `workloads/p02.json` at freeze commit `ee6b16d`. |
 | L1 final / ADR-006a | ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
-| L2 | At least 200 Nexus scripted turns over chosen real documents. Not run (status above). |
+| L2 | At least 200 Nexus scripted turns over chosen real documents. A measurement row is still pending. |
 | L3 | At least 50 unseen real turns, labelled blind by the owner before scorer output. No labels created or opened this session. |
 | L5/L5b realism | Existing measurements use deterministic agents/judges. Real stochastic-agent false-block evidence is still absent. |
 | L6 | Gate wall-clock in an agent repository's CI remains unmeasured. This repo's synthetic Action test is a separate verification. |
