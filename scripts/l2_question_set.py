@@ -129,11 +129,23 @@ def cmd_verify(args) -> int:
     if frozen != data:
         print(f"error: {rel} differs from the frozen copy in {args.commit}", file=sys.stderr)
         return 1
-    workload = json.loads(data)
-    questions = [q["question"] for q in workload["questions"]]
-    errors, _ = check(questions)
-    if errors or workload.get("dataset") != DATASET:
-        print(f"error: frozen set no longer validates: {errors or 'dataset label'}", file=sys.stderr)
+    try:
+        workload = json.loads(data)
+        rows = workload["questions"]
+        questions = [q["question"] for q in rows]
+        ids = [q["id"] for q in rows]
+        errors, _ = check(questions)
+        if len(set(ids)) != len(ids):
+            errors.append("duplicate question id")
+        if not all(isinstance(i, str) and re.fullmatch(r"[A-Za-z0-9._:-]{1,60}", i) for i in ids):
+            errors.append("invalid question id")
+        if not NAME.fullmatch(workload["name"]) or workload.get("dataset") != DATASET:
+            errors.append("invalid workload name or dataset")
+    except (ValueError, TypeError, KeyError, AttributeError) as exc:
+        print(f"error: invalid frozen workload: {exc}", file=sys.stderr)
+        return 1
+    if errors:
+        print(f"error: frozen set no longer validates: {errors}", file=sys.stderr)
         return 1
     print(json.dumps({"workload": str(rel), "commit": args.commit, "questions": len(questions),
                       "sha256": hashlib.sha256(data).hexdigest(), "frozen": True}))  # fmt: skip

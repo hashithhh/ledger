@@ -28,8 +28,12 @@ app.kubernetes.io/component: {{ .component }}
 {{- printf "%s:%s" .Values.image.repository ($tag | toString) -}}
 {{- end -}}
 
+{{- define "ledger.apiName" -}}
+{{- printf "%s-api" (include "ledger.fullname" . | trunc 59 | trimSuffix "-") -}}
+{{- end -}}
+
 {{- define "ledger.postgresHost" -}}
-{{- printf "%s-postgres" (include "ledger.fullname" .) -}}
+{{- printf "%s-postgres" (include "ledger.fullname" . | trunc 54 | trimSuffix "-") -}}
 {{- end -}}
 
 {{/* Environment shared by API, worker and the migrate init container. */}}

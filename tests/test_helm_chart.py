@@ -52,3 +52,30 @@ def test_argocd_application_deploys_this_chart_at_the_synced_commit():
         assert name.split(".")[0].split("[")[0] in values, name
     auto = app["spec"]["syncPolicy"]["automated"]
     assert auto["prune"] is True and auto["selfHeal"] is True
+
+
+def test_long_helm_release_renders_valid_service_names():
+    import shutil
+    import subprocess
+
+    import pytest
+
+    helm = shutil.which("helm")
+    if not helm:
+        pytest.skip("helm is unavailable")
+    output = subprocess.check_output(
+        [
+            helm,
+            "template",
+            "a" * 53,
+            str(CHART),
+            "--set-string",
+            "image.tag=test",
+            "--set",
+            "secrets.existingSecret=test",
+        ],
+        text=True,
+    )
+    services = [doc["metadata"]["name"] for doc in yaml.safe_load_all(output) if doc["kind"] == "Service"]
+    assert len(services) == 2
+    assert all(len(name) <= 63 for name in services), services

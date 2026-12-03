@@ -81,6 +81,8 @@ class NexusQueryAgent:
             not isinstance(data.get(field), str) for field in ("response", "model_used", "agent_name")
         ):
             raise AgentError("Nexus query response is missing response/model_used/agent_name strings")
+        if not data["response"].strip():
+            raise AgentError("Nexus query returned a blank response")
         return {
             "output": data["response"],
             "model": data["model_used"],
