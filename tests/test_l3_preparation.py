@@ -44,6 +44,8 @@ def test_prepare_without_labelling(fresh_db_url, migrated_db_url, tmp_path):
     picked = candidates / "picked.jsonl"
     seen = tmp_path / "seen.jsonl"
     seen.write_text(json.dumps({"id": f"nexus-{uuid.UUID(int=1)}"}))
+    l1b_seen = tmp_path / "l1b-seen.jsonl"
+    l1b_seen.write_text(json.dumps({"id": f"nexus-{uuid.UUID(int=2)}"}))
     labels = candidates / "owner.jsonl"
 
     def run(*args, stdin=None):
@@ -58,11 +60,14 @@ def test_prepare_without_labelling(fresh_db_url, migrated_db_url, tmp_path):
         export,
         "--exclude",
         seen,
-        "--before",
-        "2026-01-04T00:00:00Z",
+        l1b_seen,
         "--out",
         picked,
     )
+    # Rows 3 and 4 stand for unseen Nexus turns immediately before and at the L2 start.
+    assert {json.loads(line)["id"] for line in picked.read_bytes().splitlines()} == {
+        f"nexus-{uuid.UUID(int=i)}" for i in (3, 4)
+    }
     assert "0 label(s) written" in run(
         "-m", "ledger.labelling", "--turns", picked, "--labels", labels, stdin="q\n"
     )
