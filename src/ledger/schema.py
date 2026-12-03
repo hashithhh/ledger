@@ -128,7 +128,7 @@ class TracePayload(_Strict):
             raise ValueError(f"unstorable value at {problem}")
         return self
 
-    def canonical_sha256(self) -> bytes:
+    def canonical_sha256(self, *, legacy_turn_order: bool = False) -> bytes:
         """Hash of the payload's canonical JSON: the idempotency fingerprint for a trace.
 
         Raises ValueError rather than fingerprint a non-finite number: model_dump(mode="json") would turn NaN
@@ -139,7 +139,8 @@ class TracePayload(_Strict):
         if problem:
             raise ValueError(f"cannot fingerprint: unstorable value at {problem}")
         data = self.model_dump(mode="json")
-        data["turns"] = sorted(data["turns"], key=lambda t: t["turn_index"])
+        if not legacy_turn_order:
+            data["turns"].sort(key=lambda t: t["turn_index"])
         doc = json.dumps(
             data,
             sort_keys=True,

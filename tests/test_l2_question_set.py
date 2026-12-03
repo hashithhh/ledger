@@ -101,3 +101,27 @@ def test_verify_checks_the_file_against_its_freeze_commit(tmp_path, capsys, monk
     out.write_bytes(out.read_bytes().replace(b"FAKE filler 3 ", b"FAKE filler 3 edited "))
     assert qs.main(["verify", str(out), "--commit", sha]) == 1
     assert "differs from the frozen copy" in capsys.readouterr().err
+
+
+def test_verify_refuses_a_frozen_set_the_runner_cannot_load(tmp_path, monkeypatch, capsys):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q")
+    out = repo / "fixture.json"
+    data = qs.build_workload(_fake(200), "fixture", "0" * 64)
+    data["questions"][1]["id"] = data["questions"][0]["id"]
+    out.write_bytes(qs.dumps(data))
+    _git(repo, "add", out.name)
+    _git(
+        repo,
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=test@users.noreply.github.com",
+        "commit",
+        "-qm",
+        "fixture",
+    )
+    monkeypatch.chdir(repo)
+    assert qs.main(["verify", str(out), "--commit", "HEAD"]) == 1
+    assert "duplicate question id" in capsys.readouterr().err
