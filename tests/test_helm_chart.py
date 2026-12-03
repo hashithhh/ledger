@@ -52,3 +52,10 @@ def test_argocd_application_deploys_this_chart_at_the_synced_commit():
         assert name.split(".")[0].split("[")[0] in values, name
     auto = app["spec"]["syncPolicy"]["automated"]
     assert auto["prune"] is True and auto["selfHeal"] is True
+
+
+def test_bundled_postgres_password_is_passed_to_libpq_outside_the_uri():
+    # Substituting a raw password such as "test/a?b" into a URI changes its parsed host/database.
+    template = (CHART / "templates/_helpers.tpl").read_text()
+    assert "- name: PGPASSWORD" in template
+    assert "$(LEDGER_DB_PASSWORD)" not in template

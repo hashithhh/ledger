@@ -325,3 +325,14 @@ def test_runbook_path_b_count_sql_counts_answered_questions_once(tmp_path, live_
         assert count() == 5
         wl.run_workload(w, ok, client, run_label="c", offset=1)  # a wrong offset re-asks q1..q4
         assert count() == 5  # each question id counts once
+
+
+def test_infinite_interval_is_refused_before_the_first_call(tmp_path):
+    with pytest.raises(wl.WorkloadError, match="interval"):
+        wl.run_workload(
+            _many(tmp_path, 1),
+            lambda q, d: pytest.fail("called"),
+            _Rec(),
+            run_label="r",
+            min_interval=float("inf"),
+        )

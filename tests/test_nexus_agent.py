@@ -93,3 +93,15 @@ def test_missing_credentials_and_invalid_timeouts_fail_before_calls():
     assert instance.model is None and instance.timeout == 120
     with pytest.raises(AgentError, match="nonblank"):
         instance({"question": ""}, {})
+
+
+@pytest.mark.parametrize("empty", ["", "  "])
+def test_blank_nexus_response_is_an_agent_error(empty):
+    response = {"response": empty, "model_used": "fixture", "agent_name": "fixture"}
+    agent = NexusQueryAgent(
+        "http://fixture/query",
+        "fixture",
+        transport=httpx.MockTransport(lambda _: httpx.Response(200, json=response)),
+    )
+    with pytest.raises(AgentError):
+        agent({"question": "FAKE?"}, {})
