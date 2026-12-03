@@ -146,7 +146,7 @@ def _print_run(run: dict) -> None:
 def execute_run(
     client, agent, documents: dict, *, k: int | None = None, min_passes: int | None = None,
     label: str | None = None, agent_name: str | None = None, timeout: float = 600.0, poll: float = 1.0,
-    between_polls=None,
+    between_polls=None, validate_suite=None,
 ) -> dict:  # fmt: skip
     """The gate: open an eval run, invoke the agent on every case attempt, post the attempts, poll until
     decided (or timeout). Returns the last GET of the run. `client` needs `request(method, path, json=)`;
@@ -159,6 +159,8 @@ def execute_run(
     if min_passes is not None:
         body["min_passes"] = min_passes
     run = client.request("POST", "/v1/eval-runs", json=body)
+    if validate_suite is not None:
+        validate_suite(run["cases"])
     for case in run["cases"]:
         if not case["runnable"]:
             continue

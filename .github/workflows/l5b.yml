@@ -1,0 +1,39 @@
+name: L5b unchanged Nexus
+run-name: L5b ${{ inputs.campaign }} trial ${{ inputs.trial }}
+on:
+  workflow_dispatch:
+    inputs:
+      campaign:
+        description: Unique campaign ID
+        required: true
+        type: string
+      trial:
+        description: Trial number (1 through 20)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    env:
+      LEDGER_URL: ${{ vars.L5B_LEDGER_URL }}
+      NEXUS_QUERY_URL: ${{ vars.L5B_NEXUS_QUERY_URL }}
+      NEXUS_MODEL: ${{ vars.L5B_NEXUS_MODEL }}
+      NEXUS_REVISION: ${{ vars.L5B_NEXUS_REVISION }}
+      LEDGER_API_KEY: ${{ secrets.L5B_LEDGER_API_KEY }}
+      NEXUS_API_TOKEN: ${{ secrets.L5B_NEXUS_API_TOKEN }}
+      L5B_CAMPAIGN: ${{ inputs.campaign }}
+      TRIAL: ${{ inputs.trial }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.13"}
+      - run: python -m pip install .
+      - run: python -m ledger.bench.l5b trial --number "$TRIAL" --out-dir result
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: l5b-trial
+          path: result/trial-*.json
+          if-no-files-found: error
