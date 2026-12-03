@@ -88,7 +88,15 @@ def _insert_or_replay(
         (ident.project_id, payload.trace_id, fingerprint, payload.agent, Jsonb(payload.metadata), len(turns)),
     ).fetchone()
     if created is None:
-        if _fingerprint_of(conn, ident, payload.trace_id) != fingerprint:
+        stored = _fingerprint_of(conn, ident, payload.trace_id)
+        if stored != fingerprint and stored == payload.canonical_sha256(legacy_turn_order=True):
+            # An exact pre-#55 replay proves the original bytes. Future replays may use any turn order.
+            conn.execute(
+                "UPDATE traces SET payload_sha256 = %s WHERE project_id = %s AND trace_id = %s "
+                "AND payload_sha256 = %s",
+                (fingerprint, ident.project_id, payload.trace_id, stored),
+            )
+        elif stored != fingerprint:
             raise HTTPException(
                 409,
                 detail={
