@@ -69,3 +69,32 @@ the owner can enable pull_request triggering and the required check.
 responses, failures without retries or response-body leakage, URL validation and configuration.
 No live Nexus query, model call, L2 measurement or L6 measurement was made in this implementation.
 The existing Nexus worktree contained unrelated application changes; those are untouched.
+
+## L5b after L2
+
+Use a dedicated Ledger project with reviewed, promoted task-completion cases and a worker configured
+with a real judge. Keep the Nexus deployment, model, sampling settings, documents, Ledger deployment
+and judge fixed for all trials. Set NEXUS_MODEL to the exact model identifier Nexus returns and
+NEXUS_REVISION to the deployed commit. Supply LEDGER_URL, LEDGER_API_KEY, NEXUS_QUERY_URL and
+NEXUS_API_TOKEN as above. The token must remain valid throughout the run.
+
+From the checkout with the Ledger client installed, the local gate campaign runs immediately against those
+endpoints. Use a fresh directory for each campaign. It records only counts, digests, versions and run IDs.
+
+```bash
+python -m ledger.bench.l5b local --out-dir "scratchpad/l5b-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
+For the registered **20 CI runs**, configure Ledger repository variables L5B_LEDGER_URL,
+L5B_NEXUS_QUERY_URL, L5B_NEXUS_MODEL and L5B_NEXUS_REVISION, and secrets L5B_LEDGER_API_KEY and
+L5B_NEXUS_API_TOKEN. Both endpoints must be reachable from GitHub's runners. With gh authenticated,
+jq installed and the Ledger Python environment active, run:
+
+```bash
+bash scripts/l5b-ci.sh
+```
+
+Each dispatch runs the actual gate at k=3 and min_passes=2. A regression contributes one false block.
+An infrastructure failure leaves the campaign incomplete. The report checks the suite digest, model,
+deployment revision, Ledger commit and distinct run IDs before computing the rate. Record the
+agent's sampling configuration and judge setup alongside the report. A local campaign is a local result.
