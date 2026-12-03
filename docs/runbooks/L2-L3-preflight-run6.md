@@ -102,14 +102,14 @@ Overlap protection that already exists: if the turns file is under `probe/candid
 
 ```bash
 # From the repository root, with the read-only Nexus DSN and Ledger DSN exported.
-: "${NEXUS_EXPORT_DSN:?}" "${LEDGER_DATABASE_URL:?}" "${RUN_START:?recorded L2 start in UTC}"
+: "${NEXUS_EXPORT_DSN:?}" "${LEDGER_DATABASE_URL:?}"
 python probe/export_nexus_turns.py --out probe/candidates/nexus_turns.jsonl
-python probe/sample_l3.py --before "$RUN_START"
+python probe/sample_l3.py
 python -m ledger.labelling --turns probe/candidates/l3_turns.jsonl --labels probe/candidates/l3_labels.jsonl
 # The owner answers blind. 'q' stops and rerunning resumes. See section 6.
 sha256sum probe/candidates/l3_labels.jsonl     # commit THIS hash (BUILD_STATE / results ledger) before any scorer runs
 ```
-Sampling excludes P0 and L1b ids and all exports at or after the recorded L2 start. The seed is 20261004. Both output commands refuse to overwrite.
+The sampler excludes P0 and L1b ids. L2 start time is not a sampling criterion. Apply the ordering rule in section 1 and the score checks in section 6 before labelling. In particular, Path B uses workload trace ids, so a Nexus id lookup alone cannot establish that a Path B turn is unseen. The seed is 20261004. Both output commands refuse to overwrite.
 **Where the labels land:** `probe/candidates/l3_labels.jsonl`, one JSON line per turn
 `{id, task_completed, grounded, order, seed, labelled_at_utc}`. `probe/candidates/` is **gitignored**
 (`.gitignore:26`), so the file itself is not committed; commit its SHA-256 (ADR-006a item 2 allows either).
