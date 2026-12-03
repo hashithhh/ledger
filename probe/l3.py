@@ -1,4 +1,5 @@
 """Score frozen blind labels with the canonical local scorers and report L3 agreement."""
+
 from __future__ import annotations
 
 import argparse
@@ -10,12 +11,12 @@ from statistics import NormalDist
 
 import numpy as np
 import yaml
+from ledger_judge_probe import bootstrap_ci, cohen_kappa, spearman
 
 from ledger.scorers.base import TurnView
 from ledger.scorers.decomposed import DecomposedTaskCompletionScorer
 from ledger.scorers.judge import JudgeClient, JudgeConfig, JudgeError
 from ledger.scorers.llm import GroundednessScorer
-from ledger_judge_probe import bootstrap_ci, cohen_kappa, spearman
 
 ROOT = Path(__file__).resolve().parent
 
@@ -38,7 +39,10 @@ def agreement(scores, gold, seed):
     kappa = cohen_kappa(passes, labels) if n else math.nan
     table = [[int(np.sum((labels == g) & (passes == p))) for p in (0, 1)] for g in (0, 1)]
     return {
-        "n": n, "rho": rho, "rho_fisher_95": fisher, "kappa": kappa,
+        "n": n,
+        "rho": rho,
+        "rho_fisher_95": fisher,
+        "kappa": kappa,
         "rho_bootstrap_95": bootstrap_ci(spearman, [values, labels], **boot),
         "kappa_bootstrap_95": bootstrap_ci(cohen_kappa, [passes, labels], **boot),
         "table_actual_rows_predicted_columns_fail_pass": table,
@@ -99,30 +103,57 @@ def main(argv=None):
 
     cfg = yaml.safe_load((ROOT / "v3/config.yaml").read_bytes())
     local = next(j for j in cfg["judges"] if j["name"] == "local")
-    judge = JudgeClient(JudgeConfig(
-        base_url=args.fixture_url or local["base_url"], model=local["model"],
-        temperature=cfg["shipping_temperature"], extra_body=local["extra_body"],
-        max_tokens=cfg["max_tokens"], timeout_s=cfg["timeout_s"],
-    ))
+    judge = JudgeClient(
+        JudgeConfig(
+            base_url=args.fixture_url or local["base_url"],
+            model=local["model"],
+            temperature=cfg["shipping_temperature"],
+            extra_body=local["extra_body"],
+            max_tokens=cfg["max_tokens"],
+            timeout_s=cfg["timeout_s"],
+        )
+    )
     try:
         with args.out.open("x", encoding="utf-8") as out:
+
             def record(row):
                 out.write(json.dumps(json_safe(row), allow_nan=False) + "\n")
                 out.flush()
 
-            record({"fixture": bool(args.fixture_url), "labels_sha256": args.labels_sha256,
-                    "turns_sha256": hashlib.sha256(turn_bytes).hexdigest(), "seed": args.seed,
-                    "labelled": len(labels), "bootstrap_resamples": 10000,
-                    "threshold": 0.5, "temperature": judge.config.temperature, "runs_per_turn": 1})
-            for scorer, field in ((DecomposedTaskCompletionScorer(judge), "task_completed"),
-                                  (GroundednessScorer(judge), "grounded")):
+            record(
+                {
+                    "fixture": bool(args.fixture_url),
+                    "labels_sha256": args.labels_sha256,
+                    "turns_sha256": hashlib.sha256(turn_bytes).hexdigest(),
+                    "seed": args.seed,
+                    "labelled": len(labels),
+                    "bootstrap_resamples": 10000,
+                    "threshold": 0.5,
+                    "temperature": judge.config.temperature,
+                    "runs_per_turn": 1,
+                }
+            )
+            for scorer, field in (
+                (DecomposedTaskCompletionScorer(judge), "task_completed"),
+                (GroundednessScorer(judge), "grounded"),
+            ):
                 scores, gold, failures = [], [], []
                 for key, label in labels.items():
                     t = turns[key]
-                    view = TurnView(turn_id=key, project_id=0, content_stored=True, input=t["question"],
-                                    output=t["answer"], retrieved_context=t["retrieved_context"],
-                                    tool_calls=t["tool_calls"], tool_calls_meta=[], tools_declared=[],
-                                    agent_model=None, expected_min_steps=None, metadata={})
+                    view = TurnView(
+                        turn_id=key,
+                        project_id=0,
+                        content_stored=True,
+                        input=t["question"],
+                        output=t["answer"],
+                        retrieved_context=t["retrieved_context"],
+                        tool_calls=t["tool_calls"],
+                        tool_calls_meta=[],
+                        tools_declared=[],
+                        agent_model=None,
+                        expected_min_steps=None,
+                        metadata={},
+                    )
                     try:
                         result = scorer.score(view)
                     except JudgeError as exc:
@@ -133,10 +164,22 @@ def main(argv=None):
                     else:
                         scores.append(result.value)
                         gold.append(label[field])
-                        record({"scorer": scorer.name, "id": key, "value": result.value,
-                                "parse_attempts": result.details["parse_attempts"]})
-                record({"scorer": scorer.name, "version": scorer.version, "parse_failures": failures,
-                        "agreement": agreement(scores, gold, args.seed)})
+                        record(
+                            {
+                                "scorer": scorer.name,
+                                "id": key,
+                                "value": result.value,
+                                "parse_attempts": result.details["parse_attempts"],
+                            }
+                        )
+                record(
+                    {
+                        "scorer": scorer.name,
+                        "version": scorer.version,
+                        "parse_failures": failures,
+                        "agreement": agreement(scores, gold, args.seed),
+                    }
+                )
             record({"complete": True})
     finally:
         judge.close()
