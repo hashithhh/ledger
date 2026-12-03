@@ -62,3 +62,20 @@ Nothing was changed: these are recommendations for the owner.
 - **Overclaim in `pyproject.toml` `description`**: "deduplicated candidate cases". Dedup folding is OFF by default
   (ADR-017), and the structural and embedding dedup failed their kill threshold (L4, L4c). Suggested wording: "candidate
   cases with recorded signatures". Not changed by this read-only item.
+
+## Historical scan of 2026-11-12
+
+The local scan report at `scratchpad/publish-scan/report.md` records seven remote branch tips
+and one additional local tip, `192c251`. Together they contained 184 reachable commits, including
+181 reachable from remote refs. Gitleaks 8.30.1 used its default rules and scanned 182 commits
+with patches. The other two were merges with empty combined diffs. The separate blob search
+covered 981 blobs.
+
+The two tracked generic-key hits were verified fixture digests. Six additional hits in the then
+untracked Linux fixtures were also digests. Other findings included documented development
+credentials, placeholders, historical author and committer metadata, local paths, hardware
+identifiers and machine inventory. The scanner reported zero leaks in the 13 Actions run logs
+available that day. The GHCR inventory could not be verified with the token used for the scan.
+
+The owner-specific identifier list was unavailable. Issue #12 remains open for that search
+against the tree, every ref and the Actions logs. These counts describe the 2026-11-12 scan.
