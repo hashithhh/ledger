@@ -35,11 +35,11 @@ app.kubernetes.io/component: {{ .component }}
 {{/* Environment shared by API, worker and the migrate init container. */}}
 {{- define "ledger.env" -}}
 {{- if .Values.postgres.enabled }}
-- name: LEDGER_DB_PASSWORD
+- name: PGPASSWORD
   valueFrom:
     secretKeyRef: {name: {{ include "ledger.secret" . }}, key: postgres-password}
 - name: LEDGER_DATABASE_URL
-  value: {{ printf "postgresql://%s:$(LEDGER_DB_PASSWORD)@%s:5432/%s" .Values.postgres.user (include "ledger.postgresHost" .) .Values.postgres.database | quote }}
+  value: {{ printf "postgresql://%s@%s:5432/%s" .Values.postgres.user (include "ledger.postgresHost" .) .Values.postgres.database | quote }}
 {{- else }}
 - name: LEDGER_DATABASE_URL
   valueFrom:

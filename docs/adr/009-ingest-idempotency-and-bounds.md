@@ -5,8 +5,9 @@ Owner-owned module (vault item 1.4 🧑): the owner rewrites `src/ledger/api/ing
 `tests/test_ingest.py`; this ADR records what the draft and its tests assume.
 
 > **Amendment (2026-11-26, owner):** turn-list order is not part of a trace's identity (turn-order analysis, option B):
-> `canonical_sha256` will sort turns by `turn_index`. Implemented in the owner's `schema.py` rewrite before L2; until
-> then a reordered resend gets 409. One golden fingerprint is re-pinned with that change.
+> `canonical_sha256` sorts turns by `turn_index`. For an old trace originally sent out of index order,
+> the first replay must reproduce its original order to prove the stored fingerprint. That exact replay
+> upgrades the fingerprint in the same transaction. Later replays can use any order.
 
 ## Decision
 
