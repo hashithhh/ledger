@@ -1,7 +1,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "ledger.fullname" . }}-api
+  name: {{ include "ledger.apiName" . }}
   labels:
     {{- include "ledger.labels" . | nindent 4 }}
     app.kubernetes.io/component: api

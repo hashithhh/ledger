@@ -28,18 +28,22 @@ app.kubernetes.io/component: {{ .component }}
 {{- printf "%s:%s" .Values.image.repository ($tag | toString) -}}
 {{- end -}}
 
+{{- define "ledger.apiName" -}}
+{{- printf "%s-api" (include "ledger.fullname" . | trunc 59 | trimSuffix "-") -}}
+{{- end -}}
+
 {{- define "ledger.postgresHost" -}}
-{{- printf "%s-postgres" (include "ledger.fullname" .) -}}
+{{- printf "%s-postgres" (include "ledger.fullname" . | trunc 54 | trimSuffix "-") -}}
 {{- end -}}
 
 {{/* Environment shared by API, worker and the migrate init container. */}}
 {{- define "ledger.env" -}}
 {{- if .Values.postgres.enabled }}
-- name: PGPASSWORD
+- name: LEDGER_DB_PASSWORD
   valueFrom:
     secretKeyRef: {name: {{ include "ledger.secret" . }}, key: postgres-password}
 - name: LEDGER_DATABASE_URL
-  value: {{ printf "postgresql://%s@%s:5432/%s" .Values.postgres.user (include "ledger.postgresHost" .) .Values.postgres.database | quote }}
+  value: {{ printf "postgresql://%s:$(LEDGER_DB_PASSWORD)@%s:5432/%s" .Values.postgres.user (include "ledger.postgresHost" .) .Values.postgres.database | quote }}
 {{- else }}
 - name: LEDGER_DATABASE_URL
   valueFrom:
