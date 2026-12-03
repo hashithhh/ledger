@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import math
 import os
 import re
 import sys
@@ -141,7 +142,7 @@ def run_workload(
         raise WorkloadError(f"run_label {run_label!r} must match {SAFE.pattern}")
     if offset < 0 or offset > len(workload.questions):
         raise WorkloadError(f"offset {offset} is outside 0..{len(workload.questions)}")
-    if min_interval < 0 or min_interval != min_interval:
+    if min_interval < 0 or not math.isfinite(min_interval):
         raise WorkloadError("min_interval must be a non-negative number of seconds")
     if max_consecutive_errors is not None and max_consecutive_errors < 1:
         raise WorkloadError("max_consecutive_errors must be at least 1")
