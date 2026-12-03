@@ -101,27 +101,15 @@ Overlap protection that already exists: if the turns file is under `probe/candid
 ## 4. L3: the exact commands (owner runs; Git Bash from the repo root)
 
 ```bash
-cd /d/PROJECTS/Ledger
-export NEXUS_EXPORT_DSN='postgresql://<readonly-user>@<host>:5432/research_platform'   # password via PGPASSWORD
-python probe/export_nexus_turns.py --out probe/candidates/nexus_turns.jsonl   # refuses to overwrite; never writes probe/data
-# keep only turns no scorer has seen: drop the P0 and L1b ids, then a seeded random sample (prints counts only)
-python - <<'PY'
-import json, random
-from pathlib import Path
-seen = {json.loads(l)["id"] for f in ("probe/data/turns.jsonl", "probe/v3/data/turns.jsonl")
-        for l in Path(f).read_text(encoding="utf-8").splitlines() if l.strip()}
-rows = [json.loads(l) for l in Path("probe/candidates/nexus_turns.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
-pool = [r for r in rows if r["id"] not in seen]
-random.Random(20261004).shuffle(pool)          # record this seed with the result
-pick = pool[:80]
-Path("probe/candidates/l3_turns.jsonl").write_text("".join(json.dumps(r) + "\n" for r in pick), encoding="utf-8")
-print(f"exported {len(rows)}, already seen {len(rows) - len(pool)}, unseen {len(pool)}, picked {len(pick)}")
-PY
+# From the repository root, with the read-only Nexus DSN and Ledger DSN exported.
+: "${NEXUS_EXPORT_DSN:?}" "${LEDGER_DATABASE_URL:?}"
+python probe/export_nexus_turns.py --out probe/candidates/nexus_turns.jsonl
+python probe/sample_l3.py
 python -m ledger.labelling --turns probe/candidates/l3_turns.jsonl --labels probe/candidates/l3_labels.jsonl
-#   add --check <dir> for any other place scorer output might live (e.g. a Ledger export). 'q' stops; rerun resumes.
+# The owner answers blind. 'q' stops and rerunning resumes. See section 6.
 sha256sum probe/candidates/l3_labels.jsonl     # commit THIS hash (BUILD_STATE / results ledger) before any scorer runs
 ```
-The sampling snippet was not run (no export exists); it reads only ids and writes the picked rows, printing counts.
+The sampler excludes P0 and L1b ids. L2 start time is not a sampling criterion. Apply the ordering rule in section 1 and the score checks in section 6 before labelling. In particular, Path B uses workload trace ids, so a Nexus id lookup alone cannot establish that a Path B turn is unseen. The seed is 20261004. Both output commands refuse to overwrite.
 **Where the labels land:** `probe/candidates/l3_labels.jsonl`, one JSON line per turn
 `{id, task_completed, grounded, order, seed, labelled_at_utc}`. `probe/candidates/` is **gitignored**
 (`.gitignore:26`), so the file itself is not committed; commit its SHA-256 (ADR-006a item 2 allows either).
@@ -165,3 +153,23 @@ python -m ledger.labelling --turns probe/candidates/l3_turns.jsonl --labels prob
 It now also writes `probe/candidates/l3_labels.jsonl.keys.jsonl` (opaque key → id). **Do not open that file or the
 labels file until labelling is done**; the screen shows only `key=k…`, never the id. Leaks L-1..L-6 from section 5 are
 closed (tests in `tests/test_labelling_blind.py`; BUILD_STATE run 7 Task 2).
+
+## P6 after the owner freezes the labels
+
+Install the probe dependencies in the Ledger environment. Supply the label digest from the
+pre-scoring commit and the bootstrap seed fixed before labelling. This path implements the
+one-run, ten-minority-label design in ADR-006a. Confirm those proposed choices before labelling.
+Only labelled members of the sampled pool are scored.
+
+```bash
+uv sync --frozen --extra server
+uv pip install --python .venv/bin/python -r probe/requirements.txt
+.venv/bin/python probe/l3.py --turns probe/candidates/l3_turns.jsonl \
+  --labels probe/candidates/l3_labels.jsonl --labels-sha256 "${L3_LABELS_SHA256:?}" \
+  --seed "${L3_BOOTSTRAP_SEED:?}" --out probe/candidates/l3-agreement.jsonl
+```
+
+For each scorer, report the labelled and parsed counts, parse failures, rank correlation and
+Fisher and paired bootstrap intervals, and kappa at 0.5 with its paired bootstrap interval.
+The agreement row also records the confusion table and base rates. An interrupted report lacks
+the final complete record. The owner applies ADR-006a to task completion after reviewing the data.

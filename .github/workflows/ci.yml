@@ -41,7 +41,13 @@ jobs:
           uv run check-jsonschema --builtin-schema vendor.github-actions action.yml
           uv run check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml docs/examples/*.yml
           uv run actionlint .github/workflows/*.yml docs/examples/*.yml
-      - run: uv run pytest -q -m "not slow"
+      - run: uv run pytest -q -m "not slow" --ignore=tests/test_nexus_gate_rehearsal.py
+      - name: Rehearse the Nexus gate on loopback fixtures
+        run: uv run pytest -q tests/test_nexus_gate_rehearsal.py
+      - name: Check L3 agreement on frozen FAKE inputs
+        run: |
+          uv pip install --python .venv/bin/python -r probe/requirements.txt
+          .venv/bin/python -m pytest -q probe/tests/test_l3.py
 
   web:
     runs-on: ubuntu-latest
