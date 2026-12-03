@@ -37,7 +37,7 @@ WITH first_run AS (
     SELECT DISTINCT ON (r.message_id)
            r.id, r.message_id, r.query, r.answer, r.status, r.created_at
     FROM attribution_runs AS r
-    ORDER BY r.message_id, r.created_at ASC
+    ORDER BY r.message_id, r.created_at ASC, r.id
 )
 SELECT fr.id          AS run_id,
        fr.message_id  AS message_id,
@@ -60,7 +60,7 @@ LEFT JOIN LATERAL (
     ORDER BY cm.created_at ASC
     LIMIT 1
 ) AS m ON TRUE
-ORDER BY fr.created_at ASC
+ORDER BY fr.created_at ASC, fr.id
 """
 
 

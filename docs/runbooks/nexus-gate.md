@@ -30,7 +30,8 @@ Freeze your question set over real documents before running. Those documents mus
 loaded in Nexus; the bridge does not upload the workload's documents. Then:
 
 ~~~bash
-python -m ledger.workload workloads/YOUR-FROZEN-REAL-DOCUMENT-SET.json   --run-label YOUR-VERSIONED-RUN --agent ledger.adapters.nexus_agent:agent   --ledger-url YOUR_LEDGER_URL
+python -m ledger.workload "${FROZEN_WORKLOAD:?}" --run-label "${RUN_LABEL:?}" \
+  --agent ledger.adapters.nexus_agent:agent --ledger-url "${LEDGER_URL:?}" --api-key-env LEDGER_API_KEY
 ~~~
 
 Set the workload JSON dataset field to nexus-scripted-workload; it is not a CLI flag.
