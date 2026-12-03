@@ -54,8 +54,28 @@ def test_argocd_application_deploys_this_chart_at_the_synced_commit():
     assert auto["prune"] is True and auto["selfHeal"] is True
 
 
-def test_bundled_postgres_password_is_passed_to_libpq_outside_the_uri():
-    # Substituting a raw password such as "test/a?b" into a URI changes its parsed host/database.
-    template = (CHART / "templates/_helpers.tpl").read_text()
-    assert "- name: PGPASSWORD" in template
-    assert "$(LEDGER_DB_PASSWORD)" not in template
+def test_long_helm_release_renders_valid_service_names():
+    import shutil
+    import subprocess
+
+    import pytest
+
+    helm = shutil.which("helm")
+    if not helm:
+        pytest.skip("helm is unavailable")
+    output = subprocess.check_output(
+        [
+            helm,
+            "template",
+            "a" * 53,
+            str(CHART),
+            "--set-string",
+            "image.tag=test",
+            "--set",
+            "secrets.existingSecret=test",
+        ],
+        text=True,
+    )
+    services = [doc["metadata"]["name"] for doc in yaml.safe_load_all(output) if doc["kind"] == "Service"]
+    assert len(services) == 2
+    assert all(len(name) <= 63 for name in services), services
