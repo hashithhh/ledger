@@ -22,7 +22,7 @@ spec:
       args:
         - |
           import json, urllib.request
-          url = "http://{{ include "ledger.fullname" . }}-api:{{ .Values.api.service.port }}/healthz"
+          url = "http://{{ include "ledger.apiName" . }}:{{ .Values.api.service.port }}/healthz"
           body = json.load(urllib.request.urlopen(url, timeout=10))
           assert body == {"status": "ok", "db": "ok"}, body
           print("healthz ok:", body)
