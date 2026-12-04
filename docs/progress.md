@@ -9,11 +9,11 @@ measurement targets and failed results. Earlier dated entries document the scope
   the 200-turn target.
 - **L3** — Record scorer agreement against 50 blind owner labels on real turns.
 - **L1 final** — Record the final judge-noise measurement.
-- **L5b** — Record the false-block rate on the unchanged stochastic Nexus agent with a real judge.
 - **Release** — Publish the release.
 
-The owner descoped L6, L9, and L10 on 2026-12-04 because the calendar time and owner effort would
-delay the remaining release work. See the [scope decision](decisions/descope-2026-12-04.md).
+The owner descoped L6, L9, and L10 on 2026-12-04 to limit calendar time and owner effort. The owner
+also descoped stochastic L5b because the full campaign costs an estimated 138,000 Groq tokens per
+promoted case. [Scope decision](decisions/descope-2026-12-04.md)
 
 **Post-release ownership block.** The personal rewrites and explanations are guided by the
 [owner adoption sheets](review/adoption/ADOPTION-ORDER.md).
@@ -69,7 +69,7 @@ shared_buffers 16 MB, loopback port 55433). These timings are not L6 and are not
 the old low-memory/fsync-off sessions. A pre-change baseline reproduced 12 failures/550 passes
 with 6 slow tests deselected; the prepared fix checkout separately passed all 743 tests.
 
-## Still requires evidence or owner participation (2026-10-09 table; L1 and L2 rows updated 2026-11-26)
+## Evidence and owner participation (2026-10-09 table, with later scope updates)
 
 | Item | What remains |
 |---|---|
@@ -78,7 +78,7 @@ with 6 slow tests deselected; the prepared fix checkout separately passed all 74
 | L1 final / ADR-006a | ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
 | L2 | At least 200 Nexus scripted turns over chosen real documents. A measurement row is still pending. |
 | L3 | At least 50 unseen real turns, labelled blind by the owner before scorer output. No labels created or opened this session. |
-| L5/L5b realism | Existing measurements use deterministic agents/judges. Real stochastic-agent false-block evidence is still absent. |
+| L5b (stochastic Nexus) | DESCOPED 2026-12-04 (owner): not measured. The existing L5 and L5b measurements use a deterministic agent and judge. |
 | L6 | Gate wall-clock in an agent repository's CI remains unmeasured. This repo's synthetic Action test is a separate verification. |
 | Nexus workflow | Ledger example and runbook are committed; manual workflow is published in Nexus at `6838335`. Configure live services/secrets and a reviewed task-completion suite, then dispatch it. Application code is untouched. |
 | Public release | Repository remains private; historical author-email review/rewrite remains an owner publication decision. |
