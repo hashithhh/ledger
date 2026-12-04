@@ -204,7 +204,7 @@ run conditions, and evidence. Each verdict below applies to the stated setup.
 | L4c | **FAIL** | Embedding challenger, 49.0% precision and 100% recall on the held-out synthetic pairs. The precision kill threshold fired. |
 | L5 | **PASS** | Caught 5/5 injected regression kinds with content storage on. The suite was built from the same failure kinds, using a deterministic agent and judge. |
 | L5b (deterministic fixture) | **PASS** | 0/20 false blocks on an unchanged deterministic agent with a deterministic judge. The result was guaranteed by construction. |
-| L5b (stochastic Nexus) | **PENDING** | Registered 20-run false-block campaign on unchanged Nexus with a real judge. |
+| L5b (stochastic Nexus) | **DESCOPED** | The owner's 2026-12-04 decision leaves the 20-run campaign unmeasured. Estimated Groq cost was 138,000 tokens per promoted case. [Scope decision](docs/decisions/descope-2026-12-04.md) |
 | L5c | **FAIL** | Metadata-only gate caught 1/5 injected regression kinds (`path_loop`), as predicted. The kill threshold fired. The agent was deterministic and the reviewer simulated. |
 | L5c-b | **PASS** | 0/20 false blocks on the unchanged metadata-only fixture, guaranteed by construction. |
 | L6 | **DESCOPED** | CI timing not measured. |
@@ -243,13 +243,13 @@ The performance gate claim is **baseline measured, L8 PASS; false-block and dete
 ## Definition of done
 
 The release scope is L2 (Nexus scripted workload), L3 (blind-label agreement), L1 final (judge
-noise), L5b (false blocks on the unchanged stochastic agent with a real judge), and the release.
+noise), and release.
 The ownership block (personal rewrites and explanations) is post-release.
 [Owner scope decision, 2026-12-04](docs/decisions/descope-2026-12-04.md).
 
 ### Release checklist
 
-- [ ] Record the L2, L3, L1 final, and stochastic L5b results in the ledger.
+- [ ] Record the L2, L3, and L1 final results in the ledger.
 - [x] Historical publication scan recorded. [Scan report](docs/review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
 - [x] Release-prep additions checked for common personal identifiers. No matches in the added lines.
 - [ ] Complete the owner-specific identifier scan of files and diffs before publication. The audit
@@ -265,7 +265,6 @@ The ownership block (personal rewrites and explanations) is post-release.
   is not run.
 - **No dedup validation on real traces.** L4 and L4c failed on synthetic data; L4b passed only on
   synthetic data with a designer leak.
-- **Stochastic L5b is pending.** The L5 and L5b fixture results use a deterministic agent and judge.
 - **Owner implementation fixes are integrated.** The 12 previously failing review cases are covered by the
   integrated schema and authentication fixes.
 - **No deletion or retention.** Ledger has no built-in content deletion or retention policy; operators must
