@@ -11,6 +11,12 @@ on:
         description: Trial number (1 through 20)
         required: true
         type: string
+      free_tier_cases:
+        description: Planned promoted case count for Groq free-tier pacing (optional)
+        type: string
+      expected_sha:
+        description: Frozen Ledger commit the dispatch ref must resolve to (optional)
+        type: string
 permissions:
   contents: read
 jobs:
@@ -25,12 +31,24 @@ jobs:
       NEXUS_API_TOKEN: ${{ secrets.L5B_NEXUS_API_TOKEN }}
       L5B_CAMPAIGN: ${{ inputs.campaign }}
       TRIAL: ${{ inputs.trial }}
+      FREE_TIER_CASES: ${{ inputs.free_tier_cases }}
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: {python-version: "3.13"}
       - run: python -m pip install .
-      - run: python -m ledger.bench.l5b trial --number "$TRIAL" --out-dir result
+      - shell: bash
+        run: |
+          if [[ -n $EXPECTED_SHA && $GITHUB_SHA != "$EXPECTED_SHA" ]]; then
+            echo 'Ledger ref moved after the campaign was planned.' >&2
+            exit 2
+          fi
+          args=(trial --number "$TRIAL" --out-dir result)
+          if [[ -n $FREE_TIER_CASES ]]; then
+            args+=(--free-tier-cases "$FREE_TIER_CASES")
+          fi
+          python -m ledger.bench.l5b "${args[@]}"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
