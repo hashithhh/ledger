@@ -62,3 +62,16 @@ def test_wrong_or_empty_suite_refused_before_model_calls():
     for cases in ([], [{"runnable": True, "scorer": "groundedness"}]):
         with pytest.raises(ValueError, match="task-completion-only"):
             l5b.suite_hash(cases)
+
+
+@pytest.mark.parametrize(
+    ("cases", "calls", "tokens", "token_days", "request_days", "trial_days"),
+    [(1, 60, 138000, 1, 1, 1), (10, 600, 1380000, 7, 7, 10), (204, 12240, 28152000, 141, 143, None)],
+)
+def test_free_tier_plan(cases, calls, tokens, token_days, request_days, trial_days):
+    plan = l5b.free_tier_plan(cases)
+    assert plan["calls"] == calls
+    assert plan["tokens"] == tokens
+    assert plan["token_budget_days"] == token_days
+    assert plan["whole_request_days"] == request_days
+    assert plan["whole_trial_days"] == trial_days

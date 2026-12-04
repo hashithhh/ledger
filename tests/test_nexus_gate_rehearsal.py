@@ -13,6 +13,7 @@ from conftest import _app, live_server, make_project
 from fastapi import FastAPI
 from test_cli_run import Worker
 
+from ledger.bench import l5b
 from ledger.bench.fake_judge_server import start_fake_judge
 from ledger.client import LedgerClient
 from ledger.config import Settings
@@ -133,3 +134,44 @@ def test_nexus_gate(nexus_suite, tmp_path):
     )
     run = json.loads(report.read_bytes())
     assert run["state"] == "passed" and run["summary"]["passed"] == 1
+
+
+def test_l5b_trial_artifact(nexus_suite, tmp_path, monkeypatch):
+    out = tmp_path / "result"
+    env = dict(
+        nexus_suite,
+        NEXUS_REVISION="fixture-revision",
+        L5B_CAMPAIGN="fixture-campaign",
+        GITHUB_RUN_ID="1",
+        GITHUB_SHA="fixture-ledger-ref",
+    )
+    for name in (
+        "LEDGER_URL",
+        "LEDGER_API_KEY",
+        "NEXUS_QUERY_URL",
+        "NEXUS_API_TOKEN",
+        "NEXUS_MODEL",
+        "NEXUS_REVISION",
+        "L5B_CAMPAIGN",
+        "GITHUB_RUN_ID",
+        "GITHUB_SHA",
+    ):
+        monkeypatch.setenv(name, env[name])
+    monkeypatch.setattr(l5b, "FREE_TIER_MIN_INTERVAL", 0)
+    args = ["trial", "--number", "1", "--out-dir", str(out), "--free-tier-cases"]
+    with pytest.raises(ValueError, match="quota plan expects 2 promoted cases, found 1"):
+        l5b.main([*args, "2"])
+    assert (
+        l5b.main(["trial", "--number", "1", "--out-dir", str(tmp_path / "valid"), "--free-tier-cases", "1"])
+        == 0
+    )
+    trial = json.loads((tmp_path / "valid" / "trial-1.json").read_bytes())
+    assert (trial["trial"], trial["state"], trial["cases"], trial["k"], trial["min_passes"]) == (
+        1,
+        "passed",
+        1,
+        3,
+        2,
+    )
+    assert trial["models_reported"] == ["fixture-agent"]
+    assert trial["campaign"] == "fixture-campaign" and trial["ci_run"] == "1"
