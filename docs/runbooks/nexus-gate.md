@@ -108,6 +108,12 @@ At 200,000 tokens/day, the token-only estimate is `ceil(138000 × C / 200000)` d
 average-sized answers or `floor(86 / (3 × C))` complete trials fit in a quota window. Actual usage
 per answer and concurrent Nexus traffic can change the available budget.
 
+For the quota window of the final L2 batch, subtract the actual token usage so far from 200,000.
+The full L5b campaign fits in the remainder only if `138000 × C` is within that balance. Any suite
+with two or more cases exceeds one full quota window. A one-case suite fits only if at least
+138,000 tokens remain, meaning L2 and all other traffic used at most 62,000 tokens in that window.
+At the same 2,300-token estimate, that allows up to 26 L2 answers when L2 is the only other traffic.
+
 Use the promoted case count as `L5B_CASES`. The offline plan prints the campaign totals and days,
 including the estimate for scheduling whole trials. One case costs 60 calls and 138,000 tokens
 in one quota window. Ten cases cost 600 calls and 1,380,000 tokens, or seven token-budget days
