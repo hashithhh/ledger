@@ -189,33 +189,56 @@ cluster, one sync.
 
 ## Measurements
 
-Only numbers from real runs, with their conditions, are recorded — in
-[`docs/results-ledger.md`](docs/results-ledger.md), whose targets and kill thresholds were copied from the
-design before any number existed and are never edited. Current status:
+The [results ledger](docs/results-ledger.md) records the pre-registered targets, kill thresholds,
+run conditions, and evidence. Each verdict below applies to the stated setup.
 
-| Row | What | Status |
+| Row | Status | Evidence and limits |
 |---|---|---|
-| L1 | Judge noise (σ) at shipping temperature | **measured (P0 v2, 15 turns): local Qwen3 4B judge FIRE on task completion (σ_B 0.305; a replicate gave 0.291) and PASS on groundedness (σ_B 0.098); Groq gpt-oss-120b comparator AMBER on task completion (σ_B 0.171) and PASS on groundedness (σ_B 0.067), on 7 synthetic turns only.** Labels were written by Claude, not the owner, so agreement numbers are AI-vs-AI. ADR-006 accepted by the owner (2026-10-01): local judge as the groundedness default only, no measured task-completion default |
-| L1b | Decomposed task-completion scorer (yes/no checks, score computed by code) | **measured (local Qwen3 4B, 30 fresh synthetic turns): decomposed scorer PASS (σ_A 0.000, σ_B 0.041, paraphrase gap 0.017); the original prompts on the same turns AMBER (σ_B 0.148, gap 0.183).** 30 synthetic templated turns, no labels; σ measures noise, not correctness; PASS is weak evidence (the same turns moved the original prompts from FIRE in P0 to AMBER). Groq comparator incomplete (267/660), no verdict. ADR-006a (decomposed scorer as the local default) was accepted on 2026-11-26, provisional until L3; Compose and the Helm chart now default to it (`original` opts out). Human-label validity remains unmeasured |
-| L2 | ≥ 200 turns from a scripted Nexus workload | not run: owner. A synthetic dry run of the workload runner and the Nexus adapter passed on 2026-10-02 (not counted) |
-| L3 | Scorer vs blind hand labels (ρ, κ) | not run: owner labels |
-| L4 | Dedup precision on a labelled pair set | **measured: structural baseline P 49.3%, R 100% — below the 70% kill threshold**; folding is therefore off by default (ADR-017) |
-| L4b | Content-aware signature, tuned on a train split, one test run | **measured: P 100%, R 100% on synthetic data, with a designer leak** (the features were chosen after reading how the seeded agent injects each fault); not evidence for real agents: dedup is unvalidated on real traces and folding stays off |
-| L4c | Embedding challenger (nomic-embed-text) | **measured: P 49.0%, R 100% — kill threshold fired**, no better than the structural baseline |
-| L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
-| L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
-| L5c | Gate on a metadata-only project (content off, the default) | **measured: 1/5 caught (path_loop only) — kill threshold fired**, as predicted before the run; 0/20 false blocks (certain by construction). Deterministic agent, programmatic scorers, simulated reviewer supplying the replay input |
-| L6 | CI wall-clock of the gate in an agent repository | DESCOPED 2026-12-04 (owner): not measured |
-| Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s with the two programmatic scorers only** (no judge: throughput with an LLM judge is unmeasured and bounded by the judge) on the compose defaults, hardware in the ledger |
-| L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
-| L8 | Performance gate: run-to-run decode noise on the unchanged local model (ADR-022) | **measured: PASS** — worse CV 0.108% (target ≤ 1%), session spread 0.29%, 5 sessions over 3 days; baseline **B = 62.31 tok/s** ([`l8-result.md`](docs/results/l8-result.md); pre-registered in [`perf-gate-preregistration.md`](docs/results/perf-gate-preregistration.md), amendments 6–8) |
-| L9-L10 | Performance gate: detection of injected slowdowns, false blocks on the unchanged model | DESCOPED 2026-12-04 (owner): not measured |
+| L1 (P0 v2) | **FAIL** (local task completion), **PASS** (local groundedness) | Local Qwen3 4B task-completion σ_B = 0.305 crossed the 0.25 kill threshold on 15 turns. The local replicate also failed at 0.291. Groq was **AMBER** on task completion (σ_B = 0.171) and **PASS** on groundedness on 7 synthetic turns. P0 labels were AI-written. |
+| L1b | **PASS** (local decomposed), **AMBER** (local original), **INCOMPLETE** (Groq comparator) | Local decomposed σ_A = 0.000, σ_B = 0.041, paraphrase gap 0.017 on 30 synthetic templated turns without labels. The original prompts on those turns had σ_B = 0.148 and gap 0.183. The Groq comparator stopped at 267/660 calls without a verdict. |
+| L1 final | **PENDING** | Final judge-noise measurement. |
+| L2 | **PENDING** | Target ≥ 200 answered turns ingested from the frozen scripted Nexus workload. |
+| L3 | **PENDING** | Agreement against 50 blind owner labels on unseen real turns, with Spearman’s ρ and its 95% interval plus Cohen’s κ. |
+| L4 | **FAIL** | Structural signature on synthetic seeded labels, precision 49.3%, recall 100%. The 70% precision kill threshold fired. |
+| L4b | **PASS** | Content-aware signature, 100% precision and recall on held-out synthetic pairs. Features were designed with knowledge of the seeded failure mechanisms. |
+| L4c | **FAIL** | Embedding challenger, 49.0% precision and 100% recall on the held-out synthetic pairs. The precision kill threshold fired. |
+| L5 | **PASS** | Caught 5/5 injected regression kinds with content storage on. The suite was built from the same failure kinds, using a deterministic agent and judge. |
+| L5b (deterministic fixture) | **PASS** | 0/20 false blocks on an unchanged deterministic agent with a deterministic judge. The result was guaranteed by construction. |
+| L5b (stochastic Nexus) | **PENDING** | Registered 20-run false-block campaign on unchanged Nexus with a real judge. |
+| L5c | **FAIL** | Metadata-only gate caught 1/5 injected regression kinds (`path_loop`), as predicted. The kill threshold fired. The agent was deterministic and the reviewer simulated. |
+| L5c-b | **PASS** | 0/20 false blocks on the unchanged metadata-only fixture, guaranteed by construction. |
+| L6 | **DESCOPED** | CI timing not measured. |
+| L7 | **PASS** | 0 turns lost and 0 double-scored over 100 trials and 2,000 turns, with a fake judge. The re-run reproduced the result. |
+| L8 | **PASS** | Worse CV 0.108%, session spread 0.294%, baseline 62.31 tok/s over five sessions. [L8 result](docs/results/l8-result.md) |
+| L9 | **DESCOPED** | Performance gate detection of injected slowdowns, unmeasured. |
+| L10 | **DESCOPED** | Performance gate false blocks on the unchanged model, unmeasured. |
+| Load | **MEASURED** (no target) | Single synthetic Compose run at 67.2 requests/s (201.5 turns/s), ingest p50 224 ms and p95 279 ms. Scoring drained 70 jobs/s with two programmatic scorers. |
 
 The performance gate claim is **baseline measured, L8 PASS; false-block and detection not validated**.
 
-L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
-deterministic reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's
-quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs/writeup.md).
+<details>
+<summary>Supporting and historical ledger entries</summary>
+
+| Ledger entry | Status | Evidence and limits |
+|---|---|---|
+| 2026-09-30 · L4 embedding challenger availability | **NOT MEASURED** on that date | Local embedding model was unavailable. L4c subsequently measured the challenger. |
+| 2026-10-01 · L1 local replicate | **FAIL** on task completion, **PASS** on groundedness | Both 660-call local runs crossed the task-completion kill threshold. |
+| 2026-10-01 · L7 re-run | **PASS** | 0 lost or double-scored over 100 trials. The stderr reset was investigated separately. |
+| 2026-10-01 · L1 diagnostics | **EXPLORATORY** | Post-hoc paraphrase analysis on the same P0 calls kept the P0 verdicts. |
+| 2026-10-02 · L7 stderr diagnostic | **MECHANISM VERIFIED** | Reset reproduced in 5/5 kill trials and 0/5 controls. The original instance was not re-observed. |
+| 2026-10-02 · L1b comparator stop cause | **INCOMPLETE** | Recorded the token-per-day limit as the stop cause by elimination at 267/660 calls. |
+| 2026-10-02/03 · Repository test reference | **FAIL** on then-main | 12 failing review cases reproduced in local and hosted test runs. |
+| 2026-10-02 · L2 dry run | **FIXTURE ONLY** | Synthetic workload and Nexus-shaped database exercised the two ingest paths. The L2 count is pending. |
+| 2026-10-03 · Ingest saturation overshoot | **EXPLORATORY** (no target) | No overshoot observed with the four-trace race setup. A 200-turn request overshot its cap by 199 jobs. |
+| 2026-10-04 · Test reference, run 6 | **FAIL** on then-main, **PASS** on prepared branch | Main reproduced 12 failures. The prepared branch passed 698 tests. |
+| 2026-10-04 · Repository CI timing | **MEASURED** (repository CI) | Run 37000555947 took 84 s and the Python test step failed. L6 remains descoped. |
+| 2026-10-04 · Test reference, run 7 | **FAIL** on then-main, **PASS** on prepared branches | Main reproduced 12 failures. Prepared branches passed 723 and 743 tests. |
+| 2026-10-08 · Integrated service verification | **PASS** | Full Python suite passed 768 tests and React passed 21 on synthetic fixtures. |
+| 2026-10-08 · Hosted CI and composite Action | **PASS** | Run 37824388429 passed. The unchanged synthetic agent passed all 3 cases and the injected loop regressed all 3. |
+| 2026-10-09 · Final hosted CI for completion branch | **PASS** | Run 37825307927 passed, including the same synthetic Action checks. Full local Python suite passed 786 tests. |
+| 2026-11-21 · L1b deployment clarification | **HISTORICAL STATUS** | The scorer was opt-in on that date. Compose and Helm later defaulted to decomposed mode provisionally until L3. |
+
+</details>
 
 ## Definition of done
 
@@ -224,19 +247,25 @@ noise), L5b (false blocks on the unchanged stochastic agent with a real judge), 
 The ownership block (personal rewrites and explanations) is post-release.
 [Owner scope decision, 2026-12-04](docs/decisions/descope-2026-12-04.md).
 
+### Release checklist
+
+- [ ] Record the L2, L3, L1 final, and stochastic L5b results in the ledger.
+- [x] Historical publication scan recorded. [Scan report](docs/review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
+- [x] Release-prep additions checked for common personal identifiers. No matches in the added lines.
+- [ ] Complete the owner-specific identifier scan of files and diffs before publication. The audit
+  records local names and paths, and the owner-specific search is still open. [Issue #12](https://github.com/hashithhh/ledger/issues/12)
+- [x] Historical commit author emails accepted on 2026-11-12. [Release decision D1](docs/release-decisions.md)
+- [ ] Make the repository public (owner step).
+
 ## What is not shown
 
-- **No shipped default judge for task completion.** The local judge fired L1's kill threshold with the original
-  prompts; a decomposed scorer passed L1b's noise target on 30 synthetic turns (weak evidence, no labels) and is
-  the Compose/Helm default since 2026-11-26 (ADR-006a, provisional until L3). Whether any task-completion score is *correct* is unmeasured (L3).
+- **Task-completion validity is pending L3.** The decomposed scorer has been the provisional
+  Compose/Helm default since 2026-11-26 based on the synthetic L1b noise result (ADR-006a).
 - **No human agreement.** The P0 labels were written by Claude (owner override); L3 (blind owner labels)
   is not run.
 - **No dedup validation on real traces.** L4 and L4c failed on synthetic data; L4b passed only on
   synthetic data with a designer leak.
-- **L5 and L5b are deterministic by construction.** They show the gate's mechanics, not its behaviour
-  with an LLM judge or a non-deterministic agent; the flake policy was never exercised.
-- **Unmeasured:** L2 (Nexus scripted workload) and L3 (blind labels). The Action test here uses a
-  synthetic fixture.
+- **Stochastic L5b is pending.** The L5 and L5b fixture results use a deterministic agent and judge.
 - **Owner implementation fixes are integrated.** The 12 previously failing review cases are covered by the
   integrated schema and authentication fixes.
 - **No deletion or retention.** Ledger has no built-in content deletion or retention policy; operators must
