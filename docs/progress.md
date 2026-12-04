@@ -1,8 +1,22 @@
-# Ledger progress — updated 2026-12-03
+# Ledger progress — updated 2026-12-04
 
 BUILD_STATE.md retains the historical session logs; the results ledger retains all original
-measurement targets and failed results. The section after this one is the 2026-10-09 snapshot,
-kept as written except where marked.
+measurement targets and failed results. Earlier dated entries document the scope at the time.
+
+## Definition of done (2026-12-04)
+
+- **L2** — Record the count of answered and ingested turns from the frozen Nexus workload against
+  the 200-turn target.
+- **L3** — Record scorer agreement against 50 blind owner labels on real turns.
+- **L1 final** — Record the final judge-noise measurement.
+- **L5b** — Record the false-block rate on the unchanged stochastic Nexus agent with a real judge.
+- **Release** — Publish the release.
+
+The owner descoped L6, L9, and L10 on 2026-12-04 because the calendar time and owner effort would
+delay the remaining release work. See the [scope decision](decisions/descope-2026-12-04.md).
+
+**Post-release ownership block.** The personal rewrites and explanations are guided by the
+[owner adoption sheets](review/adoption/ADOPTION-ORDER.md).
 
 ## Status on 2026-12-03
 
