@@ -118,7 +118,7 @@ In GitHub Actions: `uses: <owner>/ledger@<ref>` (see `action.yml` and `docs/exam
 it is designed to name each failing case with the expected behaviour it broke. The Action is built and
 linted and **exercised on GitHub against a synthetic three-case suite**: the unchanged agent passes,
 and an injected path loop returns regression. [The verified run](https://github.com/hashithhh/ledger/actions/runs/37824388429)
-also builds the image and checks Compose recovery. This is not a real Nexus gate or the L6 measurement.
+also builds the image and checks Compose recovery. The Nexus gate status is **CI timing not measured**.
 
 ## Deploy
 
@@ -205,15 +205,24 @@ design before any number existed and are never edited. Current status:
 | L5 | Injected regressions caught (5 kinds) | **measured: 5/5** (suite built from the same kinds; deterministic agent and judge) |
 | L5b | False-block rate on an unchanged agent (20 runs) | **measured: 0/20** — certain by construction here (deterministic agent and judge); the real test is the owner's |
 | L5c | Gate on a metadata-only project (content off, the default) | **measured: 1/5 caught (path_loop only) — kill threshold fired**, as predicted before the run; 0/20 false blocks (certain by construction). Deterministic agent, programmatic scorers, simulated reviewer supplying the replay input |
-| L6 | CI wall-clock of the gate in an agent repository | not measured: the synthetic Action exercise in this repo is separate evidence; the Nexus gate has not run |
+| L6 | CI wall-clock of the gate in an agent repository | DESCOPED 2026-12-04 (owner): not measured |
 | Load | Ingest and scoring throughput (no target) | **measured: 67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms; scoring 70 jobs/s with the two programmatic scorers only** (no judge: throughput with an LLM judge is unmeasured and bounded by the judge) on the compose defaults, hardware in the ledger |
 | L7 | Worker crash mid-batch, 100 trials | **measured: 0 lost / 0 double-scored** (2000 turns, 98 kills mid-job), with a **fake judge**; a re-run on 2026-10-01 gave the same |
 | L8 | Performance gate: run-to-run decode noise on the unchanged local model (ADR-022) | **measured: PASS** — worse CV 0.108% (target ≤ 1%), session spread 0.29%, 5 sessions over 3 days; baseline **B = 62.31 tok/s** ([`l8-result.md`](docs/results/l8-result.md); pre-registered in [`perf-gate-preregistration.md`](docs/results/perf-gate-preregistration.md), amendments 6–8) |
-| L9-L10 | Performance gate: detection of injected slowdowns, false blocks on the unchanged model | not measured: they run against B, with the pre-run cool wait of amendment 7 |
+| L9-L10 | Performance gate: detection of injected slowdowns, false blocks on the unchanged model | DESCOPED 2026-12-04 (owner): not measured |
+
+The performance gate claim is **baseline measured, L8 PASS; false-block and detection not validated**.
 
 L4, L4b, L4c, L5 and L5b use the synthetic workload, the deterministic seeded-failure agent and a
 deterministic reference judge; L7 uses a fake judge. None of them says anything about an LLM judge's
 quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs/writeup.md).
+
+## Definition of done
+
+The release scope is L2 (Nexus scripted workload), L3 (blind-label agreement), L1 final (judge
+noise), L5b (false blocks on the unchanged stochastic agent with a real judge), and the release.
+The ownership block (personal rewrites and explanations) is post-release.
+[Owner scope decision, 2026-12-04](docs/decisions/descope-2026-12-04.md).
 
 ## What is not shown
 
@@ -226,10 +235,10 @@ quality; only L1 and L1b used real judges. The writeup: [`docs/writeup.md`](docs
   synthetic data with a designer leak.
 - **L5 and L5b are deterministic by construction.** They show the gate's mechanics, not its behaviour
   with an LLM judge or a non-deterministic agent; the flake policy was never exercised.
-- **Not measured:** L2 (Nexus scripted workload), L3 (blind labels), L6 (gate wall-clock in the agent
-  repository). The synthetic Action test here is not Nexus dogfooding.
+- **Unmeasured:** L2 (Nexus scripted workload) and L3 (blind labels). The Action test here uses a
+  synthetic fixture.
 - **Owner implementation fixes are integrated.** The 12 previously failing review cases are covered by the
-  integrated schema and authentication fixes. Personal owner rewrites remain a separate learning requirement.
+  integrated schema and authentication fixes.
 - **No deletion or retention.** Ledger has no built-in content deletion or retention policy; operators must
   manage stored data themselves.
 - **No production traffic** anywhere in these numbers.
