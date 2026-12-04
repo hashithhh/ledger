@@ -78,23 +78,72 @@ and judge fixed for all trials. Set NEXUS_MODEL to the exact model identifier Ne
 NEXUS_REVISION to the deployed commit. Supply LEDGER_URL, LEDGER_API_KEY, NEXUS_QUERY_URL and
 NEXUS_API_TOKEN as above. The token must remain valid throughout the run.
 
-From the checkout with the Ledger client installed, the local gate campaign runs immediately against those
-endpoints. Use a fresh directory for each campaign. It records only counts, digests, versions and run IDs.
+### Local Ollama judge
+
+The registered procedure requires a real judge with a fixed configuration across trials. Run the
+API and worker for the dedicated L5b deployment against the same database. Give both services
+the [L5b Ollama settings](../examples/l5b-ollama.env) so they agree on the scorer version. For native
+services on Ollama's host, load the settings before launching those services:
 
 ```bash
-python -m ledger.bench.l5b local --out-dir "scratchpad/l5b-$(date -u +%Y%m%dT%H%M%SZ)"
+set -a
+source docs/examples/l5b-ollama.env
+set +a
 ```
 
-For the registered **20 CI runs**, configure Ledger repository variables L5B_LEDGER_URL,
-L5B_NEXUS_QUERY_URL, L5B_NEXUS_MODEL and L5B_NEXUS_REVISION, and secrets L5B_LEDGER_API_KEY and
-L5B_NEXUS_API_TOKEN. Both endpoints must be reachable from GitHub's runners. With gh authenticated,
-jq installed and the Ledger Python environment active, run:
+For containers, put the settings in the deployment's private environment file and use a
+worker-reachable address for the same local Ollama server. The runner needs
+access to the Ledger and Nexus APIs. The worker calls Ollama on its local network. Confirm the
+deployed model with `ollama list` and record its digest and these settings with the report. Use Groq
+quota for Nexus answers only, after L2.
+
+### Quota plan and one-command CI run
+
+Let `C` be the number of reviewed, runnable, task-completion cases promoted in the dedicated L5b
+project. The registration leaves `C` open. Each of the 20 trials submits three attempts per case,
+with one Nexus request per attempt, even if a majority can already be decided. Assuming one Groq
+generation per Nexus answer and the L2 planning estimate of 2,300 tokens per answer, the campaign
+needs **60 × C Nexus calls** and **138,000 × C Groq tokens**. The Ollama judge adds zero Groq calls.
+At 200,000 tokens/day, the token-only estimate is `ceil(138000 × C / 200000)` days. At most 86
+average-sized answers or `floor(86 / (3 × C))` complete trials fit in a quota window. Actual usage
+per answer and concurrent Nexus traffic can change the available budget.
+
+Use the promoted case count as `L5B_CASES`. The offline plan prints the campaign totals and days,
+including the estimate for scheduling whole trials. One case costs 60 calls and 138,000 tokens
+in one quota window. Ten cases cost 600 calls and 1,380,000 tokens, or seven token-budget days
+and ten windows when scheduling whole trials.
 
 ```bash
-bash scripts/l5b-ci.sh
+python -m ledger.bench.l5b plan --cases "$L5B_CASES"
 ```
 
-Each dispatch runs the actual gate at k=3 and min_passes=2. A regression contributes one false block.
-An infrastructure failure leaves the campaign incomplete. The report checks the suite digest, model,
-deployment revision, Ledger commit and distinct run IDs before computing the rate. Record the
-agent's sampling configuration and judge setup alongside the report. A local campaign is a local result.
+For the registered **20 CI runs**, configure repository variables `L5B_LEDGER_URL`,
+`L5B_NEXUS_QUERY_URL`, `L5B_NEXUS_MODEL` and `L5B_NEXUS_REVISION`, and secrets
+`L5B_LEDGER_API_KEY` and `L5B_NEXUS_API_TOKEN`. The Ledger and Nexus endpoints must be reachable
+from GitHub's runners. Use a stable branch or tag containing `l5b.yml` as `L5B_REF` for a multi-day
+campaign. The dispatcher checks the resolved Ledger commit on each run. With `gh` authenticated,
+`jq` installed, the Ledger Python environment active and the Groq budget available after L2, run:
+
+```bash
+L5B_REF="${L5B_REF:?set a stable Ledger branch or tag}" bash scripts/l5b-ci.sh --free-tier "${L5B_CASES:?set the promoted case count}"
+```
+
+Keep the dispatcher running through completion. The free-tier path spaces Nexus calls by at least
+21 seconds and waits 24 hours between batches sized by the estimated daily token budget. It rejects
+plans above 28 cases because a single full trial would exceed that budget. The CI trial checks the
+planned case count before calling Nexus. It uses `k=3`, `min_passes=2`. A regression contributes one
+false block. An infrastructure failure stops the campaign and leaves downloaded evidence in
+`scratchpad/l5b-<campaign>`. The report checks the suite digest, model, deployment revision, Ledger
+commit and distinct run IDs. Record the agent's sampling configuration and judge setup alongside it.
+The `ledger.bench.l5b local` subcommand runs gates locally and produces a local result.
+
+### Fixture dry run
+
+With `LEDGER_TEST_DATABASE_URL` pointing to disposable Postgres (see `tests/conftest.py`), run:
+
+```bash
+uv run --extra server --group dev pytest -q tests/test_l5b_campaign.py tests/test_nexus_gate_rehearsal.py
+```
+
+The rehearsal uses a promoted fixture case, loopback Nexus and a loopback fixture judge. It verifies
+the CI trial artifact and campaign accounting without calling Groq or Ollama.
