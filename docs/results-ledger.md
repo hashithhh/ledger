@@ -62,6 +62,7 @@ Only values from real runs. Each row names the run's conditions (fake/determinis
 | 2026-12-04 | L6 | **DESCOPED 2026-12-04 (owner): not measured** | Nexus gate CI wall-clock | | [Scope decision](decisions/descope-2026-12-04.md), [original targets](#pre-registered-targets-frozen) |
 | 2026-12-04 | L9 | **DESCOPED 2026-12-04 (owner): not measured** | Performance gate detection of injected slowdowns | | [Scope decision](decisions/descope-2026-12-04.md), [registered targets](results/perf-gate-preregistration.md#6-targets-kill-thresholds-and-predictions--no-actuals-yet) |
 | 2026-12-04 | L10 | **DESCOPED 2026-12-04 (owner): not measured** | Performance gate false blocks on the unchanged model | | [Scope decision](decisions/descope-2026-12-04.md), [registered targets](results/perf-gate-preregistration.md#6-targets-kill-thresholds-and-predictions--no-actuals-yet) |
+| 2026-12-04 | L5b | **DESCOPED 2026-12-04 (owner): not measured** | Stochastic Nexus campaign costs an estimated 138,000 Groq tokens per promoted case over 20 runs | | [Scope decision](decisions/descope-2026-12-04.md), [PR #70](https://github.com/hashithhh/ledger/pull/70) |
 
 ## Pre-registered targets added later (append-only; the original table above is untouched)
 
