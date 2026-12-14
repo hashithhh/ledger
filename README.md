@@ -252,10 +252,10 @@ The ownership block (personal rewrites and explanations) is post-release.
 - [ ] Record the L2, L3, and L1 final results in the ledger.
 - [x] Historical publication scan recorded. [Scan report](docs/review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
 - [x] Release-prep additions checked for common personal identifiers. No matches in the added lines.
-- [ ] Complete the owner-specific identifier scan of files and diffs before publication. The audit
+- [x] Complete the owner-specific identifier scan of files and diffs before publication. On 2026-12-14 the owner's name, email and home path were not found in any of 667 commits (all branches and PR refs), and gitleaks found 0 leaks. The audit
   records local names and paths, and the owner-specific search is still open. [Issue #12](https://github.com/hashithhh/ledger/issues/12)
 - [x] Historical commit author emails accepted on 2026-11-12. [Release decision D1](docs/release-decisions.md)
-- [ ] Make the repository public (owner step).
+- [x] Make the repository public (owner approved 2026-12-14). Made public with L2, L3 and L1 final in progress.
 
 ## What is not shown
 
