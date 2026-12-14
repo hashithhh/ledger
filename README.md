@@ -252,8 +252,8 @@ The ownership block (personal rewrites and explanations) is post-release.
 - [x] Historical publication scan recorded. [Scan report](docs/review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
 - [x] Release-prep additions checked for common personal identifiers. No matches in the added lines.
 - [ ] Complete the owner-specific identifier scan of files and diffs. Gitleaks found 0 leaks on 2026-12-14
-  ([release check](docs/review/release-check-2026-12-14.md)). A 2026-12-14 search of commit contents for the
-  owner's identifiers was reported without a committed report, and old commit metadata keeps the owner's
+  ([release check](docs/review/release-check-2026-12-14.md)). A 2026-12-14 search for four owner identifiers
+  found 0 matches in 675 commits ([scan report](docs/review/identifier-scan-2026-12-14.md)), but it is not the full owner list, and old commit metadata keeps the owner's
   name and address by decision D1. The release check records the owner-specific search as open.
   [Issue #12](https://github.com/hashithhh/ledger/issues/12)
 - [x] Historical commit author emails accepted on 2026-11-12. [Release decision D1](docs/release-decisions.md)
