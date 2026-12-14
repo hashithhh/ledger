@@ -196,22 +196,22 @@ run conditions, and evidence. Each verdict below applies to the stated setup.
 |---|---|---|
 | L1 (P0 v2) | **FAIL** (local task completion), **PASS** (local groundedness) | Local Qwen3 4B task-completion σ_B = 0.305 crossed the 0.25 kill threshold on 15 turns. The local replicate also failed at 0.291. Groq was **AMBER** on task completion (σ_B = 0.171) and **PASS** on groundedness on 7 synthetic turns. P0 labels were AI-written. |
 | L1b | **PASS** (local decomposed), **AMBER** (local original), **INCOMPLETE** (Groq comparator) | Local decomposed σ_A = 0.000, σ_B = 0.041, paraphrase gap 0.017 on 30 synthetic templated turns without labels. The original prompts on those turns had σ_B = 0.148 and gap 0.183. The Groq comparator stopped at 267/660 calls without a verdict. |
-| L1 final | **PENDING** | Final judge-noise measurement. |
-| L2 | **PENDING** | Target ≥ 200 answered turns ingested from the frozen scripted Nexus workload. |
-| L3 | **PENDING** | Agreement against 50 blind owner labels on unseen real turns, with Spearman’s ρ and its 95% interval plus Cohen’s κ. |
+| L1 final | **IN PROGRESS** | Not yet measured. Design fixed in [L1 final design](docs/decisions/l1-final-design-2026-12-14.md); it runs on the 50 L3-labelled turns. |
+| L2 | **IN PROGRESS** | Not yet measured against the target. Target ≥ 200 answered turns from the frozen 220-question scripted Nexus workload; the run is paused on the Groq daily request limit and resumes automatically. |
+| L3 | **IN PROGRESS** | Not yet measured. Agreement against 50 blind owner labels on unseen real turns, with Spearman’s ρ and its 95% interval plus Cohen’s κ. [Runbook](docs/runbooks/L3-L1-final.md) |
 | L4 | **FAIL** | Structural signature on synthetic seeded labels, precision 49.3%, recall 100%. The 70% precision kill threshold fired. |
 | L4b | **PASS** | Content-aware signature, 100% precision and recall on held-out synthetic pairs. Features were designed with knowledge of the seeded failure mechanisms. |
 | L4c | **FAIL** | Embedding challenger, 49.0% precision and 100% recall on the held-out synthetic pairs. The precision kill threshold fired. |
 | L5 | **PASS** | Caught 5/5 injected regression kinds with content storage on. The suite was built from the same failure kinds, using a deterministic agent and judge. |
 | L5b (deterministic fixture) | **PASS** | 0/20 false blocks on an unchanged deterministic agent with a deterministic judge. The result was guaranteed by construction. |
-| L5b (stochastic Nexus) | **DESCOPED** | The owner's 2026-12-04 decision leaves the 20-run campaign unmeasured. Estimated Groq cost was 138,000 tokens per promoted case. [Scope decision](docs/decisions/descope-2026-12-04.md) |
+| L5b (stochastic Nexus) | **DESCOPED** (not measured) | The owner's 2026-12-04 decision leaves the 20-run campaign unmeasured. Estimated Groq cost was 138,000 tokens per promoted case. [Scope decision](docs/decisions/descope-2026-12-04.md) |
 | L5c | **FAIL** | Metadata-only gate caught 1/5 injected regression kinds (`path_loop`), as predicted. The kill threshold fired. The agent was deterministic and the reviewer simulated. |
 | L5c-b | **PASS** | 0/20 false blocks on the unchanged metadata-only fixture, guaranteed by construction. |
-| L6 | **DESCOPED** | CI timing not measured. |
+| L6 | **DESCOPED** (not measured) | CI timing not measured. |
 | L7 | **PASS** | 0 turns lost and 0 double-scored over 100 trials and 2,000 turns, with a fake judge. The re-run reproduced the result. |
 | L8 | **PASS** | Worse CV 0.108%, session spread 0.294%, baseline 62.31 tok/s over five sessions. [L8 result](docs/results/l8-result.md) |
-| L9 | **DESCOPED** | Performance gate detection of injected slowdowns, unmeasured. |
-| L10 | **DESCOPED** | Performance gate false blocks on the unchanged model, unmeasured. |
+| L9 | **DESCOPED** (not measured) | Performance gate detection of injected slowdowns, unmeasured. |
+| L10 | **DESCOPED** (not measured) | Performance gate false blocks on the unchanged model, unmeasured. |
 | Load | **MEASURED** (no target) | Single synthetic Compose run at 67.2 requests/s (201.5 turns/s), ingest p50 224 ms and p95 279 ms. Scoring drained 70 jobs/s with two programmatic scorers. |
 
 The performance gate claim is **baseline measured, L8 PASS; false-block and detection not validated**.
