@@ -12,9 +12,10 @@ Write the explanation yourself, from memory.
 - `tests/test_review_schema_fixes.py`: golden `g-2` (turns listed as 1 then 0) was re-pinned, and
   `test_reorder_turns_give_the_same_fingerprint` pins the new rule. `g-1` (one turn) did not move.
 - Follow-up `bc782a0`: `canonical_sha256(legacy_turn_order=True)` keeps the old order, and
-  `src/ledger/api/ingest.py:92` accepts a replay whose old-style fingerprint matches what is stored.
-  [ADR-009 amendment](../../adr/009-ingest-idempotency-and-bounds.md) says that replay upgrades the stored
-  fingerprint in the same transaction.
+  `src/ledger/api/ingest.py:92` accepts a replay whose old-style fingerprint matches what is stored, and
+  `ingest.py:94-98` rewrites the stored fingerprint to the new one (note the `AND payload_sha256 = %s` guard).
+  [ADR-009 amendment](../../adr/009-ingest-idempotency-and-bounds.md) records this. Pinned by
+  `tests/test_legacy_trace_replay.py`, which `owner_check.py` does not run.
 
 ## The decision behind it
 
@@ -36,4 +37,5 @@ ADR-009 amendment, owner decision 2026-11-26, option B of the
 ```bash
 .venv/bin/python -m pytest -q tests/test_review_schema_fixes.py -k "fingerprint or golden"
 .venv/bin/python scripts/owner_check.py schema
+.venv/bin/python -m pytest -q tests/test_legacy_trace_replay.py   # needs LEDGER_TEST_DATABASE_URL
 ```
