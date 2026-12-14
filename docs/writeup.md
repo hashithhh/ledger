@@ -1,7 +1,8 @@
 # Ledger: what was built, and what the measurements say
 
 *2026-09-30, updated 2026-10-01 with the P0 judge probe and the dedup follow-ups; status lines corrected
-2026-11-26 (`docs/review/release-readiness-audit.md`). Every number here
+2026-11-26 (`docs/review/release-readiness-audit.md`) and 2026-12-14 (release scope: L2, L3 and L1 final in
+progress; L5b, L6, L9 and L10 descoped). Every number here
 comes from a real run recorded in [`results-ledger.md`](results-ledger.md) with its conditions; nothing is
 estimated. Rows that have not been run are listed as not measured.*
 
@@ -35,15 +36,18 @@ project opts in (the default stores metadata only).
 | **L4b** content-aware signature | **precision 100%, recall 100%** on a held-out test split (156 cases), one run | PASS (target P ≥ 90%) | synthetic; **designer leak**: the features were chosen after reading how the seeded agent injects each fault; dedup unvalidated on real traces, folding stays OFF |
 | **L4c** embedding challenger | nomic-embed-text, τ 0.64: **precision 49.0%, recall 100%** | **FAIL — kill threshold fired** | same synthetic test split; τ chosen on train by F1; no better than the structural baseline |
 | **L5** injected regressions | **5/5 kinds caught**; the unchanged agent passed 204/204 | PASS (target 5/5) | suite built from the same five kinds; deterministic agent and reference judge; simulated reviewer |
-| **L5b** false blocks | **0/20 (0%)** | PASS (target ≤ 5%) | deterministic agent and judge make 0% certain; the flake policy was never exercised |
+| **L5b** false blocks | — | NOT MEASURED (descoped 2026-12-04) | the stochastic 20-run campaign was cut; a 2026-09-30 fixture run gave 0/20, but a deterministic agent and judge make 0% certain, so it does not count as L5b |
 | **L5c** gate, metadata-only project | **1/5 kinds caught** (path_loop); 0/20 false blocks | **FAIL — kill threshold fired** (as predicted before the run) | content storage off (the default); programmatic scorers only; deterministic agent; simulated reviewer supplies the replay input |
 | Load (no target) | ingest **67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms**; scoring **70.0 jobs/s** | — | compose defaults: 1 API process, 1 worker, programmatic scorers only; Ryzen 7 7735HS, Docker 16 CPUs / 7.4 GiB; one run |
 | **L1** judge noise, local Qwen3 4B | task completion **σ_B 0.305** (σ_A 0.000); groundedness σ_B 0.098 | **FIRE** (task completion); groundedness PASS | P0 v2: 15 turns (7 with no retrieved context); labels written by Claude; a replicate run gave σ_B 0.291 |
 | **L1** comparator, Groq gpt-oss-120b | task completion **σ_B 0.171** (σ_A 0.048); groundedness σ_B 0.067 | **AMBER** (task completion); groundedness PASS | 7 synthetic turns only (free-tier data terms); measurement only |
 | **L1b** decomposed task completion, local Qwen3 4B | **σ_A 0.000, σ_B 0.041, paraphrase gap 0.017**; original prompts on the same turns σ_B 0.148, gap 0.183 (AMBER) | **PASS** (decomposed arm) | 30 synthetic templated turns, no labels; σ is noise, not correctness; PASS is weak evidence (PREREGISTRATION §9); Groq comparator incomplete (267/660), no verdict |
-| L2 Nexus workload | — | NOT MEASURED | owner: real documents; the runner ships with a synthetic workload |
-| L3 scorer validity | — | NOT MEASURED | owner: blind hand labels |
-| L6 CI wall-clock | — | NOT MEASURED | owner: needs the gate in an agent repository's CI |
+| **L8** performance-gate baseline | **B = 62.31 tok/s**, worse CV 0.108%, session spread 0.294% | PASS | one Ubuntu laptop, pinned Qwen3 4B on Ollama, five sessions over three days (`results/l8-result.md`) |
+| L2 Nexus workload | — | IN PROGRESS, not yet measured | frozen 220-question scripted workload over real documents; target ≥ 200 turns |
+| L3 scorer validity | — | IN PROGRESS, not yet measured | 50 blind owner labels on unseen real turns |
+| L1 final judge noise | — | IN PROGRESS, not yet measured | runs on the 50 L3 turns (`decisions/l1-final-design-2026-12-14.md`) |
+| L6 CI wall-clock | — | NOT MEASURED (descoped 2026-12-04) | |
+| L9, L10 performance-gate detection and false blocks | — | NOT MEASURED (descoped 2026-12-04) | |
 
 ### The gate that fired: L4
 
@@ -98,7 +102,7 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 ## Limits that stay true
 
 - Only L1 and L1b used real LLM judges. Their agreement numbers are against labels written by Claude,
-  not a human; L3 (blind owner labels) is not run.
+  not a human; L3 (blind owner labels) is in progress and not yet measured.
 - All data is synthetic or a scripted workload; nothing is production traffic.
 - Nexus attribution manifests carry no tool calls, so the adapter sends none and tool-call correctness is
   not measured on Nexus traces. A read-only join to the web client's stored tool calls is possible for
@@ -112,6 +116,7 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
   only on 30 synthetic turns with no labels (L1b); the original prompts fired in P0.
 - That a judge agrees with a human: no owner labels exist yet (L3).
 - That dedup works on real traces: L4 and L4c failed on synthetic data; L4b passed only with a designer leak.
-- That the gate handles flaky judges or agents: L5 and L5b are deterministic by construction.
-- L2 (Nexus scripted workload), L3 and L6 (CI wall-clock): not measured. This repository's own CI runs;
-  that is not L6.
+- That the gate handles flaky judges or agents: L5 and the L5b fixture run are deterministic by construction,
+  and the stochastic L5b was descoped.
+- L2 (Nexus scripted workload), L3 and L1 final: in progress, not yet measured. L5b, L6 (CI wall-clock), L9
+  and L10: descoped, not measured. This repository's own CI runs; that is not L6.
