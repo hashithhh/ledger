@@ -197,16 +197,15 @@ run conditions, and evidence. Each verdict below applies to the stated setup.
 | L1 (P0 v2) | **FAIL** (local task completion), **PASS** (local groundedness) | Local Qwen3 4B task-completion σ_B = 0.305 crossed the 0.25 kill threshold on 15 turns. The local replicate also failed at 0.291. Groq was **AMBER** on task completion (σ_B = 0.171) and **PASS** on groundedness on 7 synthetic turns. P0 labels were AI-written. |
 | L1b | **PASS** (local decomposed), **AMBER** (local original), **INCOMPLETE** (Groq comparator) | Local decomposed σ_A = 0.000, σ_B = 0.041, paraphrase gap 0.017 on 30 synthetic templated turns without labels. The original prompts on those turns had σ_B = 0.148 and gap 0.183. The Groq comparator stopped at 267/660 calls without a verdict. |
 | L1 final | **IN PROGRESS** | Not yet measured. Design fixed in [L1 final design](docs/decisions/l1-final-design-2026-12-14.md); it runs on the 50 L3-labelled turns. |
-| L2 | **IN PROGRESS** | Not yet measured against the target. Target ≥ 200 answered turns from the frozen 220-question scripted Nexus workload; the run is paused on the Groq daily request limit and resumes automatically. |
+| L2 | **IN PROGRESS** | Not yet measured. Target ≥ 200 answered and ingested turns from the frozen 220-question scripted Nexus workload; no count is recorded in the ledger yet. |
 | L3 | **IN PROGRESS** | Not yet measured. Agreement against 50 blind owner labels on unseen real turns, with Spearman’s ρ and its 95% interval plus Cohen’s κ. [Runbook](docs/runbooks/L3-L1-final.md) |
 | L4 | **FAIL** | Structural signature on synthetic seeded labels, precision 49.3%, recall 100%. The 70% precision kill threshold fired. |
 | L4b | **PASS** | Content-aware signature, 100% precision and recall on held-out synthetic pairs. Features were designed with knowledge of the seeded failure mechanisms. |
 | L4c | **FAIL** | Embedding challenger, 49.0% precision and 100% recall on the held-out synthetic pairs. The precision kill threshold fired. |
 | L5 | **PASS** | Caught 5/5 injected regression kinds with content storage on. The suite was built from the same failure kinds, using a deterministic agent and judge. |
-| L5b (deterministic fixture) | **PASS** | 0/20 false blocks on an unchanged deterministic agent with a deterministic judge. The result was guaranteed by construction. |
-| L5b (stochastic Nexus) | **DESCOPED** (not measured) | The owner's 2026-12-04 decision leaves the 20-run campaign unmeasured. Estimated Groq cost was 138,000 tokens per promoted case. [Scope decision](docs/decisions/descope-2026-12-04.md) |
+| L5b | **DESCOPED** (not measured) | The false-block rate on a non-deterministic agent with a real judge is not measured: the owner's 2026-12-04 decision cut the 20-run campaign (estimated Groq cost 138,000 tokens per promoted case). [Scope decision](docs/decisions/descope-2026-12-04.md). A 2026-09-30 fixture run gave 0/20 false blocks, but its agent and judge were deterministic, so it could not fail and does not count as L5b. |
 | L5c | **FAIL** | Metadata-only gate caught 1/5 injected regression kinds (`path_loop`), as predicted. The kill threshold fired. The agent was deterministic and the reviewer simulated. |
-| L5c-b | **PASS** | 0/20 false blocks on the unchanged metadata-only fixture, guaranteed by construction. |
+| L5c-b | **PASS** (by construction) | 0/20 false blocks on the unchanged metadata-only fixture. The agent was deterministic, so this run could not fail; it says nothing about flakiness. |
 | L6 | **DESCOPED** (not measured) | CI timing not measured. |
 | L7 | **PASS** | 0 turns lost and 0 double-scored over 100 trials and 2,000 turns, with a fake judge. The re-run reproduced the result. |
 | L8 | **PASS** | Worse CV 0.108%, session spread 0.294%, baseline 62.31 tok/s over five sessions. [L8 result](docs/results/l8-result.md) |
@@ -252,8 +251,11 @@ The ownership block (personal rewrites and explanations) is post-release.
 - [ ] Record the L2, L3, and L1 final results in the ledger.
 - [x] Historical publication scan recorded. [Scan report](docs/review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
 - [x] Release-prep additions checked for common personal identifiers. No matches in the added lines.
-- [x] Complete the owner-specific identifier scan of files and diffs before publication. On 2026-12-14 the owner's name, email and home path were not found in any of 667 commits (all branches and PR refs), and gitleaks found 0 leaks. The audit
-  records local names and paths, and the owner-specific search is still open. [Issue #12](https://github.com/hashithhh/ledger/issues/12)
+- [ ] Complete the owner-specific identifier scan of files and diffs. Gitleaks found 0 leaks on 2026-12-14
+  ([release check](docs/review/release-check-2026-12-14.md)). A 2026-12-14 search for four owner identifiers
+  found 0 matches in 675 commits ([scan report](docs/review/identifier-scan-2026-12-14.md)), but it is not the full owner list, and old commit metadata keeps the owner's
+  name and address by decision D1. The release check records the owner-specific search as open.
+  [Issue #12](https://github.com/hashithhh/ledger/issues/12)
 - [x] Historical commit author emails accepted on 2026-11-12. [Release decision D1](docs/release-decisions.md)
 - [x] Make the repository public (owner approved 2026-12-14). Made public with L2, L3 and L1 final in progress.
 
@@ -262,14 +264,17 @@ The ownership block (personal rewrites and explanations) is post-release.
 - **Task-completion validity is pending L3.** The decomposed scorer has been the provisional
   Compose/Helm default since 2026-11-26 based on the synthetic L1b noise result (ADR-006a).
 - **No human agreement.** The P0 labels were written by Claude (owner override); L3 (blind owner labels)
-  is not run.
-- **No dedup validation on real traces.** L4 and L4c failed on synthetic data; L4b passed only on
-  synthetic data with a designer leak.
-- **Owner implementation fixes are integrated.** The 12 previously failing review cases are covered by the
-  integrated schema and authentication fixes.
+  is in progress and not yet measured.
+- **No dedup claim.** L4 and L4c fired their kill threshold on synthetic data; L4b passed only on
+  synthetic data with a designer leak. Folding is off by default (ADR-017) and nothing is measured on real traces.
+- **No owner rewrites yet.** The fixes for the 12 previously failing review cases (schema and
+  authentication) were AI-written and integrated with the owner's approval. The owner's own rewrites of the
+  `OWNER-REWRITE` modules come after the release.
 - **No deletion or retention.** Ledger has no built-in content deletion or retention policy; operators must
   manage stored data themselves.
 - **No production traffic** anywhere in these numbers.
+- **No flaky-agent result.** L5, L5b's fixture run and L5c-b used a deterministic agent; the stochastic L5b
+  campaign was descoped, so the flake policy has never been exercised.
 - With content storage off (the default), the gate only sees what metadata shows: L5c caught 1 of 5 injected
   regression kinds (path_loop), on a deterministic agent with a simulated reviewer supplying the replay input.
 

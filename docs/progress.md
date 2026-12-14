@@ -1,4 +1,4 @@
-# Ledger progress — updated 2026-12-04
+# Ledger progress — updated 2026-12-14
 
 BUILD_STATE.md retains the historical session logs; the results ledger retains all original
 measurement targets and failed results. Earlier dated entries document the scope at the time.
@@ -75,13 +75,14 @@ with 6 slow tests deselected; the prepared fix checkout separately passed all 74
 |---|---|
 | Personal ownership | Owner rewrites/explanations are not satisfied by integrating AI-written fixes. |
 | P0 question set | Complete. The owner-authored set is in `workloads/p02.json` at freeze commit `ee6b16d`. |
-| L1 final / ADR-006a | ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
-| L2 | At least 200 Nexus scripted turns over chosen real documents. A measurement row is still pending. |
-| L3 | At least 50 unseen real turns, labelled blind by the owner before scorer output. No labels created or opened this session. |
+| L1 final / ADR-006a | In progress, not yet measured. ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
+| L2 | In progress, not yet measured. At least 200 Nexus scripted turns over chosen real documents. |
+| L3 | In progress, not yet measured. At least 50 unseen real turns, labelled blind by the owner before scorer output. |
 | L5b (stochastic Nexus) | DESCOPED 2026-12-04 (owner): not measured. The existing L5 and L5b measurements use a deterministic agent and judge. |
-| L6 | Gate wall-clock in an agent repository's CI remains unmeasured. This repo's synthetic Action test is a separate verification. |
+| L6 | DESCOPED 2026-12-04 (owner): not measured. This repo's synthetic Action test is a separate verification. |
+| L9, L10 | DESCOPED 2026-12-04 (owner): not measured. |
 | Nexus workflow | Ledger example and runbook are committed; manual workflow is published in Nexus at `6838335`. Configure live services/secrets and a reviewed task-completion suite, then dispatch it. Application code is untouched. |
-| Public release | Repository remains private; historical author-email review/rewrite remains an owner publication decision. |
+| Public release | Repository made public on 2026-12-14 with L2, L3 and L1 final in progress. No history rewrite (decision D1). The owner-specific identifier search (issue #12) is still open. |
 
 The new [Nexus bridge/runbook](runbooks/nexus-gate.md) removes the request-format blocker without
 changing Nexus application code. The synchronous API still omits tool/context evidence; use
