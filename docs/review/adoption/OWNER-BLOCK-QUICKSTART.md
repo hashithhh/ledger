@@ -7,7 +7,7 @@ yours: *if you can't explain it cold, it isn't done.* Nothing in this folder ans
 
 - The owner fixes from `draft/owner-fixes` are already integrated into `main`, so the per-module sheets'
   line numbers (cited at `7ef29a9`) may be off by a few lines. Current entry points are listed below.
-- `scripts/owner_check.py all` passes on `main`: identity, schema, ingest 45, queue 23 and scorer_base 149 tests,
+- `scripts/owner_check.py all` passes on `main`: identity 29, schema 106, ingest 45, queue 23 and scorer_base 149 tests,
   0 failed (run 2026-12-14 on PostgreSQL 16). The code side is green. What is left is your understanding.
 
 ## Order, entry points and time
