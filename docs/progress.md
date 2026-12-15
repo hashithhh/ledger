@@ -1,7 +1,32 @@
-# Ledger progress — updated 2026-12-14
+# Ledger progress — updated 2026-12-15
 
 BUILD_STATE.md retains the historical session logs; the results ledger retains all original
 measurement targets and failed results. Earlier dated entries document the scope at the time.
+
+## Progress model (2026-12-15, owner)
+
+The owner kept the 2026-12-04 scope and declined to revive the cut rows. Progress counts only what is
+in scope: build 30, in-scope proof 29, ownership 20, out of 79. The 21 proof points of the rows below
+are out of the denominator. They are not counted as earned, and nothing in this repo claims they were
+measured.
+
+| In scope | Status (2026-12-15) |
+|---|---|
+| Build | Done |
+| L7, L8, L1/L1b noise, release | Recorded in the results ledger; repository public since 2026-12-14 |
+| L2 | In progress (187 of 200 answered turns, run resumed 2026-12-15) |
+| L3 + L1 final | Waiting on the owner's 50 blind labels |
+| Ownership | Done 2026-12-15 by explanation, not rewrite: the owner answered 15 written questions and 3 live follow-ups on the five owner modules (`identity.py`, `schema.py`, `api/ingest.py`, `queue.py`, `scorers/base.py`) and PR #55, all graded correct by Claude against main 736a6b2. The live format makes outside help harder but cannot rule it out; the record is kept in the owner's notes, not in this repo |
+
+| Out of scope | Why it is not counted |
+|---|---|
+| L4 (dedup) | **Reported failure.** L4 and L4c fired the P < 70% kill threshold; L4b passed only on synthetic data with a designer leak. No dedup claim; folding stays off (ADR-017). |
+| L5b (stochastic agent, real judge) | Descoped 2026-12-04: not measured. The 2026-09-30 0/20 run was deterministic by construction. |
+| L6 (Nexus gate CI wall-clock) | Descoped 2026-12-04: not measured. Repository CI timings are not L6. |
+| L9, L10 (performance gate detection and false blocks) | Descoped 2026-12-04: not measured. L8 PASS stands on its own. |
+
+Estimated score (the per-row split is an estimate, never pre-registered): **64 / 79 ≈ 81%** now
+(build 30, proof 14, ownership 20); about 69 / 79 after L2, and 79 / 79 after L3 and L1 final.
 
 ## Definition of done (2026-12-04)
 
@@ -73,7 +98,7 @@ with 6 slow tests deselected; the prepared fix checkout separately passed all 74
 
 | Item | What remains |
 |---|---|
-| Personal ownership | Owner rewrites/explanations are not satisfied by integrating AI-written fixes. |
+| Personal ownership | Done 2026-12-15 by the owner's own explanations (written + live quiz); see the progress model above. Integrating AI-written fixes never counted. |
 | P0 question set | Complete. The owner-authored set is in `workloads/p02.json` at freeze commit `ee6b16d`. |
 | L1 final / ADR-006a | In progress, not yet measured. ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
 | L2 | In progress, not yet measured. At least 200 Nexus scripted turns over chosen real documents. |
