@@ -16,7 +16,7 @@ measured.
 | L7, L8, L1/L1b noise, release | Recorded in the results ledger; repository public since 2026-12-14 |
 | L2 | In progress (187 of 200 answered turns, run resumed 2026-12-15) |
 | L3 + L1 final | Waiting on the owner's 50 blind labels |
-| Ownership block | Post-release: owner rewrites and explanations of the five modules |
+| Ownership | Done 2026-12-15 by explanation, not rewrite: the owner answered 15 written questions and 3 live follow-ups on the five owner modules (`identity.py`, `schema.py`, `api/ingest.py`, `queue.py`, `scorers/base.py`) and PR #55, all graded correct by Claude against main 736a6b2. The live format makes outside help harder but cannot rule it out; the record is kept in the owner's notes, not in this repo |
 
 | Out of scope | Why it is not counted |
 |---|---|
@@ -25,9 +25,8 @@ measured.
 | L6 (Nexus gate CI wall-clock) | Descoped 2026-12-04: not measured. Repository CI timings are not L6. |
 | L9, L10 (performance gate detection and false blocks) | Descoped 2026-12-04: not measured. L8 PASS stands on its own. |
 
-Estimated score (the per-row split is an estimate, never pre-registered): **44 / 79 ≈ 56%** now;
-about 49 / 79 after L2, about 59 / 79 (75%) after L3 and L1 final, and 79 / 79 after the ownership
-block. Without the ownership block the in-scope proof and build stand at 44 / 59 ≈ 75%.
+Estimated score (the per-row split is an estimate, never pre-registered): **64 / 79 ≈ 81%** now
+(build 30, proof 14, ownership 20); about 69 / 79 after L2, and 79 / 79 after L3 and L1 final.
 
 ## Definition of done (2026-12-04)
 
@@ -99,7 +98,7 @@ with 6 slow tests deselected; the prepared fix checkout separately passed all 74
 
 | Item | What remains |
 |---|---|
-| Personal ownership | Owner rewrites/explanations are not satisfied by integrating AI-written fixes. |
+| Personal ownership | Done 2026-12-15 by the owner's own explanations (written + live quiz); see the progress model above. Integrating AI-written fixes never counted. |
 | P0 question set | Complete. The owner-authored set is in `workloads/p02.json` at freeze commit `ee6b16d`. |
 | L1 final / ADR-006a | In progress, not yet measured. ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
 | L2 | In progress, not yet measured. At least 200 Nexus scripted turns over chosen real documents. |
