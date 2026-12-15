@@ -43,7 +43,7 @@ project opts in (the default stores metadata only).
 | **L1** comparator, Groq gpt-oss-120b | task completion **σ_B 0.171** (σ_A 0.048); groundedness σ_B 0.067 | **AMBER** (task completion); groundedness PASS | 7 synthetic turns only (free-tier data terms); measurement only |
 | **L1b** decomposed task completion, local Qwen3 4B | **σ_A 0.000, σ_B 0.041, paraphrase gap 0.017**; original prompts on the same turns σ_B 0.148, gap 0.183 (AMBER) | **PASS** (decomposed arm) | 30 synthetic templated turns, no labels; σ is noise, not correctness; PASS is weak evidence (PREREGISTRATION §9); Groq comparator incomplete (267/660), no verdict |
 | **L8** performance-gate baseline | **B = 62.31 tok/s**, worse CV 0.108%, session spread 0.294% | PASS | one Ubuntu laptop, pinned Qwen3 4B on Ollama, five sessions over three days (`results/l8-result.md`) |
-| L2 Nexus workload | — | IN PROGRESS, not yet measured | frozen 220-question scripted workload over real documents; target ≥ 200 turns |
+| **L2** Nexus workload | **209 distinct questions answered and ingested** of 220 asked (254 turns, 45 agent errors) | PASS (target ≥ 200) | frozen owner-written scripted workload, local Nexus on Groq free tier; closed at 209 by owner decision with 8 retries of earlier-errored questions not rerun; Path B turns carry no retrieved context or tool calls |
 | L3 scorer validity | — | IN PROGRESS, not yet measured | 50 blind owner labels on unseen real turns |
 | L1 final judge noise | — | IN PROGRESS, not yet measured | runs on the 50 L3 turns (`decisions/l1-final-design-2026-12-14.md`) |
 | L6 CI wall-clock | — | NOT MEASURED (descoped 2026-12-04) | |
