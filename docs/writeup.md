@@ -118,5 +118,5 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 - That dedup works on real traces: L4 and L4c failed on synthetic data; L4b passed only with a designer leak.
 - That the gate handles flaky judges or agents: L5 and the L5b fixture run are deterministic by construction,
   and the stochastic L5b was descoped.
-- L2 (Nexus scripted workload), L3 and L1 final: in progress, not yet measured. L5b, L6 (CI wall-clock), L9
+- L3 and L1 final: in progress, not yet measured. L2 passed at 209/200 (2026-12-15). L5b, L6 (CI wall-clock), L9
   and L10: descoped, not measured. This repository's own CI runs; that is not L6.
