@@ -45,7 +45,7 @@ project opts in (the default stores metadata only).
 | **L8** performance-gate baseline | **B = 62.31 tok/s**, worse CV 0.108%, session spread 0.294% | PASS | one Ubuntu laptop, pinned Qwen3 4B on Ollama, five sessions over three days (`results/l8-result.md`) |
 | **L2** Nexus workload | **209 distinct questions answered and ingested** of 220 asked (254 turns, 45 agent errors) | PASS (target ≥ 200) | frozen owner-written scripted workload, local Nexus on Groq free tier; closed at 209 by owner decision with 8 retries of earlier-errored questions not rerun; Path B turns carry no retrieved context or tool calls |
 | **L3** scorer validity | not measured: the 80 first-pass owner labels are all yes/yes (entered in ~3 min, ~2.4 s per turn) | **NOT MEASURED (PROVISIONAL first-pass labels, to be re-labelled by the owner)** | the pre-registered runner requires ≥ 10 of each task-completion class and refused before scoring; ρ and κ are undefined on constant labels; label reliability unverified |
-| L1 final judge noise | — | IN PROGRESS, not yet measured | runs on the 50 L3 turns (`decisions/l1-final-design-2026-12-14.md`) |
+| **L1 final** judge noise | **worst σ 0.130** (task completion σ_A 0.002 / pooled σ_B 0.130; groundedness 0.005 / 0.096), 0 parse failures in 3,520 calls | **AMBER** (task completion), PASS (groundedness) | local Qwen3 4B at 0.3 on 80 real Nexus turns; original scorers only; PROVISIONAL first-pass labels, to be re-labelled by the owner |
 | L6 CI wall-clock | — | NOT MEASURED (descoped 2026-12-04) | |
 | L9, L10 performance-gate detection and false blocks | — | NOT MEASURED (descoped 2026-12-04) | |
 
@@ -118,5 +118,5 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 - That dedup works on real traces: L4 and L4c failed on synthetic data; L4b passed only with a designer leak.
 - That the gate handles flaky judges or agents: L5 and the L5b fixture run are deterministic by construction,
   and the stochastic L5b was descoped.
-- L3: not measured on the PROVISIONAL first-pass labels (all yes/yes); to be re-labelled by the owner. L1 final: see the results ledger. L2 passed at 209/200 (2026-12-15). L5b, L6 (CI wall-clock), L9
+- L3: not measured on the PROVISIONAL first-pass labels (all yes/yes); to be re-labelled by the owner. L1 final: AMBER (worst σ 0.130), PROVISIONAL. L2 passed at 209/200 (2026-12-15). L5b, L6 (CI wall-clock), L9
   and L10: descoped, not measured. This repository's own CI runs; that is not L6.
