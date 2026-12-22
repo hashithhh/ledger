@@ -3,10 +3,11 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Ledger's only UI: the promotion review queue (vault 3.5).",
+  "description": "Review failures and track regression tests across gate runs.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node check-dist.mjs",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
     "lint": "tsc --noEmit",
     "test": "vitest run"
   },

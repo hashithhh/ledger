@@ -3,11 +3,12 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
 
+const demo = import.meta.env.MODE === "demo" ? (await import("./demo")).recordedApi() : undefined;
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <App demo={demo} />
     </StrictMode>,
   );
 }
