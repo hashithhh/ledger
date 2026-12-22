@@ -1,5 +1,7 @@
 # Ledger
 
+Sole developer: Hashith Alakunta.
+
 [Current progress](docs/progress.md) · [Architecture](docs/architecture.md)
 
 Turning production traces into an eval dataset is not new: Langfuse, Braintrust, LangSmith, MLflow,
