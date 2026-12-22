@@ -29,7 +29,7 @@ export function DecisionForm({ draft, busy, needsReplayInput = false, onPromote,
       <label htmlFor="expected">Expected behaviour (required for approval)</label>
       <textarea maxLength={4000} id="expected" rows={4} value={expected} onChange={(e) => setExpected(e.target.value)} />
       <p className="hint">
-        Use the draft above to describe what the agent should do.
+        This starts as the scorer's reason. Change it to say what the agent should do.
       </p>
 
       {needsReplayInput && (

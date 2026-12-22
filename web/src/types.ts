@@ -9,6 +9,8 @@ export interface CaseSummary {
   trace_id: string;
   turn_index: number;
   duplicates: number;
+  /** The question, when the project stores content and it has not been erased. */
+  input?: string | null;
   expected_behaviour_draft: string;
   created_at: string;
   expected_behaviour?: string | null;

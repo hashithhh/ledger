@@ -1,6 +1,7 @@
 """Promotion API (vault 3.4): review candidate regression cases. Project-scoped by API key.
 
     GET  /v1/regressions/pending               pending candidates, oldest first, with duplicate counts
+                                               and the question, when it is stored
     GET  /v1/regressions?state=...             any state: pending | promoted | discarded | duplicate
     GET  /v1/regressions/{id}                  one case with its snapshot and folded duplicates
     POST /v1/regressions/{id}/promote          {"expected_behaviour", "reason", "input"?}
@@ -37,12 +38,12 @@ COLUMNS = (
     "c.expected_behaviour_draft, c.expected_behaviour, c.duplicate_of, c.decided_by, c.decided_at, "
     "c.decision_reason, c.created_at, t.trace_id, t.turn_index, "
     "(SELECT count(*) FROM cases d WHERE d.duplicate_of = c.id) AS duplicates, "
-    "c.replay_input IS NOT NULL AS has_replay_input"
+    "c.replay_input IS NOT NULL AS has_replay_input, c.snapshot->>'input' AS input"
 )
 KEYS = ("id", "scorer", "scorer_version", "state", "score_value", "threshold", "signature",
         "expected_behaviour_draft", "expected_behaviour", "duplicate_of", "decided_by", "decided_at",
         "decision_reason", "created_at", "trace_id", "turn_index", "duplicates",
-        "has_replay_input")  # fmt: skip
+        "has_replay_input", "input")  # fmt: skip
 
 
 def _item(row) -> dict:

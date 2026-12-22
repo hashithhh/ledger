@@ -11,7 +11,10 @@ it("opens deep links, selects a run by keyboard and restores the run on Back", a
   const user = userEvent.setup();
   render(<App demo={recordedApi()} />);
   expect(await screen.findByText("Regressed, exit code 1")).toBeVisible();
-  expect(screen.getAllByRole("rowheader")).toHaveLength(5);
+  expect(screen.getAllByRole("rowheader")).toHaveLength(6); // five tests and the gate's own line
+  expect(screen.getByRole("columnheader", { name: /PR 18: cheaper model/ })).toBeVisible();
+  // All three attempts failed for the same reason, so it is shown once per test.
+  expect(screen.getAllByText("Attempts 1, 2, 3")).toHaveLength(4);
   screen.getByRole("link", { name: /Run #5 PR/ }).focus();
   await user.keyboard("{Enter}");
   expect(await screen.findByText("Passed, exit code 0")).toBeVisible();
@@ -36,8 +39,8 @@ it("moves decisions between views for this session only", async () => {
   expect(await screen.findByText(/Keep this example/)).toBeVisible();
   expect(screen.getByText("Not in this run")).toBeVisible();
   expect((await api.get(6)).state).toBe("discarded");
-  expect(await api.pending()).toHaveLength(13);
-  expect(await recordedApi().pending()).toHaveLength(15);
+  expect(await api.pending()).toHaveLength(6);
+  expect(await recordedApi().pending()).toHaveLength(8);
 });
 
 it.each(["tests", "runs"])("recovers from failed %s details", async view => {

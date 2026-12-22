@@ -1,5 +1,5 @@
 import type { Api } from "../api";
-import { latest, question, suite, verdicts } from "../suite";
+import { latest, question, suite, verdicts, when } from "../suite";
 import type { CaseDetail, Run, RunSummary } from "../types";
 import { Load } from "./Load";
 import { RunDetail } from "./RunDetail";
@@ -20,7 +20,7 @@ function Tests({ cases, runs, last }: { cases: CaseDetail[]; runs: Run[]; last?:
         </div>
         <h2>#{test.id} {question(test, last ? [...runs, last] : runs)}</h2>
         <p><strong>Expected behaviour</strong> {test.expected_behaviour}</p>
-        <p>Approved by <strong>{test.decided_by}</strong> {test.decided_at && new Date(test.decided_at).toLocaleString()}</p>
+        <p>Approved by <strong>{test.decided_by}</strong> {test.decided_at && `on ${when(test.decided_at)}`}</p>
         <p><strong>Reason</strong> {test.decision_reason}</p>
       </article>;
     })}

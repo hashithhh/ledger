@@ -36,7 +36,7 @@ pre, input, textarea, button { font: inherit; color: inherit; }
 h1 { font-size: 2rem; margin-bottom: 1rem; letter-spacing: -.03em; }
 h2 { font-size: 1.35rem; line-height: 1.3; }
 h3 { font-size: 1.1rem; margin-top: 1.25rem; }
-small, .hint, .where, .legend, caption, .absent, .pending { color: var(--muted); font-size: .925rem; }
+small, .hint, .where, .legend, .absent, .pending { color: var(--muted); font-size: .925rem; }
 a, .pass, .passed { color: var(--pass); }
 .error, .warn { color: var(--amber); }
 .fail, .regressed, .score { color: var(--red); }

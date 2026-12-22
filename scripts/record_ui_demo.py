@@ -10,6 +10,7 @@ rule-based reference judge, not an AI model; the page says so.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 from pathlib import Path
 
@@ -33,6 +34,14 @@ from ledger.workload import load_workload, run_workload
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "web" / "demo" / "recording.json"
+# The workload asks every fact in eight phrasings. The demo uses three that always read naturally.
+PHRASINGS = ("-3", "-4", "-6")
+REASONS = {
+    "task_completion": ["Customers ask this every day.", "The old prompt answered this correctly."],
+    "tool_call_correctness": ["A search with a wrong argument can return nothing."],
+    "groundedness": ["It gave a number that is not in the handbook."],
+    "path_efficiency": ["Four searches for one fact makes every answer slower."],
+}
 RUNS = [
     ("main", []),
     ("PR 12: shorter prompt", ["prompt_change"]),
@@ -45,7 +54,9 @@ RUNS = [
 
 def record(admin_url: str) -> dict:
     workload = load_workload(ROOT / "workloads" / "synthetic-helpdesk.json")
-    expected = {q["question"]: q["expected"] for q in workload.questions}
+    questions = [q for q in workload.questions if q["id"].endswith(PHRASINGS)]
+    workload = dataclasses.replace(workload, questions=questions)
+    expected = {q["question"]: q["expected"] for q in questions}
     judge = start_reference_judge(expected)
     name, db_url = create_database(admin_url)
     try:
@@ -74,8 +85,8 @@ def record(admin_url: str) -> dict:
 
             for i, bug in enumerate(REGRESSIONS):
                 run_workload(
-                    workload, SeededAgent([bug], 0.15), agent, run_label=f"release-{i + 1}",
-                    limit=24, offset=i * 24, agent_name="help desk",
+                    workload, SeededAgent([bug], 0.3), agent, run_label=f"release-{i + 1}",
+                    limit=15, offset=i * 15, agent_name="help desk",
                 )  # fmt: skip
             drain()
             pending = reviewer.request("GET", "/v1/regressions/pending?limit=500")["items"]
@@ -83,12 +94,12 @@ def record(admin_url: str) -> dict:
             for case in pending:
                 by_scorer.setdefault(case["scorer"], []).append(case)
             for scorer, cases in by_scorer.items():
-                for case in cases[: 2 if scorer == "task_completion" else 1]:
+                for case, reason in zip(cases, REASONS[scorer], strict=False):
                     one = f"/v1/regressions/{case['id']}"
                     question = reviewer.request("GET", one)["snapshot"]["input"]
                     body = {
                         "expected_behaviour": expected[question],
-                        "reason": "Customers ask this every day.",
+                        "reason": reason,
                     }
                     reviewer.request("POST", f"{one}/promote", json=body)
             last = by_scorer["task_completion"][-1]

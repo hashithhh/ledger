@@ -25,9 +25,7 @@ export function CaseList({ items, selectedId, onSelect }: Props) {
                 <span className="score">
                   {c.score_value} &lt; {c.threshold}
                 </span>
-                <span className="where">
-                  {c.trace_id}, turn {c.turn_index}
-                </span>
+                <span className="where">{c.input || `${c.trace_id}, turn ${c.turn_index}`}</span>
                 {c.duplicates > 0 && <span className="badge">+{c.duplicates} duplicates</span>}
               </button>
             </li>

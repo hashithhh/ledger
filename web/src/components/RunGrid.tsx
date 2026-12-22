@@ -4,6 +4,7 @@ import type { CaseDetail, Run } from "../types";
 import { question, verdicts } from "../suite";
 
 const marks = { pass: "✓", fail: "×", error: "!", absent: "–", pending: "…" };
+const gate = { passed: "Passed", regressed: "Blocked", error: "Error", running: "Running" };
 
 export function RunGrid({ tests, runs, selected }: { tests: CaseDetail[]; runs: Run[]; selected: number }) {
   const grid = useRef<HTMLDivElement>(null);
@@ -23,15 +24,16 @@ export function RunGrid({ tests, runs, selected }: { tests: CaseDetail[]; runs: 
     run, results: new Map(run.cases.map(c => [c.case_id, c.verdict])),
   }));
   return <>
+    <p id="grid-help">Each column is one version of the agent, newest on the right. Choose one to see why it was blocked.</p>
     <p className="legend">{(Object.keys(marks) as (keyof typeof marks)[]).map(key =>
       <span key={key}><strong aria-hidden="true" className={key}>{marks[key]}</strong> {verdicts[key]}</span>)}</p>
-    <div ref={grid} className="grid" tabIndex={0} role="region" aria-label="Gate history">
+    <div ref={grid} className="grid" tabIndex={0} role="region" aria-label="Gate history" aria-describedby="grid-help">
       <table>
-        <caption>Choose a run to see its results below. Newest on the right.</caption>
         <thead><tr><th scope="col">Approved test</th>
           {columns.map(({ run }) => <th scope="col" key={run.id}>
             <a href={`#/runs/${run.id}`} aria-current={selected === run.id ? "true" : undefined}
-              title={run.label ?? ""} aria-label={`Run #${run.id} ${run.label ?? ""}`}>#{run.id}</a>
+              title={run.label ?? ""} aria-label={`Run #${run.id} ${run.label ?? ""}`}>
+              <strong>#{run.id}</strong><span>{run.label}</span></a>
           </th>)}
         </tr></thead>
         <tbody>{tests.map(test => <tr key={test.id}>
@@ -43,6 +45,9 @@ export function RunGrid({ tests, runs, selected }: { tests: CaseDetail[]; runs: 
             </td>;
           })}
         </tr>)}</tbody>
+        <tfoot><tr><th scope="row">Gate</th>
+          {columns.map(({ run }) => <td key={run.id} className={run.state}>{gate[run.state]}</td>)}
+        </tr></tfoot>
       </table>
     </div>
   </>;

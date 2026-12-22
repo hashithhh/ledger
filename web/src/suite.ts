@@ -33,3 +33,7 @@ export function question(test: CaseDetail, runs: Run[]) {
 export const verdicts = {
   pass: "Pass", fail: "Fail", error: "Error", absent: "Not in this run", pending: "Pending",
 };
+
+export function when(time: string) {
+  return new Date(time).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+}

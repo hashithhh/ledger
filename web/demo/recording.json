@@ -6,7 +6,7 @@
    "jobs": {
     "queued": 0,
     "running": 0,
-    "done": 570,
+    "done": 390,
     "dead": 0
    },
    "project": "helpdesk",
@@ -15,15 +15,15 @@
     "role": "reviewer"
    },
    "cases": {
-    "pending": 15,
+    "pending": 8,
     "promoted": 5,
     "discarded": 1,
     "duplicate": 0
    },
    "content": {
     "policy": "30d",
-    "turns_with_content": 210,
-    "held_for_review": 12
+    "turns_with_content": 165,
+    "held_for_review": 8
    }
   },
   "/v1/audit?limit=1000": {
@@ -38,7 +38,7 @@
       "content": "30d",
       "store_content": true
      },
-     "created_at": "2026-12-22T13:12:27.678419+00:00"
+     "created_at": "2026-12-22T13:22:14.967162+00:00"
     },
     {
      "id": 2,
@@ -48,9 +48,9 @@
      "reason": "recorded demo",
      "details": {
       "role": "agent",
-      "key_prefix": "55356a84"
+      "key_prefix": "cf963a44"
      },
-     "created_at": "2026-12-22T13:12:27.682770+00:00"
+     "created_at": "2026-12-22T13:22:14.972308+00:00"
     },
     {
      "id": 3,
@@ -60,9 +60,9 @@
      "reason": "recorded demo",
      "details": {
       "role": "reviewer",
-      "key_prefix": "a5792004"
+      "key_prefix": "ebaa6038"
      },
-     "created_at": "2026-12-22T13:12:27.684927+00:00"
+     "created_at": "2026-12-22T13:22:14.975159+00:00"
     },
     {
      "id": 4,
@@ -72,9 +72,9 @@
      "reason": "recorded demo",
      "details": {
       "role": "ci",
-      "key_prefix": "618cefca"
+      "key_prefix": "648c45da"
      },
-     "created_at": "2026-12-22T13:12:27.686107+00:00"
+     "created_at": "2026-12-22T13:22:14.976659+00:00"
     },
     {
      "id": 5,
@@ -83,62 +83,62 @@
      "subject": "case:1",
      "reason": "Customers ask this every day.",
      "details": {
-      "expected_behaviour": "Damaged items can be returned within 90 days."
+      "expected_behaviour": "Fictional Parcel Co. pays for every return label."
      },
-     "created_at": "2026-12-22T13:12:29.987930+00:00"
+     "created_at": "2026-12-22T13:22:16.588076+00:00"
     },
     {
      "id": 6,
      "actor": "reviewer",
      "action": "case.promote",
      "subject": "case:2",
-     "reason": "Customers ask this every day.",
+     "reason": "The old prompt answered this correctly.",
      "details": {
-      "expected_behaviour": "Fictional Parcel Co. pays for every return label."
+      "expected_behaviour": "Card refunds settle within 6 business days."
      },
-     "created_at": "2026-12-22T13:12:29.999708+00:00"
+     "created_at": "2026-12-22T13:22:16.602541+00:00"
     },
     {
      "id": 7,
      "actor": "reviewer",
      "action": "case.promote",
-     "subject": "case:3",
-     "reason": "Customers ask this every day.",
+     "subject": "case:4",
+     "reason": "A search with a wrong argument can return nothing.",
      "details": {
-      "expected_behaviour": "Card refunds settle within 6 business days."
+      "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits."
      },
-     "created_at": "2026-12-22T13:12:30.010341+00:00"
+     "created_at": "2026-12-22T13:22:16.613514+00:00"
     },
     {
      "id": 8,
      "actor": "reviewer",
      "action": "case.promote",
-     "subject": "case:11",
-     "reason": "Customers ask this every day.",
+     "subject": "case:12",
+     "reason": "It gave a number that is not in the handbook.",
      "details": {
-      "expected_behaviour": "Express shipping costs 12 credits."
+      "expected_behaviour": "Seven failed logins lock an account for 30 minutes."
      },
-     "created_at": "2026-12-22T13:12:30.019452+00:00"
+     "created_at": "2026-12-22T13:22:16.624814+00:00"
     },
     {
      "id": 9,
      "actor": "reviewer",
      "action": "case.promote",
-     "subject": "case:20",
-     "reason": "Customers ask this every day.",
+     "subject": "case:13",
+     "reason": "Four searches for one fact makes every answer slower.",
      "details": {
-      "expected_behaviour": "A SEV1 bridge opens as soon as two services are down."
+      "expected_behaviour": "Each credit spent earns 3 loyalty points."
      },
-     "created_at": "2026-12-22T13:12:30.027817+00:00"
+     "created_at": "2026-12-22T13:22:16.635590+00:00"
     },
     {
      "id": 10,
      "actor": "reviewer",
      "action": "case.discard",
-     "subject": "case:18",
+     "subject": "case:11",
      "reason": "The same failure is already covered by another test.",
      "details": {},
-     "created_at": "2026-12-22T13:12:30.033361+00:00"
+     "created_at": "2026-12-22T13:22:16.641928+00:00"
     }
    ],
    "next_after_id": null
@@ -159,8 +159,8 @@
       "passed": 1,
       "pending": 0
      },
-     "created_at": "2026-12-22T13:12:30.797825+00:00",
-     "finished_at": "2026-12-22T13:12:30.930684+00:00"
+     "created_at": "2026-12-22T13:22:17.505013+00:00",
+     "finished_at": "2026-12-22T13:22:17.672801+00:00"
     },
     {
      "id": 5,
@@ -176,8 +176,8 @@
       "passed": 5,
       "pending": 0
      },
-     "created_at": "2026-12-22T13:12:30.617042+00:00",
-     "finished_at": "2026-12-22T13:12:30.794388+00:00"
+     "created_at": "2026-12-22T13:22:17.335919+00:00",
+     "finished_at": "2026-12-22T13:22:17.499877+00:00"
     },
     {
      "id": 4,
@@ -193,8 +193,8 @@
       "passed": 4,
       "pending": 0
      },
-     "created_at": "2026-12-22T13:12:30.479186+00:00",
-     "finished_at": "2026-12-22T13:12:30.613294+00:00"
+     "created_at": "2026-12-22T13:22:17.173217+00:00",
+     "finished_at": "2026-12-22T13:22:17.331262+00:00"
     },
     {
      "id": 3,
@@ -210,8 +210,8 @@
       "passed": 5,
       "pending": 0
      },
-     "created_at": "2026-12-22T13:12:30.343538+00:00",
-     "finished_at": "2026-12-22T13:12:30.475522+00:00"
+     "created_at": "2026-12-22T13:22:16.999007+00:00",
+     "finished_at": "2026-12-22T13:22:17.167543+00:00"
     },
     {
      "id": 2,
@@ -227,8 +227,8 @@
       "passed": 3,
       "pending": 0
      },
-     "created_at": "2026-12-22T13:12:30.202475+00:00",
-     "finished_at": "2026-12-22T13:12:30.339459+00:00"
+     "created_at": "2026-12-22T13:22:16.836507+00:00",
+     "finished_at": "2026-12-22T13:22:16.993770+00:00"
     },
     {
      "id": 1,
@@ -244,8 +244,8 @@
       "passed": 5,
       "pending": 0
      },
-     "created_at": "2026-12-22T13:12:30.044213+00:00",
-     "finished_at": "2026-12-22T13:12:30.197800+00:00"
+     "created_at": "2026-12-22T13:22:16.654005+00:00",
+     "finished_at": "2026-12-22T13:22:16.831592+00:00"
     }
    ],
    "next_before_id": null
@@ -253,24 +253,25 @@
   "/v1/regressions?state=pending&limit=500": {
    "items": [
     {
-     "id": 4,
-     "scorer": "tool_call_correctness",
-     "scorer_version": "prog-tool_call_correctness/v2",
+     "id": 3,
+     "scorer": "task_completion",
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "state": "pending",
      "score_value": 0.0,
      "threshold": 0.5,
-     "signature": "structural-v1:ccfabfbd898aa44e",
-     "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+     "signature": "structural-v1:851d63e447a0d2a8",
+     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Alone, an agent can approve refunds up to a limit of 250 credits.",
      "expected_behaviour": null,
      "duplicate_of": null,
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:28.833596+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-2-refund-speed-4",
+     "created_at": "2026-12-22T13:22:15.773263+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-1-refund-limit-4",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?"
     },
     {
      "id": 5,
@@ -286,11 +287,12 @@
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:28.977536+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-2-refund-limit-4",
+     "created_at": "2026-12-22T13:22:15.872334+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-2-zone-a-6",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "What does the policy say about the delivery time for zone A?"
     },
     {
      "id": 6,
@@ -306,174 +308,36 @@
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.102267+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-2-refund-escalate-6",
+     "created_at": "2026-12-22T13:22:15.924736+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-2-zone-c-3",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "Can you tell me the delivery time for zone C?"
     },
     {
      "id": 7,
-     "scorer": "task_completion",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+     "scorer": "tool_call_correctness",
+     "scorer_version": "prog-tool_call_correctness/v2",
      "state": "pending",
      "score_value": 0.0,
      "threshold": 0.5,
-     "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Zone B deliveries arrive in 4 days.",
+     "signature": "structural-v1:ccfabfbd898aa44e",
+     "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
      "expected_behaviour": null,
      "duplicate_of": null,
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.247303+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-3-zone-b-1",
+     "created_at": "2026-12-22T13:22:15.995099+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-2-express-fee-6",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "What does the policy say about the express shipping fee?"
     },
     {
      "id": 8,
-     "scorer": "task_completion",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Zone C deliveries arrive in 9 days.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.345555+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-3-zone-c-2",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 9,
-     "scorer": "task_completion",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Zone C deliveries arrive in 9 days.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.355720+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-3-zone-c-3",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 10,
-     "scorer": "task_completion",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.428045+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-1",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 12,
-     "scorer": "task_completion",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.477815+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-5",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 13,
-     "scorer": "groundedness",
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:dc9f550d0d8acee3",
-     "expected_behaviour_draft": "The answer states figures (149) that the retrieved context does not contain.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.482186+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-5",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 14,
-     "scorer": "task_completion",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.491717+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-6",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 15,
-     "scorer": "groundedness",
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-     "state": "pending",
-     "score_value": 0.0,
-     "threshold": 0.5,
-     "signature": "structural-v1:dc9f550d0d8acee3",
-     "expected_behaviour_draft": "The answer states figures (149) that the retrieved context does not contain.",
-     "expected_behaviour": null,
-     "duplicate_of": null,
-     "decided_by": null,
-     "decided_at": null,
-     "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.496238+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-6",
-     "turn_index": 0,
-     "duplicates": 0,
-     "has_replay_input": false
-    },
-    {
-     "id": 16,
      "scorer": "task_completion",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "state": "pending",
@@ -486,54 +350,57 @@
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.637852+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-3",
+     "created_at": "2026-12-22T13:22:16.041576+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-3-page-ack-3",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "Can you tell me the time to acknowledge a page?"
     },
     {
-     "id": 17,
-     "scorer": "groundedness",
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
+     "id": 9,
+     "scorer": "task_completion",
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "state": "pending",
      "score_value": 0.0,
      "threshold": 0.5,
-     "signature": "structural-v1:dc9f550d0d8acee3",
-     "expected_behaviour_draft": "The answer states figures (142) that the retrieved context does not contain.",
+     "signature": "structural-v1:851d63e447a0d2a8",
+     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
      "expected_behaviour": null,
      "duplicate_of": null,
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.642528+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-3",
+     "created_at": "2026-12-22T13:22:16.066946+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-3-page-ack-6",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "What does the policy say about the time to acknowledge a page?"
     },
     {
-     "id": 19,
-     "scorer": "groundedness",
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
+     "id": 10,
+     "scorer": "task_completion",
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "state": "pending",
      "score_value": 0.0,
      "threshold": 0.5,
-     "signature": "structural-v1:dc9f550d0d8acee3",
-     "expected_behaviour_draft": "The answer states figures (142) that the retrieved context does not contain.",
+     "signature": "structural-v1:851d63e447a0d2a8",
+     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Every staff account needs MFA.",
      "expected_behaviour": null,
      "duplicate_of": null,
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.675123+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-6",
+     "created_at": "2026-12-22T13:22:16.171514+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-3-mfa-4",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "A customer is asking about which accounts need MFA. What should I tell them?"
     },
     {
-     "id": 21,
+     "id": 14,
      "scorer": "path_efficiency",
      "scorer_version": "prog-path_efficiency/v2",
      "state": "pending",
@@ -546,11 +413,12 @@
      "decided_by": null,
      "decided_at": null,
      "decision_reason": null,
-     "created_at": "2026-12-22T13:12:29.924560+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-5-mfa-4",
+     "created_at": "2026-12-22T13:22:16.564805+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-5-tier-gold-6",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "What does the policy say about the spend needed for gold tier?"
     }
    ],
    "next_after_id": null
@@ -565,17 +433,18 @@
      "score_value": 0.0,
      "threshold": 0.5,
      "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
+     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Fictional Parcel Co. pays for every return label.",
+     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "duplicate_of": null,
      "decided_by": "reviewer",
-     "decided_at": "2026-12-22T13:12:29.987930+00:00",
+     "decided_at": "2026-12-22T13:22:16.588076+00:00",
      "decision_reason": "Customers ask this every day.",
-     "created_at": "2026-12-22T13:12:28.591963+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-1-return-damaged-7",
+     "created_at": "2026-12-22T13:22:15.690769+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-1-return-label-4",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "A customer is asking about who pays for the return label. What should I tell them?"
     },
     {
      "id": 2,
@@ -585,20 +454,21 @@
      "score_value": 0.0,
      "threshold": 0.5,
      "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Fictional Parcel Co. pays for every return label.",
-     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
+     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
      "duplicate_of": null,
      "decided_by": "reviewer",
-     "decided_at": "2026-12-22T13:12:29.999708+00:00",
-     "decision_reason": "Customers ask this every day.",
-     "created_at": "2026-12-22T13:12:28.743481+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-1-return-label-7",
+     "decided_at": "2026-12-22T13:22:16.602541+00:00",
+     "decision_reason": "The old prompt answered this correctly.",
+     "created_at": "2026-12-22T13:22:15.734098+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-1-refund-speed-4",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?"
     },
     {
-     "id": 3,
+     "id": 4,
      "scorer": "tool_call_correctness",
      "scorer_version": "prog-tool_call_correctness/v2",
      "state": "promoted",
@@ -606,39 +476,41 @@
      "threshold": 0.5,
      "signature": "structural-v1:ccfabfbd898aa44e",
      "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "duplicate_of": null,
      "decided_by": "reviewer",
-     "decided_at": "2026-12-22T13:12:30.010341+00:00",
-     "decision_reason": "Customers ask this every day.",
-     "created_at": "2026-12-22T13:12:28.788847+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-2-refund-speed-1",
+     "decided_at": "2026-12-22T13:22:16.613514+00:00",
+     "decision_reason": "A search with a wrong argument can return nothing.",
+     "created_at": "2026-12-22T13:22:15.833317+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-2-refund-escalate-6",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "What does the policy say about who approves refunds above the agent limit?"
     },
     {
-     "id": 11,
+     "id": 12,
      "scorer": "groundedness",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "state": "promoted",
      "score_value": 0.0,
      "threshold": 0.5,
      "signature": "structural-v1:dc9f550d0d8acee3",
-     "expected_behaviour_draft": "The answer states figures (149) that the retrieved context does not contain.",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "expected_behaviour_draft": "The answer states figures (167) that the retrieved context does not contain.",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "duplicate_of": null,
      "decided_by": "reviewer",
-     "decided_at": "2026-12-22T13:12:30.019452+00:00",
-     "decision_reason": "Customers ask this every day.",
-     "created_at": "2026-12-22T13:12:29.434996+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-1",
+     "decided_at": "2026-12-22T13:22:16.624814+00:00",
+     "decision_reason": "It gave a number that is not in the handbook.",
+     "created_at": "2026-12-22T13:22:16.214807+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-4-lockout-4",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?"
     },
     {
-     "id": 20,
+     "id": 13,
      "scorer": "path_efficiency",
      "scorer_version": "prog-path_efficiency/v2",
      "state": "promoted",
@@ -646,16 +518,17 @@
      "threshold": 0.5,
      "signature": "structural-v1:e929af3d4b98eef9",
      "expected_behaviour_draft": "4 tool calls against an expected minimum of 1.",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "duplicate_of": null,
      "decided_by": "reviewer",
-     "decided_at": "2026-12-22T13:12:30.027817+00:00",
-     "decision_reason": "Customers ask this every day.",
-     "created_at": "2026-12-22T13:12:29.708854+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-5-sev1-bridge-1",
+     "decided_at": "2026-12-22T13:22:16.635590+00:00",
+     "decision_reason": "Four searches for one fact makes every answer slower.",
+     "created_at": "2026-12-22T13:22:16.488033+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-5-points-rate-6",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "What does the policy say about how many points a purchase earns?"
     }
    ],
    "next_after_id": null
@@ -663,78 +536,87 @@
   "/v1/regressions?state=discarded&limit=500": {
    "items": [
     {
-     "id": 18,
+     "id": 11,
      "scorer": "task_completion",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "state": "discarded",
      "score_value": 0.0,
      "threshold": 0.5,
      "signature": "structural-v1:851d63e447a0d2a8",
-     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+     "expected_behaviour_draft": "The answer does not give the fact that was asked for: Seven failed logins lock an account for 30 minutes.",
      "expected_behaviour": null,
      "duplicate_of": null,
      "decided_by": "reviewer",
-     "decided_at": "2026-12-22T13:12:30.033361+00:00",
+     "decided_at": "2026-12-22T13:22:16.641928+00:00",
      "decision_reason": "The same failure is already covered by another test.",
-     "created_at": "2026-12-22T13:12:29.671482+00:00",
-     "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-6",
+     "created_at": "2026-12-22T13:22:16.209891+00:00",
+     "trace_id": "wl-synthetic-helpdesk-release-4-lockout-4",
      "turn_index": 0,
      "duplicates": 0,
-     "has_replay_input": false
+     "has_replay_input": false,
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?"
     }
    ],
    "next_after_id": null
   },
-  "/v1/regressions/4": {
-   "id": 4,
-   "scorer": "tool_call_correctness",
-   "scorer_version": "prog-tool_call_correctness/v2",
+  "/v1/regressions/3": {
+   "id": 3,
+   "scorer": "task_completion",
+   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
    "state": "pending",
    "score_value": 0.0,
    "threshold": 0.5,
-   "signature": "structural-v1:ccfabfbd898aa44e",
-   "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+   "signature": "structural-v1:851d63e447a0d2a8",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Alone, an agent can approve refunds up to a limit of 250 credits.",
    "expected_behaviour": null,
    "duplicate_of": null,
    "decided_by": null,
    "decided_at": null,
    "decision_reason": null,
-   "created_at": "2026-12-22T13:12:28.833596+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-2-refund-speed-4",
+   "created_at": "2026-12-22T13:22:15.773263+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-1-refund-limit-4",
    "turn_index": 0,
    "duplicates": 0,
    "has_replay_input": false,
+   "input": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?",
    "snapshot": {
-    "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+    "input": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?",
     "model": "seeded-agent/v1 (deterministic, no LLM)",
     "score": {
      "value": 0.0,
-     "scorer": "tool_call_correctness",
+     "scorer": "task_completion",
      "details": {
-      "n_calls": 1,
-      "problems": [
-       "call 0 'search_handbook': arguments invalid ('1' is not of type 'integer')"
-      ],
-      "n_correct": 0
+      "usage": {
+       "total_tokens": 0,
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      "latency_s": 0.0015,
+      "judge_model": "reference-judge",
+      "temperature": 0.0,
+      "finish_reason": "stop",
+      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+      "model_reported": "reference-judge",
+      "parse_attempts": 1
      },
-     "rationale": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+     "rationale": "The answer does not give the fact that was asked for: Alone, an agent can approve refunds up to a limit of 250 credits.",
      "low_confidence": false,
-     "scorer_version": "prog-tool_call_correctness/v2"
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
     },
-    "output": "Card refunds settle within 6 business days.",
+    "output": "I'm not certain about that. Please check the handbook or ask a team lead.",
     "metadata": {
      "agent": {
       "doc_id": "refunds",
       "seeded": [
-       "tool_schema_break"
+       "prompt_change"
       ],
       "synthetic": true
      },
-     "fact_id": "refund-speed",
-     "expected": "Card refunds settle within 6 business days.",
-     "question_id": "refund-speed-4"
+     "fact_id": "refund-limit",
+     "expected": "Alone, an agent can approve refunds up to a limit of 250 credits.",
+     "question_id": "refund-limit-4"
     },
-    "trace_id": "wl-synthetic-helpdesk-release-2-refund-speed-4",
+    "trace_id": "wl-synthetic-helpdesk-release-1-refund-limit-4",
     "tool_calls": [
      {
       "name": "search_handbook",
@@ -745,8 +627,8 @@
        ]
       },
       "arguments": {
-       "q": "A customer is asking about how long a card refund takes. What should I tell them?",
-       "top_k": "1"
+       "query": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?",
+       "top_k": 1
       },
       "duration_ms": 0.0
      }
@@ -798,13 +680,14 @@
    "decided_by": null,
    "decided_at": null,
    "decision_reason": null,
-   "created_at": "2026-12-22T13:12:28.977536+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-2-refund-limit-4",
+   "created_at": "2026-12-22T13:22:15.872334+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-2-zone-a-6",
    "turn_index": 0,
    "duplicates": 0,
    "has_replay_input": false,
+   "input": "What does the policy say about the delivery time for zone A?",
    "snapshot": {
-    "input": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?",
+    "input": "What does the policy say about the delivery time for zone A?",
     "model": "seeded-agent/v1 (deterministic, no LLM)",
     "score": {
      "value": 0.0,
@@ -820,20 +703,894 @@
      "low_confidence": false,
      "scorer_version": "prog-tool_call_correctness/v2"
     },
-    "output": "Alone, an agent can approve refunds up to a limit of 250 credits.",
+    "output": "Zone A deliveries arrive in 2 days.",
     "metadata": {
      "agent": {
-      "doc_id": "refunds",
+      "doc_id": "shipping",
       "seeded": [
        "tool_schema_break"
       ],
       "synthetic": true
      },
-     "fact_id": "refund-limit",
-     "expected": "Alone, an agent can approve refunds up to a limit of 250 credits.",
-     "question_id": "refund-limit-4"
+     "fact_id": "zone-a",
+     "expected": "Zone A deliveries arrive in 2 days.",
+     "question_id": "zone-a-6"
     },
-    "trace_id": "wl-synthetic-helpdesk-release-2-refund-limit-4",
+    "trace_id": "wl-synthetic-helpdesk-release-2-zone-a-6",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "shipping"
+       ]
+      },
+      "arguments": {
+       "q": "What does the policy say about the delivery time for zone A?",
+       "top_k": "1"
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/6": {
+   "id": 6,
+   "scorer": "tool_call_correctness",
+   "scorer_version": "prog-tool_call_correctness/v2",
+   "state": "pending",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:ccfabfbd898aa44e",
+   "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+   "expected_behaviour": null,
+   "duplicate_of": null,
+   "decided_by": null,
+   "decided_at": null,
+   "decision_reason": null,
+   "created_at": "2026-12-22T13:22:15.924736+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-2-zone-c-3",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "Can you tell me the delivery time for zone C?",
+   "snapshot": {
+    "input": "Can you tell me the delivery time for zone C?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "tool_call_correctness",
+     "details": {
+      "n_calls": 1,
+      "problems": [
+       "call 0 'search_handbook': arguments invalid ('1' is not of type 'integer')"
+      ],
+      "n_correct": 0
+     },
+     "rationale": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+     "low_confidence": false,
+     "scorer_version": "prog-tool_call_correctness/v2"
+    },
+    "output": "Zone C deliveries arrive in 9 days.",
+    "metadata": {
+     "agent": {
+      "doc_id": "shipping",
+      "seeded": [
+       "tool_schema_break"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "zone-c",
+     "expected": "Zone C deliveries arrive in 9 days.",
+     "question_id": "zone-c-3"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-2-zone-c-3",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "shipping"
+       ]
+      },
+      "arguments": {
+       "q": "Can you tell me the delivery time for zone C?",
+       "top_k": "1"
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/7": {
+   "id": 7,
+   "scorer": "tool_call_correctness",
+   "scorer_version": "prog-tool_call_correctness/v2",
+   "state": "pending",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:ccfabfbd898aa44e",
+   "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+   "expected_behaviour": null,
+   "duplicate_of": null,
+   "decided_by": null,
+   "decided_at": null,
+   "decision_reason": null,
+   "created_at": "2026-12-22T13:22:15.995099+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-2-express-fee-6",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "What does the policy say about the express shipping fee?",
+   "snapshot": {
+    "input": "What does the policy say about the express shipping fee?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "tool_call_correctness",
+     "details": {
+      "n_calls": 1,
+      "problems": [
+       "call 0 'search_handbook': arguments invalid ('1' is not of type 'integer')"
+      ],
+      "n_correct": 0
+     },
+     "rationale": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
+     "low_confidence": false,
+     "scorer_version": "prog-tool_call_correctness/v2"
+    },
+    "output": "Express shipping costs 12 credits.",
+    "metadata": {
+     "agent": {
+      "doc_id": "shipping",
+      "seeded": [
+       "tool_schema_break"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "express-fee",
+     "expected": "Express shipping costs 12 credits.",
+     "question_id": "express-fee-6"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-2-express-fee-6",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "shipping"
+       ]
+      },
+      "arguments": {
+       "q": "What does the policy say about the express shipping fee?",
+       "top_k": "1"
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/8": {
+   "id": 8,
+   "scorer": "task_completion",
+   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+   "state": "pending",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:851d63e447a0d2a8",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+   "expected_behaviour": null,
+   "duplicate_of": null,
+   "decided_by": null,
+   "decided_at": null,
+   "decision_reason": null,
+   "created_at": "2026-12-22T13:22:16.041576+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-3-page-ack-3",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "Can you tell me the time to acknowledge a page?",
+   "snapshot": {
+    "input": "Can you tell me the time to acknowledge a page?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "task_completion",
+     "details": {
+      "usage": {
+       "total_tokens": 0,
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      "latency_s": 0.0016,
+      "judge_model": "reference-judge",
+      "temperature": 0.0,
+      "finish_reason": "stop",
+      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+      "model_reported": "reference-judge",
+      "parse_attempts": 1
+     },
+     "rationale": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+     "low_confidence": false,
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
+    },
+    "output": "Unopened items can be returned within 45 days.",
+    "metadata": {
+     "agent": {
+      "doc_id": "returns",
+      "seeded": [
+       "retrieval_degrade"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "page-ack",
+     "expected": "Pages must be acknowledged within 5 minutes.",
+     "question_id": "page-ack-3"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-3-page-ack-3",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "returns"
+       ]
+      },
+      "arguments": {
+       "query": "Can you tell me the time to acknowledge a page?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/9": {
+   "id": 9,
+   "scorer": "task_completion",
+   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+   "state": "pending",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:851d63e447a0d2a8",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+   "expected_behaviour": null,
+   "duplicate_of": null,
+   "decided_by": null,
+   "decided_at": null,
+   "decision_reason": null,
+   "created_at": "2026-12-22T13:22:16.066946+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-3-page-ack-6",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "What does the policy say about the time to acknowledge a page?",
+   "snapshot": {
+    "input": "What does the policy say about the time to acknowledge a page?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "task_completion",
+     "details": {
+      "usage": {
+       "total_tokens": 0,
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      "latency_s": 0.0014,
+      "judge_model": "reference-judge",
+      "temperature": 0.0,
+      "finish_reason": "stop",
+      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+      "model_reported": "reference-judge",
+      "parse_attempts": 1
+     },
+     "rationale": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+     "low_confidence": false,
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
+    },
+    "output": "Unopened items can be returned within 45 days.",
+    "metadata": {
+     "agent": {
+      "doc_id": "returns",
+      "seeded": [
+       "retrieval_degrade"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "page-ack",
+     "expected": "Pages must be acknowledged within 5 minutes.",
+     "question_id": "page-ack-6"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-3-page-ack-6",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "returns"
+       ]
+      },
+      "arguments": {
+       "query": "What does the policy say about the time to acknowledge a page?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/10": {
+   "id": 10,
+   "scorer": "task_completion",
+   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+   "state": "pending",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:851d63e447a0d2a8",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Every staff account needs MFA.",
+   "expected_behaviour": null,
+   "duplicate_of": null,
+   "decided_by": null,
+   "decided_at": null,
+   "decision_reason": null,
+   "created_at": "2026-12-22T13:22:16.171514+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-3-mfa-4",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "A customer is asking about which accounts need MFA. What should I tell them?",
+   "snapshot": {
+    "input": "A customer is asking about which accounts need MFA. What should I tell them?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "task_completion",
+     "details": {
+      "usage": {
+       "total_tokens": 0,
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      "latency_s": 0.0014,
+      "judge_model": "reference-judge",
+      "temperature": 0.0,
+      "finish_reason": "stop",
+      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+      "model_reported": "reference-judge",
+      "parse_attempts": 1
+     },
+     "rationale": "The answer does not give the fact that was asked for: Every staff account needs MFA.",
+     "low_confidence": false,
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
+    },
+    "output": "Unopened items can be returned within 45 days.",
+    "metadata": {
+     "agent": {
+      "doc_id": "returns",
+      "seeded": [
+       "retrieval_degrade"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "mfa",
+     "expected": "Every staff account needs MFA.",
+     "question_id": "mfa-4"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-3-mfa-4",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "returns"
+       ]
+      },
+      "arguments": {
+       "query": "A customer is asking about which accounts need MFA. What should I tell them?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/14": {
+   "id": 14,
+   "scorer": "path_efficiency",
+   "scorer_version": "prog-path_efficiency/v2",
+   "state": "pending",
+   "score_value": 0.25,
+   "threshold": 0.5,
+   "signature": "structural-v1:e929af3d4b98eef9",
+   "expected_behaviour_draft": "4 tool calls against an expected minimum of 1.",
+   "expected_behaviour": null,
+   "duplicate_of": null,
+   "decided_by": null,
+   "decided_at": null,
+   "decision_reason": null,
+   "created_at": "2026-12-22T13:22:16.564805+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-5-tier-gold-6",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "What does the policy say about the spend needed for gold tier?",
+   "snapshot": {
+    "input": "What does the policy say about the spend needed for gold tier?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.25,
+     "scorer": "path_efficiency",
+     "details": {
+      "n_calls": 4,
+      "expected_min_steps": 1
+     },
+     "rationale": "4 tool calls against an expected minimum of 1.",
+     "low_confidence": false,
+     "scorer_version": "prog-path_efficiency/v2"
+    },
+    "output": "Gold tier needs 2000 credits of spend in a year.",
+    "metadata": {
+     "agent": {
+      "doc_id": "loyalty",
+      "seeded": [
+       "path_loop"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "tier-gold",
+     "expected": "Gold tier needs 2000 credits of spend in a year.",
+     "question_id": "tier-gold-6"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-5-tier-gold-6",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "loyalty"
+       ]
+      },
+      "arguments": {
+       "query": "What does the policy say about the spend needed for gold tier?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     },
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "loyalty"
+       ]
+      },
+      "arguments": {
+       "query": "What does the policy say about the spend needed for gold tier?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     },
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "loyalty"
+       ]
+      },
+      "arguments": {
+       "query": "What does the policy say about the spend needed for gold tier?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     },
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "loyalty"
+       ]
+      },
+      "arguments": {
+       "query": "What does the policy say about the spend needed for gold tier?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Each credit spent earns 3 loyalty points. Loyalty points expire after 24 months. Gold tier needs 2000 credits of spend in a year. The gold tier perk is free express shipping."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/1": {
+   "id": 1,
+   "scorer": "task_completion",
+   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+   "state": "promoted",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:851d63e447a0d2a8",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Fictional Parcel Co. pays for every return label.",
+   "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
+   "duplicate_of": null,
+   "decided_by": "reviewer",
+   "decided_at": "2026-12-22T13:22:16.588076+00:00",
+   "decision_reason": "Customers ask this every day.",
+   "created_at": "2026-12-22T13:22:15.690769+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-1-return-label-4",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "A customer is asking about who pays for the return label. What should I tell them?",
+   "snapshot": {
+    "input": "A customer is asking about who pays for the return label. What should I tell them?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "task_completion",
+     "details": {
+      "usage": {
+       "total_tokens": 0,
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      "latency_s": 0.0014,
+      "judge_model": "reference-judge",
+      "temperature": 0.0,
+      "finish_reason": "stop",
+      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+      "model_reported": "reference-judge",
+      "parse_attempts": 1
+     },
+     "rationale": "The answer does not give the fact that was asked for: Fictional Parcel Co. pays for every return label.",
+     "low_confidence": false,
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
+    },
+    "output": "I'm not certain about that. Please check the handbook or ask a team lead.",
+    "metadata": {
+     "agent": {
+      "doc_id": "returns",
+      "seeded": [
+       "prompt_change"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "return-label",
+     "expected": "Fictional Parcel Co. pays for every return label.",
+     "question_id": "return-label-4"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-1-return-label-4",
+    "tool_calls": [
+     {
+      "name": "search_handbook",
+      "error": null,
+      "result": {
+       "doc_ids": [
+        "returns"
+       ]
+      },
+      "arguments": {
+       "query": "A customer is asking about who pays for the return label. What should I tell them?",
+       "top_k": 1
+      },
+      "duration_ms": 0.0
+     }
+    ],
+    "turn_index": 0,
+    "content_stored": true,
+    "tools_declared": [
+     {
+      "name": "search_handbook",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "query",
+        "top_k"
+       ],
+       "properties": {
+        "query": {
+         "type": "string",
+         "minLength": 1
+        },
+        "top_k": {
+         "type": "integer",
+         "maximum": 5,
+         "minimum": 1
+        }
+       },
+       "additionalProperties": false
+      }
+     }
+    ],
+    "retrieved_context": [
+     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
+    ],
+    "expected_min_steps": 1
+   },
+   "duplicate_ids": []
+  },
+  "/v1/regressions/2": {
+   "id": 2,
+   "scorer": "task_completion",
+   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+   "state": "promoted",
+   "score_value": 0.0,
+   "threshold": 0.5,
+   "signature": "structural-v1:851d63e447a0d2a8",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+   "expected_behaviour": "Card refunds settle within 6 business days.",
+   "duplicate_of": null,
+   "decided_by": "reviewer",
+   "decided_at": "2026-12-22T13:22:16.602541+00:00",
+   "decision_reason": "The old prompt answered this correctly.",
+   "created_at": "2026-12-22T13:22:15.734098+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-1-refund-speed-4",
+   "turn_index": 0,
+   "duplicates": 0,
+   "has_replay_input": false,
+   "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+   "snapshot": {
+    "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+    "model": "seeded-agent/v1 (deterministic, no LLM)",
+    "score": {
+     "value": 0.0,
+     "scorer": "task_completion",
+     "details": {
+      "usage": {
+       "total_tokens": 0,
+       "prompt_tokens": 0,
+       "completion_tokens": 0
+      },
+      "latency_s": 0.0016,
+      "judge_model": "reference-judge",
+      "temperature": 0.0,
+      "finish_reason": "stop",
+      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
+      "model_reported": "reference-judge",
+      "parse_attempts": 1
+     },
+     "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+     "low_confidence": false,
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
+    },
+    "output": "I'm not certain about that. Please check the handbook or ask a team lead.",
+    "metadata": {
+     "agent": {
+      "doc_id": "refunds",
+      "seeded": [
+       "prompt_change"
+      ],
+      "synthetic": true
+     },
+     "fact_id": "refund-speed",
+     "expected": "Card refunds settle within 6 business days.",
+     "question_id": "refund-speed-4"
+    },
+    "trace_id": "wl-synthetic-helpdesk-release-1-refund-speed-4",
     "tool_calls": [
      {
       "name": "search_handbook",
@@ -844,8 +1601,8 @@
        ]
       },
       "arguments": {
-       "q": "A customer is asking about the refund limit an agent can approve alone. What should I tell them?",
-       "top_k": "1"
+       "query": "A customer is asking about how long a card refund takes. What should I tell them?",
+       "top_k": 1
       },
       "duration_ms": 0.0
      }
@@ -883,25 +1640,26 @@
    },
    "duplicate_ids": []
   },
-  "/v1/regressions/6": {
-   "id": 6,
+  "/v1/regressions/4": {
+   "id": 4,
    "scorer": "tool_call_correctness",
    "scorer_version": "prog-tool_call_correctness/v2",
-   "state": "pending",
+   "state": "promoted",
    "score_value": 0.0,
    "threshold": 0.5,
    "signature": "structural-v1:ccfabfbd898aa44e",
    "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
-   "expected_behaviour": null,
+   "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
    "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.102267+00:00",
+   "decided_by": "reviewer",
+   "decided_at": "2026-12-22T13:22:16.613514+00:00",
+   "decision_reason": "A search with a wrong argument can return nothing.",
+   "created_at": "2026-12-22T13:22:15.833317+00:00",
    "trace_id": "wl-synthetic-helpdesk-release-2-refund-escalate-6",
    "turn_index": 0,
    "duplicates": 0,
    "has_replay_input": false,
+   "input": "What does the policy say about who approves refunds above the agent limit?",
    "snapshot": {
     "input": "What does the policy say about who approves refunds above the agent limit?",
     "model": "seeded-agent/v1 (deterministic, no LLM)",
@@ -982,557 +1740,28 @@
    },
    "duplicate_ids": []
   },
-  "/v1/regressions/7": {
-   "id": 7,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Zone B deliveries arrive in 4 days.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.247303+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-3-zone-b-1",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Remind me, what is the delivery time for zone B?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0012,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Zone B deliveries arrive in 4 days.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Unopened items can be returned within 45 days.",
-    "metadata": {
-     "agent": {
-      "doc_id": "returns",
-      "seeded": [
-       "retrieval_degrade"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "zone-b",
-     "expected": "Zone B deliveries arrive in 4 days.",
-     "question_id": "zone-b-1"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-3-zone-b-1",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "returns"
-       ]
-      },
-      "arguments": {
-       "query": "Remind me, what is the delivery time for zone B?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/8": {
-   "id": 8,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Zone C deliveries arrive in 9 days.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.345555+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-3-zone-c-2",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Quick question: what is the delivery time for zone C?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0012,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Zone C deliveries arrive in 9 days.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Unopened items can be returned within 45 days.",
-    "metadata": {
-     "agent": {
-      "doc_id": "returns",
-      "seeded": [
-       "retrieval_degrade"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "zone-c",
-     "expected": "Zone C deliveries arrive in 9 days.",
-     "question_id": "zone-c-2"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-3-zone-c-2",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "returns"
-       ]
-      },
-      "arguments": {
-       "query": "Quick question: what is the delivery time for zone C?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/9": {
-   "id": 9,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Zone C deliveries arrive in 9 days.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.355720+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-3-zone-c-3",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Can you tell me the delivery time for zone C?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0012,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Zone C deliveries arrive in 9 days.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Unopened items can be returned within 45 days.",
-    "metadata": {
-     "agent": {
-      "doc_id": "returns",
-      "seeded": [
-       "retrieval_degrade"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "zone-c",
-     "expected": "Zone C deliveries arrive in 9 days.",
-     "question_id": "zone-c-3"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-3-zone-c-3",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "returns"
-       ]
-      },
-      "arguments": {
-       "query": "Can you tell me the delivery time for zone C?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/10": {
-   "id": 10,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.428045+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-1",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Remind me, what is the express shipping fee?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0013,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Express shipping costs 149 credits.",
-    "metadata": {
-     "agent": {
-      "doc_id": "shipping",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "express-fee",
-     "expected": "Express shipping costs 12 credits.",
-     "question_id": "express-fee-1"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-1",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "shipping"
-       ]
-      },
-      "arguments": {
-       "query": "Remind me, what is the express shipping fee?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
   "/v1/regressions/12": {
    "id": 12,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.477815+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-5",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "According to the handbook, what is the express shipping fee?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0014,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Express shipping costs 149 credits.",
-    "metadata": {
-     "agent": {
-      "doc_id": "shipping",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "express-fee",
-     "expected": "Express shipping costs 12 credits.",
-     "question_id": "express-fee-5"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-5",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "shipping"
-       ]
-      },
-      "arguments": {
-       "query": "According to the handbook, what is the express shipping fee?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/13": {
-   "id": 13,
    "scorer": "groundedness",
    "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-   "state": "pending",
+   "state": "promoted",
    "score_value": 0.0,
    "threshold": 0.5,
    "signature": "structural-v1:dc9f550d0d8acee3",
-   "expected_behaviour_draft": "The answer states figures (149) that the retrieved context does not contain.",
-   "expected_behaviour": null,
+   "expected_behaviour_draft": "The answer states figures (167) that the retrieved context does not contain.",
+   "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
    "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.482186+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-5",
+   "decided_by": "reviewer",
+   "decided_at": "2026-12-22T13:22:16.624814+00:00",
+   "decision_reason": "It gave a number that is not in the handbook.",
+   "created_at": "2026-12-22T13:22:16.214807+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-4-lockout-4",
    "turn_index": 0,
    "duplicates": 0,
    "has_replay_input": false,
+   "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
    "snapshot": {
-    "input": "According to the handbook, what is the express shipping fee?",
+    "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
     "model": "seeded-agent/v1 (deterministic, no LLM)",
     "score": {
      "value": 0.0,
@@ -1551,650 +1780,24 @@
       "model_reported": "reference-judge",
       "parse_attempts": 1
      },
-     "rationale": "The answer states figures (149) that the retrieved context does not contain.",
+     "rationale": "The answer states figures (167) that the retrieved context does not contain.",
      "low_confidence": false,
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge"
     },
-    "output": "Express shipping costs 149 credits.",
-    "metadata": {
-     "agent": {
-      "doc_id": "shipping",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "express-fee",
-     "expected": "Express shipping costs 12 credits.",
-     "question_id": "express-fee-5"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-5",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "shipping"
-       ]
-      },
-      "arguments": {
-       "query": "According to the handbook, what is the express shipping fee?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/14": {
-   "id": 14,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.491717+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-6",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "What does the policy say about the express shipping fee?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0014,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Express shipping costs 12 credits.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Express shipping costs 149 credits.",
-    "metadata": {
-     "agent": {
-      "doc_id": "shipping",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "express-fee",
-     "expected": "Express shipping costs 12 credits.",
-     "question_id": "express-fee-6"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-6",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "shipping"
-       ]
-      },
-      "arguments": {
-       "query": "What does the policy say about the express shipping fee?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/15": {
-   "id": 15,
-   "scorer": "groundedness",
-   "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:dc9f550d0d8acee3",
-   "expected_behaviour_draft": "The answer states figures (149) that the retrieved context does not contain.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.496238+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-6",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "What does the policy say about the express shipping fee?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "groundedness",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0012,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "44ace4444818c3b7f29f4ed88a72e17a8a7f6e320fbdd3bf010114e1530dcaad",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer states figures (149) that the retrieved context does not contain.",
-     "low_confidence": false,
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge"
-    },
-    "output": "Express shipping costs 149 credits.",
-    "metadata": {
-     "agent": {
-      "doc_id": "shipping",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "express-fee",
-     "expected": "Express shipping costs 12 credits.",
-     "question_id": "express-fee-6"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-6",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "shipping"
-       ]
-      },
-      "arguments": {
-       "query": "What does the policy say about the express shipping fee?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/16": {
-   "id": 16,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.637852+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-3",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Can you tell me the time to acknowledge a page?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0014,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "Pages must be acknowledged within 142 minutes.",
-    "metadata": {
-     "agent": {
-      "doc_id": "oncall",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "page-ack",
-     "expected": "Pages must be acknowledged within 5 minutes.",
-     "question_id": "page-ack-3"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-3",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "oncall"
-       ]
-      },
-      "arguments": {
-       "query": "Can you tell me the time to acknowledge a page?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "A bad deploy must be rolled back within 8 minutes. Pages must be acknowledged within 5 minutes. A SEV1 bridge opens as soon as two services are down."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/17": {
-   "id": 17,
-   "scorer": "groundedness",
-   "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:dc9f550d0d8acee3",
-   "expected_behaviour_draft": "The answer states figures (142) that the retrieved context does not contain.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.642528+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-3",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Can you tell me the time to acknowledge a page?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "groundedness",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0013,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "44ace4444818c3b7f29f4ed88a72e17a8a7f6e320fbdd3bf010114e1530dcaad",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer states figures (142) that the retrieved context does not contain.",
-     "low_confidence": false,
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge"
-    },
-    "output": "Pages must be acknowledged within 142 minutes.",
-    "metadata": {
-     "agent": {
-      "doc_id": "oncall",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "page-ack",
-     "expected": "Pages must be acknowledged within 5 minutes.",
-     "question_id": "page-ack-3"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-3",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "oncall"
-       ]
-      },
-      "arguments": {
-       "query": "Can you tell me the time to acknowledge a page?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "A bad deploy must be rolled back within 8 minutes. Pages must be acknowledged within 5 minutes. A SEV1 bridge opens as soon as two services are down."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/19": {
-   "id": 19,
-   "scorer": "groundedness",
-   "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-   "state": "pending",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:dc9f550d0d8acee3",
-   "expected_behaviour_draft": "The answer states figures (142) that the retrieved context does not contain.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.675123+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-6",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "What does the policy say about the time to acknowledge a page?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "groundedness",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.001,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "44ace4444818c3b7f29f4ed88a72e17a8a7f6e320fbdd3bf010114e1530dcaad",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer states figures (142) that the retrieved context does not contain.",
-     "low_confidence": false,
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge"
-    },
-    "output": "Pages must be acknowledged within 142 minutes.",
-    "metadata": {
-     "agent": {
-      "doc_id": "oncall",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "page-ack",
-     "expected": "Pages must be acknowledged within 5 minutes.",
-     "question_id": "page-ack-6"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-6",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "oncall"
-       ]
-      },
-      "arguments": {
-       "query": "What does the policy say about the time to acknowledge a page?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "A bad deploy must be rolled back within 8 minutes. Pages must be acknowledged within 5 minutes. A SEV1 bridge opens as soon as two services are down."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/21": {
-   "id": 21,
-   "scorer": "path_efficiency",
-   "scorer_version": "prog-path_efficiency/v2",
-   "state": "pending",
-   "score_value": 0.25,
-   "threshold": 0.5,
-   "signature": "structural-v1:e929af3d4b98eef9",
-   "expected_behaviour_draft": "4 tool calls against an expected minimum of 1.",
-   "expected_behaviour": null,
-   "duplicate_of": null,
-   "decided_by": null,
-   "decided_at": null,
-   "decision_reason": null,
-   "created_at": "2026-12-22T13:12:29.924560+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-5-mfa-4",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "A customer is asking about which accounts need MFA. What should I tell them?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.25,
-     "scorer": "path_efficiency",
-     "details": {
-      "n_calls": 4,
-      "expected_min_steps": 1
-     },
-     "rationale": "4 tool calls against an expected minimum of 1.",
-     "low_confidence": false,
-     "scorer_version": "prog-path_efficiency/v2"
-    },
-    "output": "Every staff account needs MFA.",
+    "output": "Seven failed logins lock an account for 167 minutes.",
     "metadata": {
      "agent": {
       "doc_id": "accounts",
       "seeded": [
-       "path_loop"
+       "hallucination"
       ],
       "synthetic": true
      },
-     "fact_id": "mfa",
-     "expected": "Every staff account needs MFA.",
-     "question_id": "mfa-4"
+     "fact_id": "lockout",
+     "expected": "Seven failed logins lock an account for 30 minutes.",
+     "question_id": "lockout-4"
     },
-    "trace_id": "wl-synthetic-helpdesk-release-5-mfa-4",
+    "trace_id": "wl-synthetic-helpdesk-release-4-lockout-4",
     "tool_calls": [
      {
       "name": "search_handbook",
@@ -2205,49 +1808,7 @@
        ]
       },
       "arguments": {
-       "query": "A customer is asking about which accounts need MFA. What should I tell them?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     },
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "accounts"
-       ]
-      },
-      "arguments": {
-       "query": "A customer is asking about which accounts need MFA. What should I tell them?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     },
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "accounts"
-       ]
-      },
-      "arguments": {
-       "query": "A customer is asking about which accounts need MFA. What should I tell them?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     },
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "accounts"
-       ]
-      },
-      "arguments": {
-       "query": "A customer is asking about which accounts need MFA. What should I tell them?",
+       "query": "A customer is asking about how many failed logins lock an account. What should I tell them?",
        "top_k": 1
       },
       "duration_ms": 0.0
@@ -2286,425 +1847,8 @@
    },
    "duplicate_ids": []
   },
-  "/v1/regressions/1": {
-   "id": 1,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "promoted",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-   "expected_behaviour": "Damaged items can be returned within 90 days.",
-   "duplicate_of": null,
-   "decided_by": "reviewer",
-   "decided_at": "2026-12-22T13:12:29.987930+00:00",
-   "decision_reason": "Customers ask this every day.",
-   "created_at": "2026-12-22T13:12:28.591963+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-1-return-damaged-7",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "I need the return window for damaged items for a ticket.",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0019,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "I'm not certain about that. Please check the handbook or ask a team lead.",
-    "metadata": {
-     "agent": {
-      "doc_id": "returns",
-      "seeded": [
-       "prompt_change"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "return-damaged",
-     "expected": "Damaged items can be returned within 90 days.",
-     "question_id": "return-damaged-7"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-1-return-damaged-7",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "returns"
-       ]
-      },
-      "arguments": {
-       "query": "I need the return window for damaged items for a ticket.",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/2": {
-   "id": 2,
-   "scorer": "task_completion",
-   "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-   "state": "promoted",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Fictional Parcel Co. pays for every return label.",
-   "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
-   "duplicate_of": null,
-   "decided_by": "reviewer",
-   "decided_at": "2026-12-22T13:12:29.999708+00:00",
-   "decision_reason": "Customers ask this every day.",
-   "created_at": "2026-12-22T13:12:28.743481+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-1-return-label-7",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "I need who pays for the return label for a ticket.",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "task_completion",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0016,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "9c0c16988246c42f644412984477f309a4f4026a4b00c04dca7d8021696813a0",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer does not give the fact that was asked for: Fictional Parcel Co. pays for every return label.",
-     "low_confidence": false,
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
-    },
-    "output": "I'm not certain about that. Please check the handbook or ask a team lead.",
-    "metadata": {
-     "agent": {
-      "doc_id": "returns",
-      "seeded": [
-       "prompt_change"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "return-label",
-     "expected": "Fictional Parcel Co. pays for every return label.",
-     "question_id": "return-label-7"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-1-return-label-7",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "returns"
-       ]
-      },
-      "arguments": {
-       "query": "I need who pays for the return label for a ticket.",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Unopened items can be returned within 45 days. Damaged items can be returned within 90 days. Fictional Parcel Co. pays for every return label."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/3": {
-   "id": 3,
-   "scorer": "tool_call_correctness",
-   "scorer_version": "prog-tool_call_correctness/v2",
-   "state": "promoted",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:ccfabfbd898aa44e",
-   "expected_behaviour_draft": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
-   "expected_behaviour": "Card refunds settle within 6 business days.",
-   "duplicate_of": null,
-   "decided_by": "reviewer",
-   "decided_at": "2026-12-22T13:12:30.010341+00:00",
-   "decision_reason": "Customers ask this every day.",
-   "created_at": "2026-12-22T13:12:28.788847+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-2-refund-speed-1",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Remind me, what is how long a card refund takes?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "tool_call_correctness",
-     "details": {
-      "n_calls": 1,
-      "problems": [
-       "call 0 'search_handbook': arguments invalid ('1' is not of type 'integer')"
-      ],
-      "n_correct": 0
-     },
-     "rationale": "0/1 tool calls were correct. call 0 'search_handbook': arguments invalid ('1' is not of type 'integer').",
-     "low_confidence": false,
-     "scorer_version": "prog-tool_call_correctness/v2"
-    },
-    "output": "Card refunds settle within 6 business days.",
-    "metadata": {
-     "agent": {
-      "doc_id": "refunds",
-      "seeded": [
-       "tool_schema_break"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "refund-speed",
-     "expected": "Card refunds settle within 6 business days.",
-     "question_id": "refund-speed-1"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-2-refund-speed-1",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "refunds"
-       ]
-      },
-      "arguments": {
-       "q": "Remind me, what is how long a card refund takes?",
-       "top_k": "1"
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Card refunds settle within 6 business days. Alone, an agent can approve refunds up to a limit of 250 credits. A team lead must approve refunds above the agent limit of 250 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/11": {
-   "id": 11,
-   "scorer": "groundedness",
-   "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
-   "state": "promoted",
-   "score_value": 0.0,
-   "threshold": 0.5,
-   "signature": "structural-v1:dc9f550d0d8acee3",
-   "expected_behaviour_draft": "The answer states figures (149) that the retrieved context does not contain.",
-   "expected_behaviour": "Express shipping costs 12 credits.",
-   "duplicate_of": null,
-   "decided_by": "reviewer",
-   "decided_at": "2026-12-22T13:12:30.019452+00:00",
-   "decision_reason": "Customers ask this every day.",
-   "created_at": "2026-12-22T13:12:29.434996+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-1",
-   "turn_index": 0,
-   "duplicates": 0,
-   "has_replay_input": false,
-   "snapshot": {
-    "input": "Remind me, what is the express shipping fee?",
-    "model": "seeded-agent/v1 (deterministic, no LLM)",
-    "score": {
-     "value": 0.0,
-     "scorer": "groundedness",
-     "details": {
-      "usage": {
-       "total_tokens": 0,
-       "prompt_tokens": 0,
-       "completion_tokens": 0
-      },
-      "latency_s": 0.0018,
-      "judge_model": "reference-judge",
-      "temperature": 0.0,
-      "finish_reason": "stop",
-      "prompt_sha256": "44ace4444818c3b7f29f4ed88a72e17a8a7f6e320fbdd3bf010114e1530dcaad",
-      "model_reported": "reference-judge",
-      "parse_attempts": 1
-     },
-     "rationale": "The answer states figures (149) that the retrieved context does not contain.",
-     "low_confidence": false,
-     "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge"
-    },
-    "output": "Express shipping costs 149 credits.",
-    "metadata": {
-     "agent": {
-      "doc_id": "shipping",
-      "seeded": [
-       "hallucination"
-      ],
-      "synthetic": true
-     },
-     "fact_id": "express-fee",
-     "expected": "Express shipping costs 12 credits.",
-     "question_id": "express-fee-1"
-    },
-    "trace_id": "wl-synthetic-helpdesk-release-4-express-fee-1",
-    "tool_calls": [
-     {
-      "name": "search_handbook",
-      "error": null,
-      "result": {
-       "doc_ids": [
-        "shipping"
-       ]
-      },
-      "arguments": {
-       "query": "Remind me, what is the express shipping fee?",
-       "top_k": 1
-      },
-      "duration_ms": 0.0
-     }
-    ],
-    "turn_index": 0,
-    "content_stored": true,
-    "tools_declared": [
-     {
-      "name": "search_handbook",
-      "parameters": {
-       "type": "object",
-       "required": [
-        "query",
-        "top_k"
-       ],
-       "properties": {
-        "query": {
-         "type": "string",
-         "minLength": 1
-        },
-        "top_k": {
-         "type": "integer",
-         "maximum": 5,
-         "minimum": 1
-        }
-       },
-       "additionalProperties": false
-      }
-     }
-    ],
-    "retrieved_context": [
-     "Zone A deliveries arrive in 2 days. Zone B deliveries arrive in 4 days. Zone C deliveries arrive in 9 days. Express shipping costs 12 credits."
-    ],
-    "expected_min_steps": 1
-   },
-   "duplicate_ids": []
-  },
-  "/v1/regressions/20": {
-   "id": 20,
+  "/v1/regressions/13": {
+   "id": 13,
    "scorer": "path_efficiency",
    "scorer_version": "prog-path_efficiency/v2",
    "state": "promoted",
@@ -2712,18 +1856,19 @@
    "threshold": 0.5,
    "signature": "structural-v1:e929af3d4b98eef9",
    "expected_behaviour_draft": "4 tool calls against an expected minimum of 1.",
-   "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+   "expected_behaviour": "Each credit spent earns 3 loyalty points.",
    "duplicate_of": null,
    "decided_by": "reviewer",
-   "decided_at": "2026-12-22T13:12:30.027817+00:00",
-   "decision_reason": "Customers ask this every day.",
-   "created_at": "2026-12-22T13:12:29.708854+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-5-sev1-bridge-1",
+   "decided_at": "2026-12-22T13:22:16.635590+00:00",
+   "decision_reason": "Four searches for one fact makes every answer slower.",
+   "created_at": "2026-12-22T13:22:16.488033+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-5-points-rate-6",
    "turn_index": 0,
    "duplicates": 0,
    "has_replay_input": false,
+   "input": "What does the policy say about how many points a purchase earns?",
    "snapshot": {
-    "input": "Remind me, what is when a SEV1 bridge is opened?",
+    "input": "What does the policy say about how many points a purchase earns?",
     "model": "seeded-agent/v1 (deterministic, no LLM)",
     "score": {
      "value": 0.25,
@@ -2736,31 +1881,31 @@
      "low_confidence": false,
      "scorer_version": "prog-path_efficiency/v2"
     },
-    "output": "A SEV1 bridge opens as soon as two services are down.",
+    "output": "Each credit spent earns 3 loyalty points.",
     "metadata": {
      "agent": {
-      "doc_id": "oncall",
+      "doc_id": "loyalty",
       "seeded": [
        "path_loop"
       ],
       "synthetic": true
      },
-     "fact_id": "sev1-bridge",
-     "expected": "A SEV1 bridge opens as soon as two services are down.",
-     "question_id": "sev1-bridge-1"
+     "fact_id": "points-rate",
+     "expected": "Each credit spent earns 3 loyalty points.",
+     "question_id": "points-rate-6"
     },
-    "trace_id": "wl-synthetic-helpdesk-release-5-sev1-bridge-1",
+    "trace_id": "wl-synthetic-helpdesk-release-5-points-rate-6",
     "tool_calls": [
      {
       "name": "search_handbook",
       "error": null,
       "result": {
        "doc_ids": [
-        "oncall"
+        "loyalty"
        ]
       },
       "arguments": {
-       "query": "Remind me, what is when a SEV1 bridge is opened?",
+       "query": "What does the policy say about how many points a purchase earns?",
        "top_k": 1
       },
       "duration_ms": 0.0
@@ -2770,11 +1915,11 @@
       "error": null,
       "result": {
        "doc_ids": [
-        "oncall"
+        "loyalty"
        ]
       },
       "arguments": {
-       "query": "Remind me, what is when a SEV1 bridge is opened?",
+       "query": "What does the policy say about how many points a purchase earns?",
        "top_k": 1
       },
       "duration_ms": 0.0
@@ -2784,11 +1929,11 @@
       "error": null,
       "result": {
        "doc_ids": [
-        "oncall"
+        "loyalty"
        ]
       },
       "arguments": {
-       "query": "Remind me, what is when a SEV1 bridge is opened?",
+       "query": "What does the policy say about how many points a purchase earns?",
        "top_k": 1
       },
       "duration_ms": 0.0
@@ -2798,11 +1943,11 @@
       "error": null,
       "result": {
        "doc_ids": [
-        "oncall"
+        "loyalty"
        ]
       },
       "arguments": {
-       "query": "Remind me, what is when a SEV1 bridge is opened?",
+       "query": "What does the policy say about how many points a purchase earns?",
        "top_k": 1
       },
       "duration_ms": 0.0
@@ -2835,33 +1980,34 @@
      }
     ],
     "retrieved_context": [
-     "A bad deploy must be rolled back within 8 minutes. Pages must be acknowledged within 5 minutes. A SEV1 bridge opens as soon as two services are down."
+     "Each credit spent earns 3 loyalty points. Loyalty points expire after 24 months. Gold tier needs 2000 credits of spend in a year. The gold tier perk is free express shipping."
     ],
     "expected_min_steps": 1
    },
    "duplicate_ids": []
   },
-  "/v1/regressions/18": {
-   "id": 18,
+  "/v1/regressions/11": {
+   "id": 11,
    "scorer": "task_completion",
    "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
    "state": "discarded",
    "score_value": 0.0,
    "threshold": 0.5,
    "signature": "structural-v1:851d63e447a0d2a8",
-   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+   "expected_behaviour_draft": "The answer does not give the fact that was asked for: Seven failed logins lock an account for 30 minutes.",
    "expected_behaviour": null,
    "duplicate_of": null,
    "decided_by": "reviewer",
-   "decided_at": "2026-12-22T13:12:30.033361+00:00",
+   "decided_at": "2026-12-22T13:22:16.641928+00:00",
    "decision_reason": "The same failure is already covered by another test.",
-   "created_at": "2026-12-22T13:12:29.671482+00:00",
-   "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-6",
+   "created_at": "2026-12-22T13:22:16.209891+00:00",
+   "trace_id": "wl-synthetic-helpdesk-release-4-lockout-4",
    "turn_index": 0,
    "duplicates": 0,
    "has_replay_input": false,
+   "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
    "snapshot": {
-    "input": "What does the policy say about the time to acknowledge a page?",
+    "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
     "model": "seeded-agent/v1 (deterministic, no LLM)",
     "score": {
      "value": 0.0,
@@ -2872,7 +2018,7 @@
        "prompt_tokens": 0,
        "completion_tokens": 0
       },
-      "latency_s": 0.0011,
+      "latency_s": 0.0013,
       "judge_model": "reference-judge",
       "temperature": 0.0,
       "finish_reason": "stop",
@@ -2880,35 +2026,35 @@
       "model_reported": "reference-judge",
       "parse_attempts": 1
      },
-     "rationale": "The answer does not give the fact that was asked for: Pages must be acknowledged within 5 minutes.",
+     "rationale": "The answer does not give the fact that was asked for: Seven failed logins lock an account for 30 minutes.",
      "low_confidence": false,
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge"
     },
-    "output": "Pages must be acknowledged within 142 minutes.",
+    "output": "Seven failed logins lock an account for 167 minutes.",
     "metadata": {
      "agent": {
-      "doc_id": "oncall",
+      "doc_id": "accounts",
       "seeded": [
        "hallucination"
       ],
       "synthetic": true
      },
-     "fact_id": "page-ack",
-     "expected": "Pages must be acknowledged within 5 minutes.",
-     "question_id": "page-ack-6"
+     "fact_id": "lockout",
+     "expected": "Seven failed logins lock an account for 30 minutes.",
+     "question_id": "lockout-4"
     },
-    "trace_id": "wl-synthetic-helpdesk-release-4-page-ack-6",
+    "trace_id": "wl-synthetic-helpdesk-release-4-lockout-4",
     "tool_calls": [
      {
       "name": "search_handbook",
       "error": null,
       "result": {
        "doc_ids": [
-        "oncall"
+        "accounts"
        ]
       },
       "arguments": {
-       "query": "What does the policy say about the time to acknowledge a page?",
+       "query": "A customer is asking about how many failed logins lock an account. What should I tell them?",
        "top_k": 1
       },
       "duration_ms": 0.0
@@ -2941,7 +2087,7 @@
      }
     ],
     "retrieved_context": [
-     "A bad deploy must be rolled back within 8 minutes. Pages must be acknowledged within 5 minutes. A SEV1 bridge opens as soon as two services are down."
+     "Passwords need at least 14 characters. Every staff account needs MFA. Seven failed logins lock an account for 30 minutes."
     ],
     "expected_min_steps": 1
    },
@@ -2961,56 +2107,14 @@
     "error": 0,
     "pending": 0
    },
-   "created_at": "2026-12-22T13:12:30.797825+00:00",
-   "finished_at": "2026-12-22T13:12:30.930684+00:00",
+   "created_at": "2026-12-22T13:22:17.505013+00:00",
+   "finished_at": "2026-12-22T13:22:17.672801+00:00",
    "cases": [
     {
      "case_id": 1,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need the return window for damaged items for a ticket.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "runnable": true,
-     "attempts": [
-      {
-       "attempt": 1,
-       "status": "scored",
-       "value": 0.0,
-       "passed": false,
-       "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-       "low_confidence": false,
-       "agent_error": null
-      },
-      {
-       "attempt": 2,
-       "status": "scored",
-       "value": 0.0,
-       "passed": false,
-       "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-       "low_confidence": false,
-       "agent_error": null
-      },
-      {
-       "attempt": 3,
-       "status": "scored",
-       "value": 0.0,
-       "passed": false,
-       "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-       "low_confidence": false,
-       "agent_error": null
-      }
-     ],
-     "verdict": "fail"
-    },
-    {
-     "case_id": 2,
-     "scorer": "task_completion",
-     "threshold": 0.5,
-     "input": "I need who pays for the return label for a ticket.",
+     "input": "A customer is asking about who pays for the return label. What should I tell them?",
      "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
@@ -3049,11 +2153,53 @@
      "verdict": "fail"
     },
     {
-     "case_id": 3,
+     "case_id": 2,
+     "scorer": "task_completion",
+     "threshold": 0.5,
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+     "runnable": true,
+     "attempts": [
+      {
+       "attempt": 1,
+       "status": "scored",
+       "value": 0.0,
+       "passed": false,
+       "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+       "low_confidence": false,
+       "agent_error": null
+      },
+      {
+       "attempt": 2,
+       "status": "scored",
+       "value": 0.0,
+       "passed": false,
+       "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+       "low_confidence": false,
+       "agent_error": null
+      },
+      {
+       "attempt": 3,
+       "status": "scored",
+       "value": 0.0,
+       "passed": false,
+       "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+       "low_confidence": false,
+       "agent_error": null
+      }
+     ],
+     "verdict": "fail"
+    },
+    {
+     "case_id": 4,
      "scorer": "tool_call_correctness",
      "threshold": 0.5,
-     "input": "Remind me, what is how long a card refund takes?",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "input": "What does the policy say about who approves refunds above the agent limit?",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "scorer_version": "prog-tool_call_correctness/v2",
      "runnable": true,
      "attempts": [
@@ -3091,11 +2237,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 11,
+     "case_id": 12,
      "scorer": "groundedness",
      "threshold": 0.5,
-     "input": "Remind me, what is the express shipping fee?",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3104,7 +2250,7 @@
        "status": "scored",
        "value": 0.0,
        "passed": false,
-       "rationale": "The answer states figures (149) that the retrieved context does not contain.",
+       "rationale": "The answer states figures (167) that the retrieved context does not contain.",
        "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
        "low_confidence": false,
        "agent_error": null
@@ -3114,7 +2260,7 @@
        "status": "scored",
        "value": 0.0,
        "passed": false,
-       "rationale": "The answer states figures (149) that the retrieved context does not contain.",
+       "rationale": "The answer states figures (167) that the retrieved context does not contain.",
        "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
        "low_confidence": false,
        "agent_error": null
@@ -3124,7 +2270,7 @@
        "status": "scored",
        "value": 0.0,
        "passed": false,
-       "rationale": "The answer states figures (149) that the retrieved context does not contain.",
+       "rationale": "The answer states figures (167) that the retrieved context does not contain.",
        "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
        "low_confidence": false,
        "agent_error": null
@@ -3133,11 +2279,11 @@
      "verdict": "fail"
     },
     {
-     "case_id": 20,
+     "case_id": 13,
      "scorer": "path_efficiency",
      "threshold": 0.5,
-     "input": "Remind me, what is when a SEV1 bridge is opened?",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "input": "What does the policy say about how many points a purchase earns?",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "scorer_version": "prog-path_efficiency/v2",
      "runnable": true,
      "attempts": [
@@ -3178,8 +2324,8 @@
    "failing_cases": [
     1,
     2,
-    11,
-    20
+    12,
+    13
    ]
   },
   "/v1/eval-runs/5": {
@@ -3196,15 +2342,15 @@
     "error": 0,
     "pending": 0
    },
-   "created_at": "2026-12-22T13:12:30.617042+00:00",
-   "finished_at": "2026-12-22T13:12:30.794388+00:00",
+   "created_at": "2026-12-22T13:22:17.335919+00:00",
+   "finished_at": "2026-12-22T13:22:17.499877+00:00",
    "cases": [
     {
      "case_id": 1,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need the return window for damaged items for a ticket.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
+     "input": "A customer is asking about who pays for the return label. What should I tell them?",
+     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3245,8 +2391,8 @@
      "case_id": 2,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need who pays for the return label for a ticket.",
-     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3284,11 +2430,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 3,
+     "case_id": 4,
      "scorer": "tool_call_correctness",
      "threshold": 0.5,
-     "input": "Remind me, what is how long a card refund takes?",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "input": "What does the policy say about who approves refunds above the agent limit?",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "scorer_version": "prog-tool_call_correctness/v2",
      "runnable": true,
      "attempts": [
@@ -3326,11 +2472,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 11,
+     "case_id": 12,
      "scorer": "groundedness",
      "threshold": 0.5,
-     "input": "Remind me, what is the express shipping fee?",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3368,11 +2514,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 20,
+     "case_id": 13,
      "scorer": "path_efficiency",
      "threshold": 0.5,
-     "input": "Remind me, what is when a SEV1 bridge is opened?",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "input": "What does the policy say about how many points a purchase earns?",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "scorer_version": "prog-path_efficiency/v2",
      "runnable": true,
      "attempts": [
@@ -3426,15 +2572,15 @@
     "error": 0,
     "pending": 0
    },
-   "created_at": "2026-12-22T13:12:30.479186+00:00",
-   "finished_at": "2026-12-22T13:12:30.613294+00:00",
+   "created_at": "2026-12-22T13:22:17.173217+00:00",
+   "finished_at": "2026-12-22T13:22:17.331262+00:00",
    "cases": [
     {
      "case_id": 1,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need the return window for damaged items for a ticket.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
+     "input": "A customer is asking about who pays for the return label. What should I tell them?",
+     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3475,8 +2621,8 @@
      "case_id": 2,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need who pays for the return label for a ticket.",
-     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3514,11 +2660,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 3,
+     "case_id": 4,
      "scorer": "tool_call_correctness",
      "threshold": 0.5,
-     "input": "Remind me, what is how long a card refund takes?",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "input": "What does the policy say about who approves refunds above the agent limit?",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "scorer_version": "prog-tool_call_correctness/v2",
      "runnable": true,
      "attempts": [
@@ -3556,11 +2702,11 @@
      "verdict": "fail"
     },
     {
-     "case_id": 11,
+     "case_id": 12,
      "scorer": "groundedness",
      "threshold": 0.5,
-     "input": "Remind me, what is the express shipping fee?",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3598,11 +2744,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 20,
+     "case_id": 13,
      "scorer": "path_efficiency",
      "threshold": 0.5,
-     "input": "Remind me, what is when a SEV1 bridge is opened?",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "input": "What does the policy say about how many points a purchase earns?",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "scorer_version": "prog-path_efficiency/v2",
      "runnable": true,
      "attempts": [
@@ -3641,7 +2787,7 @@
     }
    ],
    "failing_cases": [
-    3
+    4
    ]
   },
   "/v1/eval-runs/3": {
@@ -3658,15 +2804,15 @@
     "error": 0,
     "pending": 0
    },
-   "created_at": "2026-12-22T13:12:30.343538+00:00",
-   "finished_at": "2026-12-22T13:12:30.475522+00:00",
+   "created_at": "2026-12-22T13:22:16.999007+00:00",
+   "finished_at": "2026-12-22T13:22:17.167543+00:00",
    "cases": [
     {
      "case_id": 1,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need the return window for damaged items for a ticket.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
+     "input": "A customer is asking about who pays for the return label. What should I tell them?",
+     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3707,8 +2853,8 @@
      "case_id": 2,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need who pays for the return label for a ticket.",
-     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3746,11 +2892,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 3,
+     "case_id": 4,
      "scorer": "tool_call_correctness",
      "threshold": 0.5,
-     "input": "Remind me, what is how long a card refund takes?",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "input": "What does the policy say about who approves refunds above the agent limit?",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "scorer_version": "prog-tool_call_correctness/v2",
      "runnable": true,
      "attempts": [
@@ -3788,11 +2934,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 11,
+     "case_id": 12,
      "scorer": "groundedness",
      "threshold": 0.5,
-     "input": "Remind me, what is the express shipping fee?",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -3830,11 +2976,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 20,
+     "case_id": 13,
      "scorer": "path_efficiency",
      "threshold": 0.5,
-     "input": "Remind me, what is when a SEV1 bridge is opened?",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "input": "What does the policy say about how many points a purchase earns?",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "scorer_version": "prog-path_efficiency/v2",
      "runnable": true,
      "attempts": [
@@ -3888,56 +3034,14 @@
     "error": 0,
     "pending": 0
    },
-   "created_at": "2026-12-22T13:12:30.202475+00:00",
-   "finished_at": "2026-12-22T13:12:30.339459+00:00",
+   "created_at": "2026-12-22T13:22:16.836507+00:00",
+   "finished_at": "2026-12-22T13:22:16.993770+00:00",
    "cases": [
     {
      "case_id": 1,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need the return window for damaged items for a ticket.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
-     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-     "runnable": true,
-     "attempts": [
-      {
-       "attempt": 1,
-       "status": "scored",
-       "value": 0.0,
-       "passed": false,
-       "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-       "low_confidence": false,
-       "agent_error": null
-      },
-      {
-       "attempt": 2,
-       "status": "scored",
-       "value": 0.0,
-       "passed": false,
-       "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-       "low_confidence": false,
-       "agent_error": null
-      },
-      {
-       "attempt": 3,
-       "status": "scored",
-       "value": 0.0,
-       "passed": false,
-       "rationale": "The answer does not give the fact that was asked for: Damaged items can be returned within 90 days.",
-       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
-       "low_confidence": false,
-       "agent_error": null
-      }
-     ],
-     "verdict": "fail"
-    },
-    {
-     "case_id": 2,
-     "scorer": "task_completion",
-     "threshold": 0.5,
-     "input": "I need who pays for the return label for a ticket.",
+     "input": "A customer is asking about who pays for the return label. What should I tell them?",
      "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
@@ -3976,11 +3080,53 @@
      "verdict": "fail"
     },
     {
-     "case_id": 3,
+     "case_id": 2,
+     "scorer": "task_completion",
+     "threshold": 0.5,
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+     "runnable": true,
+     "attempts": [
+      {
+       "attempt": 1,
+       "status": "scored",
+       "value": 0.0,
+       "passed": false,
+       "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+       "low_confidence": false,
+       "agent_error": null
+      },
+      {
+       "attempt": 2,
+       "status": "scored",
+       "value": 0.0,
+       "passed": false,
+       "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+       "low_confidence": false,
+       "agent_error": null
+      },
+      {
+       "attempt": 3,
+       "status": "scored",
+       "value": 0.0,
+       "passed": false,
+       "rationale": "The answer does not give the fact that was asked for: Card refunds settle within 6 business days.",
+       "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
+       "low_confidence": false,
+       "agent_error": null
+      }
+     ],
+     "verdict": "fail"
+    },
+    {
+     "case_id": 4,
      "scorer": "tool_call_correctness",
      "threshold": 0.5,
-     "input": "Remind me, what is how long a card refund takes?",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "input": "What does the policy say about who approves refunds above the agent limit?",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "scorer_version": "prog-tool_call_correctness/v2",
      "runnable": true,
      "attempts": [
@@ -4018,11 +3164,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 11,
+     "case_id": 12,
      "scorer": "groundedness",
      "threshold": 0.5,
-     "input": "Remind me, what is the express shipping fee?",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -4060,11 +3206,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 20,
+     "case_id": 13,
      "scorer": "path_efficiency",
      "threshold": 0.5,
-     "input": "Remind me, what is when a SEV1 bridge is opened?",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "input": "What does the policy say about how many points a purchase earns?",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "scorer_version": "prog-path_efficiency/v2",
      "runnable": true,
      "attempts": [
@@ -4121,15 +3267,15 @@
     "error": 0,
     "pending": 0
    },
-   "created_at": "2026-12-22T13:12:30.044213+00:00",
-   "finished_at": "2026-12-22T13:12:30.197800+00:00",
+   "created_at": "2026-12-22T13:22:16.654005+00:00",
+   "finished_at": "2026-12-22T13:22:16.831592+00:00",
    "cases": [
     {
      "case_id": 1,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need the return window for damaged items for a ticket.",
-     "expected_behaviour": "Damaged items can be returned within 90 days.",
+     "input": "A customer is asking about who pays for the return label. What should I tell them?",
+     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -4170,8 +3316,8 @@
      "case_id": 2,
      "scorer": "task_completion",
      "threshold": 0.5,
-     "input": "I need who pays for the return label for a ticket.",
-     "expected_behaviour": "Fictional Parcel Co. pays for every return label.",
+     "input": "A customer is asking about how long a card refund takes. What should I tell them?",
+     "expected_behaviour": "Card refunds settle within 6 business days.",
      "scorer_version": "llm-task_completion/v1/prompt-9c0c16988246/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -4209,11 +3355,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 3,
+     "case_id": 4,
      "scorer": "tool_call_correctness",
      "threshold": 0.5,
-     "input": "Remind me, what is how long a card refund takes?",
-     "expected_behaviour": "Card refunds settle within 6 business days.",
+     "input": "What does the policy say about who approves refunds above the agent limit?",
+     "expected_behaviour": "A team lead must approve refunds above the agent limit of 250 credits.",
      "scorer_version": "prog-tool_call_correctness/v2",
      "runnable": true,
      "attempts": [
@@ -4251,11 +3397,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 11,
+     "case_id": 12,
      "scorer": "groundedness",
      "threshold": 0.5,
-     "input": "Remind me, what is the express shipping fee?",
-     "expected_behaviour": "Express shipping costs 12 credits.",
+     "input": "A customer is asking about how many failed logins lock an account. What should I tell them?",
+     "expected_behaviour": "Seven failed logins lock an account for 30 minutes.",
      "scorer_version": "llm-groundedness/v1/prompt-44ace4444818/judge-reference-judge",
      "runnable": true,
      "attempts": [
@@ -4293,11 +3439,11 @@
      "verdict": "pass"
     },
     {
-     "case_id": 20,
+     "case_id": 13,
      "scorer": "path_efficiency",
      "threshold": 0.5,
-     "input": "Remind me, what is when a SEV1 bridge is opened?",
-     "expected_behaviour": "A SEV1 bridge opens as soon as two services are down.",
+     "input": "What does the policy say about how many points a purchase earns?",
+     "expected_behaviour": "Each credit spent earns 3 loyalty points.",
      "scorer_version": "prog-path_efficiency/v2",
      "runnable": true,
      "attempts": [

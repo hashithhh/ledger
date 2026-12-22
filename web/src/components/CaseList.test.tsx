@@ -29,6 +29,15 @@ describe("CaseList", () => {
     expect(rows[1]).not.toHaveTextContent("duplicates");
   });
 
+  it("shows the question, or where the case came from when no question is stored", () => {
+    const asked = { ...item(1), input: "How long is the return window?" };
+    render(<CaseList items={[asked, item(2)]} selectedId={null} onSelect={vi.fn()} />);
+    const rows = screen.getAllByRole("button");
+    expect(rows[0]).toHaveTextContent("How long is the return window?");
+    expect(rows[0]).not.toHaveTextContent("trace-1");
+    expect(rows[1]).toHaveTextContent("trace-2, turn 0");
+  });
+
   it("says so when the queue is empty", () => {
     render(<CaseList items={[]} selectedId={null} onSelect={vi.fn()} />);
     expect(screen.getByText(/no pending cases/i)).toBeInTheDocument();

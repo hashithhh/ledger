@@ -193,6 +193,8 @@ def test_a_promoted_case_still_runs_after_its_content_is_erased(shop):
     row = _one(db_url, "SELECT * FROM cases")
     assert row["replay_input"] == f"{SECRET} question 0"  # the question is the test, so it stays
     assert "input" not in row["snapshot"] and row["snapshot"]["content_erased"] is True
+    (listed,) = client.get("/v1/regressions?state=promoted", headers=h).json()["items"]
+    assert listed["input"] is None and listed["has_replay_input"] is True
     assert row["snapshot"]["score"]["value"] == 0.25 and row["expected_behaviour_draft"] == ERASED
 
     run = _start_run(client, h)
