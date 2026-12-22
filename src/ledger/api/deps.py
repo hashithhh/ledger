@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import HTTPException, Request
+from collections.abc import Callable
+
+from fastapi import Depends, HTTPException, Request
 
 from ledger.auth import Identity, verify_key
 
@@ -21,3 +23,29 @@ def require_identity(request: Request) -> Identity:
     if ident is None:
         raise HTTPException(401, detail="invalid or revoked API key", headers={"WWW-Authenticate": "Bearer"})
     return ident
+
+
+def require(*scopes: str) -> Callable[..., Identity]:
+    """A dependency that also checks the key's role (ADR-024): 403 unless it holds one of `scopes`."""
+
+    def check(ident: Identity = Depends(require_identity)) -> Identity:  # noqa: B008
+        if not ident.may(*scopes):
+            raise HTTPException(
+                403,
+                detail={
+                    "error": "role_not_allowed",
+                    "role": ident.role,
+                    "message": f"a key with the role {ident.role!r} cannot do this; "
+                    f"it needs {' or '.join(scopes)} access",
+                },
+            )
+        return ident
+
+    return check
+
+
+ingest_access = require("ingest")
+gate_access = require("gate")
+read_access = require("read")
+review_access = require("review")
+run_access = require("gate", "read")  # reading a gate run: CI polls it, a reviewer looks at it

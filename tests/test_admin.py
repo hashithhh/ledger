@@ -51,7 +51,7 @@ def test_issue_key_returns_a_working_key_once_and_audits_without_the_secret(db_u
     actor, action, subject, reason, details = _audit_rows(db_url)[-1]
     assert (actor, action, subject, reason) == ("admin:cli", "key.create", "key:ci", "FAKE: CI gate")
     assert key not in repr(details) and key.split("_")[2] not in repr(details)
-    assert details == {"key_prefix": key.split("_")[1]}
+    assert details == {"key_prefix": key.split("_")[1], "role": "full"}
 
 
 @pytest.mark.parametrize("label", ["", "admin:cli", "Has Space", "UPPER", "-lead", "x" * 65, "a/b"])
@@ -111,7 +111,7 @@ def test_list_keys_never_exposes_hashes(db_url):
         rows = admin.list_keys(conn, "demo")
     assert [(r["label"], r["revoked"]) for r in rows] == [("ci", False), ("reviewer", True)]
     assert rows[0]["key_prefix"] == key.split("_")[1]
-    assert all(set(r) == {"label", "key_prefix", "created_at", "revoked"} for r in rows)
+    assert all(set(r) == {"label", "key_prefix", "created_at", "revoked", "role"} for r in rows)
 
 
 def test_cli_prints_the_key_once_to_stdout(db_url, capsys, monkeypatch):

@@ -25,7 +25,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import read_access, review_access
 from ledger.auth import Identity
 
 router = APIRouter()
@@ -68,7 +68,7 @@ def pending(
     request: Request,
     after_id: int = 0,
     limit: int = Query(50, ge=1, le=500),
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(read_access),  # noqa: B008
 ) -> dict:
     return _list(request, ident.project_id, "pending", after_id, limit)
 
@@ -79,7 +79,7 @@ def list_cases(
     state: State = "pending",
     after_id: int = 0,
     limit: int = Query(50, ge=1, le=500),
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(read_access),  # noqa: B008
 ) -> dict:
     return _list(request, ident.project_id, state, after_id, limit)
 
@@ -100,7 +100,7 @@ def _detail(conn, project_id: int, case_id: int) -> dict:
 
 
 @router.get("/v1/regressions/{case_id}")
-def detail(case_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def detail(case_id: int, request: Request, ident: Identity = Depends(read_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         return _detail(conn, ident.project_id, case_id)
 
@@ -210,7 +210,7 @@ def promote(
     case_id: int,
     body: PromoteBody,
     request: Request,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(review_access),  # noqa: B008
 ) -> dict:
     return _decide(request, ident, case_id, "promoted", body.reason, body.expected_behaviour, body.input)
 
@@ -220,6 +220,6 @@ def discard(
     case_id: int,
     body: DiscardBody,
     request: Request,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(review_access),  # noqa: B008
 ) -> dict:
     return _decide(request, ident, case_id, "discarded", body.reason, None)

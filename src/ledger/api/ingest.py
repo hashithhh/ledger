@@ -14,7 +14,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from psycopg.types.json import Jsonb
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import ingest_access
 from ledger.auth import Identity
 from ledger.config import Settings
 from ledger.identity import turn_id
@@ -124,7 +124,7 @@ def post_trace(
     payload: TracePayload,
     request: Request,
     response: Response,
-    ident: Identity = Depends(require_identity),  # noqa: B008 - FastAPI dependency idiom
+    ident: Identity = Depends(ingest_access),  # noqa: B008 - FastAPI dependency idiom
 ) -> dict:
     settings: Settings = request.app.state.settings
     turns = sorted(payload.turns, key=lambda t: t.turn_index)

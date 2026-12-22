@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import read_access
 from ledger.auth import Identity
 
 router = APIRouter()
 
 
 @router.get("/v1/stats")
-def stats(request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def stats(request: Request, ident: Identity = Depends(read_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         rejected = conn.execute(
             "SELECT value FROM counters WHERE name = 'ingest_rejected_saturated'"

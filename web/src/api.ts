@@ -13,6 +13,7 @@ export class ApiError extends Error {
 
 function messageFor(status: number, detail: unknown): string {
   if (status === 401) return "The API key was rejected.";
+  if (status === 403) return "This API key cannot review cases. Use a key issued with --role reviewer.";
   if (status === 404) return "Case not found (it may belong to another project).";
   if (status === 409) {
     const d = detail as { error?: string; state?: string; message?: string } | undefined;

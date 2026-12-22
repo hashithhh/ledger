@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import read_access
 from ledger.auth import Identity
 
 router = APIRouter()
@@ -17,7 +17,7 @@ def audit(
     subject: str | None = None,
     after_id: int = 0,
     limit: int = Query(100, ge=1, le=1000),
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(read_access),  # noqa: B008
 ) -> dict:
     with request.app.state.pool.connection() as conn:
         rows = conn.execute(

@@ -1,7 +1,9 @@
 """Operator bootstrap: `ledger-entrypoint admin <command>` (direct database access).
 
     create-project NAME [--store-content] [--reason R]
-    issue-key PROJECT LABEL --reason R      prints the key once, to stdout
+    issue-key PROJECT LABEL --role ROLE --reason R
+                                            prints the key once, to stdout; ROLE is agent (send traces),
+                                            ci (run the gate), reviewer (read and decide cases) or full
     revoke-key PROJECT LABEL --reason R
     list-keys PROJECT
 
@@ -18,7 +20,7 @@ import sys
 import psycopg
 from psycopg.types.json import Jsonb
 
-from ledger.auth import create_api_key
+from ledger.auth import ROLES, create_api_key
 
 ADMIN_ACTOR = "admin:cli"
 LABEL_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
@@ -67,18 +69,21 @@ def create_project(
     return pid
 
 
-def issue_key(conn: psycopg.Connection, project: str, label: str, reason: str) -> str:
+def issue_key(conn: psycopg.Connection, project: str, label: str, reason: str, role: str = "full") -> str:
     """Create a key; the plaintext is returned once and never stored."""
     reason = _require_reason(reason)
     if not LABEL_RE.match(label):
         raise AdminError(
             f"invalid key label {label!r}: use [a-z0-9][a-z0-9_.-]{{0,63}} (it is the audit actor)"
         )
+    if role not in ROLES:
+        raise AdminError(f"unknown role {role!r}; use one of {', '.join(ROLES)}")
     try:
         with conn.transaction():
             pid = _project_id(conn, project)
-            key = create_api_key(conn, pid, label)
-            _audit(conn, pid, "key.create", f"key:{label}", reason, {"key_prefix": key.split("_")[1]})
+            key = create_api_key(conn, pid, label, role)
+            details = {"key_prefix": key.split("_")[1], "role": role}
+            _audit(conn, pid, "key.create", f"key:{label}", reason, details)
     except psycopg.errors.UniqueViolation:
         raise AdminError(
             f"key label {label!r} already exists in {project!r} (labels are never reused)"
@@ -105,11 +110,12 @@ def revoke_key(conn: psycopg.Connection, project: str, label: str, reason: str) 
 def list_keys(conn: psycopg.Connection, project: str) -> list[dict]:
     pid = _project_id(conn, project)
     rows = conn.execute(
-        "SELECT label, key_prefix, created_at, revoked_at IS NOT NULL FROM api_keys "
+        "SELECT label, key_prefix, created_at, revoked_at IS NOT NULL, role FROM api_keys "
         "WHERE project_id = %s ORDER BY label",
         (pid,),
     ).fetchall()
-    return [{"label": r[0], "key_prefix": r[1], "created_at": r[2], "revoked": r[3]} for r in rows]
+    keys = ("label", "key_prefix", "created_at", "revoked", "role")
+    return [dict(zip(keys, r, strict=True)) for r in rows]
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -122,6 +128,7 @@ def _parser() -> argparse.ArgumentParser:
     k = sub.add_parser("issue-key")
     k.add_argument("project")
     k.add_argument("label")
+    k.add_argument("--role", choices=tuple(ROLES), default="full", help="what the key may do (ADR-024)")
     k.add_argument("--reason", required=True)
     r = sub.add_parser("revoke-key")
     r.add_argument("project")
@@ -142,16 +149,23 @@ def main(argv: list[str] | None = None) -> int:
                 pid = create_project(conn, args.name, args.store_content, args.reason)
                 print(f"created project {args.name!r} (id {pid}, store_content={args.store_content})")
             elif args.cmd == "issue-key":
-                key = issue_key(conn, args.project, args.label, args.reason)
+                key = issue_key(conn, args.project, args.label, args.reason, args.role)
                 print(key)
                 print(f"key {args.label!r} for {args.project!r}: shown once, store it now", file=sys.stderr)
+                if args.role == "full":
+                    print(
+                        "note: a full key can also approve cases. Give an agent or a CI job its own "
+                        "--role agent or --role ci key.",
+                        file=sys.stderr,
+                    )
             elif args.cmd == "revoke-key":
                 revoke_key(conn, args.project, args.label, args.reason)
                 print(f"revoked key {args.label!r} in {args.project!r}")
             else:
                 for row in list_keys(conn, args.project):
                     state = "revoked" if row["revoked"] else "active"
-                    print(f"{row['label']}\tldg_{row['key_prefix']}_…\t{state}\t{row['created_at']:%Y-%m-%d}")
+                    created = f"{row['created_at']:%Y-%m-%d}"
+                    print(f"{row['label']}\t{row['role']}\tldg_{row['key_prefix']}_…\t{state}\t{created}")
     except AdminError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

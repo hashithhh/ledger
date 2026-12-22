@@ -29,5 +29,6 @@
 | 021 | Frozen L1b task completion as an explicit opt-in; default adoption awaits L3 | Implemented 2026-10-08 |
 | 022 | Performance contracts in the promotion and regression flow | Approved 2026-10-16 |
 | 023 | The cost of a job must not grow with the finished history | Accepted 2026-12-22 |
+| 024 | API keys have a role: agent, ci, reviewer or full | Accepted 2026-12-22 |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |

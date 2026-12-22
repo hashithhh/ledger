@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import gate_access, run_access
 from ledger.auth import Identity
 from ledger.gate import DEFAULT_K, case_verdict, default_min_passes, run_state
 from ledger.identity import turn_id
@@ -106,7 +106,7 @@ def _run_cases(conn, run_id: int) -> list[dict]:
 
 
 @router.post("/v1/eval-runs", status_code=201)
-def create_run(body: CreateRun, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def create_run(body: CreateRun, request: Request, ident: Identity = Depends(gate_access)) -> dict:  # noqa: B008
     min_passes = body.min_passes or default_min_passes(body.k)
     with request.app.state.pool.connection() as conn, conn.transaction():
         run_id = conn.execute(
@@ -182,7 +182,7 @@ def _store_attempt(
 @router.post("/v1/eval-runs/{run_id}/results", status_code=201)
 def post_result(
     run_id: int, body: AttemptResult, request: Request, response: Response,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(gate_access),  # noqa: B008
 ) -> dict:  # fmt: skip
     fingerprint = _fingerprint(body)
     with request.app.state.pool.connection() as conn, conn.transaction():
@@ -274,7 +274,7 @@ def _evaluate(run: dict, cases: list[dict], rows: list) -> tuple[str, dict]:
 
 
 @router.get("/v1/eval-runs/{run_id}")
-def get_run(run_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_run(run_id: int, request: Request, ident: Identity = Depends(run_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         run = _run_row(conn, ident.project_id, run_id)
         cases = _run_cases(conn, run_id)

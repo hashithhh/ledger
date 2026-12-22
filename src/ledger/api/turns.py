@@ -7,7 +7,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import read_access
 from ledger.auth import Identity
 
 router = APIRouter()
@@ -15,7 +15,7 @@ TURN_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 @router.get("/v1/turns/{turn_id}")
-def get_turn(turn_id: str, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_turn(turn_id: str, request: Request, ident: Identity = Depends(read_access)) -> dict:  # noqa: B008
     if not TURN_ID_RE.match(turn_id):
         raise HTTPException(404, detail="turn not found")
     with request.app.state.pool.connection() as conn:
