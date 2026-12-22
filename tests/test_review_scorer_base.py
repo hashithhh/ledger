@@ -88,7 +88,7 @@ def test_score_accepts_negative_zero_and_coerces_ints():
 # Pins (changed 2026-10-04, run 6 Task 2): the owner endorsed validating details at
 # construction (F3), replacing the earlier pin "details are not validated; a bad value fails only at
 # persist and retries until dead". Unserialisable details now raise a ValueError (InvalidScore) at
-# construction. The name is kept so owner_check and earlier reports still match; the owner may rename it.
+# construction. The name is kept so earlier reports still match.
 def test_score_does_not_validate_details_serialisability():
     with pytest.raises(ValueError):
         Score(0.5, "r", False, {"x": object()})

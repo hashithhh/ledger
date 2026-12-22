@@ -247,14 +247,14 @@ The release scope was L2 (Nexus scripted workload), L3 (agreement with blind hum
 - [x] L2 recorded: 209 of a 200 target (2026-12-15).
 - [x] L1 final recorded: amber on task completion, pass on groundedness (2026-12-15).
 - [x] L3 recorded as **not measured** (2026-12-15). No agreement number exists.
-- [x] Historical publication scan recorded. [Scan report](review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
+- [x] Historical publication scan recorded. [Scan report](archive/review/publish-readiness-scan.md#historical-scan-of-2026-11-12)
 - [x] Release-prep additions checked for common personal identifiers. No matches in the added lines.
 - [ ] Complete the owner-specific identifier scan of files and diffs. Gitleaks found 0 leaks on 2026-12-14
-  ([release check](review/release-check-2026-12-14.md)). A 2026-12-14 search for four owner identifiers
-  found 0 matches in 675 commits ([scan report](review/identifier-scan-2026-12-14.md)), but it is not the
+  ([release check](archive/review/release-check-2026-12-14.md)). A 2026-12-14 search for four owner identifiers
+  found 0 matches in 675 commits ([scan report](archive/review/identifier-scan-2026-12-14.md)), but it is not the
   full owner list, and old commit metadata keeps the owner's name and address by decision D1.
   [Issue #12](https://github.com/hashithhh/ledger/issues/12)
-- [x] Historical commit author emails accepted on 2026-11-12. [Release decision D1](release-decisions.md)
+- [x] Historical commit author emails accepted on 2026-11-12. [Release decision D1](decisions/release.md)
 - [x] Repository made public on 2026-12-14.
 
 ## What is not shown

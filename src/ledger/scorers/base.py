@@ -3,7 +3,7 @@
 tests/test_scorer_interface.py is the source of truth. Scorers stay behind this interface because
 the P0 G1 verdict may force a scoring redesign (owner override, 2026-09-30).
 
-Findings F1-F3 from run 5 Task 4 (BUILD_STATE.md):
+Findings F1-F3 from run 5 Task 4 (docs/archive/build-log.md):
 - F1: -0.0 is normalised to +0.0.
 - F2: an int outside [0, 1] raises ValueError before any float conversion (a huge int used to escape as
   OverflowError from math.isfinite); bool stays a TypeError.

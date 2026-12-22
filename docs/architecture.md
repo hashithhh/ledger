@@ -50,4 +50,4 @@ The agent is re-invoked, and the existing k/majority policy handles repeated att
 Everything starts with docker compose up. The CLI and Action call the API; they do not implement a
 second scoring system. Nexus application code is unchanged, and its manifests do not record per-turn
 tool calls. All present trace measurements are labelled scripted, synthetic, or owner usage; none
-is evidence of production traffic. See [progress](progress.md) and the [results ledger](results-ledger.md).
+is evidence of production traffic. See [progress](archive/progress.md) and the [results ledger](results-ledger.md).

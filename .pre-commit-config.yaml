@@ -2,8 +2,8 @@
 #
 # The protected paths are excluded only from the hooks that can modify files
 # (trailing-whitespace, end-of-file-fixer, ruff-format). Hooks that only read run on every file.
-# Sources for the protected list: scripts/owner_check.py MODULES (owner modules, frozen and
-# review tests) and RUNNER_FILES in src/ledger/perf_manifest.py (perf-manifest hashed files).
+# The protected list: the core modules with their frozen and review tests (so those tests keep
+# their recorded form), and RUNNER_FILES in src/ledger/perf_manifest.py (hashed in evidence).
 # Every recorded perf fixture directory and all of scripts/perf/ are excluded (owner ruling,
 # 2026-11-21): recorded fixtures must never be rewritten by the whitespace and EOF hooks.
 # Patch and diff files are excluded too: trailing whitespace is part of the unified-diff format.

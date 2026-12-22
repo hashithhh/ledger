@@ -119,7 +119,7 @@ def cmd_verify(args) -> int:
     rel = path.resolve().relative_to(Path(_git("rev-parse", "--show-toplevel").strip()).resolve())
     try:
         frozen = subprocess.run(  # noqa: S603 - fixed argv, no shell
-            ["git", "show", f"{args.commit}:{rel.as_posix()}"],  # noqa: S607 - git from PATH, as owner_check
+            ["git", "show", f"{args.commit}:{rel.as_posix()}"],  # noqa: S607 - git from PATH, like the other scripts
             check=True,
             capture_output=True,
         ).stdout
@@ -154,7 +154,7 @@ def cmd_verify(args) -> int:
 
 def _git(*argv: str) -> str:
     return subprocess.run(  # noqa: S603 - fixed argv, no shell
-        ["git", *argv],  # noqa: S607 - git from PATH, as scripts/owner_check.py
+        ["git", *argv],  # noqa: S607 - git from PATH, like the other scripts
         check=True,
         capture_output=True,
         text=True,

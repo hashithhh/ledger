@@ -28,5 +28,5 @@ git log --all --format='%an %ae %cn %ce %B' | grep -ci -F -- "$TERM"
 - Four terms only. It is not the owner's full pattern list from [issue #12](https://github.com/hashithhh/ledger/issues/12),
   so that issue stays open and the README checkbox stays unticked.
 - Commit metadata still carries the GitHub handle and the handle-based addresses accepted in
-  [release decision D1](../release-decisions.md). This scan did not look for those.
+  [release decision D1](../../decisions/release.md). This scan did not look for those.
 - Unreachable objects, issues, PR comments and Actions logs were not searched.

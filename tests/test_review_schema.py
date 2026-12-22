@@ -1,7 +1,7 @@
 """REVIEW tests for schema.py: edge inputs the frozen tests do not cover.
 
 Added 2026-10-01 (overnight run 3, chunk C). Each test names the behaviour it pins. A failing test here is a
-FINDING against the current draft, reported in BUILD_STATE.md; the draft itself is not changed.
+FINDING against the current draft, reported in docs/archive/build-log.md; the draft itself is not changed.
 The API-level tests use a client that returns 500s instead of raising, so a crash is visible as a status code.
 """
 

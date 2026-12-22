@@ -1,7 +1,7 @@
 # Ledger: what was built, and what the measurements say
 
 *2026-09-30, updated 2026-10-01 with the P0 judge probe and the dedup follow-ups; status lines corrected
-2026-11-26 (`docs/review/release-readiness-audit.md`) and 2026-12-14 (release scope: L2, L3 and L1 final in
+2026-11-26 (`docs/archive/review/release-readiness-audit.md`) and 2026-12-14 (release scope: L2, L3 and L1 final in
 progress; L5b, L6, L9 and L10 descoped). Every number here
 comes from a real run recorded in [`results-ledger.md`](results-ledger.md) with its conditions; nothing is
 estimated. Rows that have not been run are listed as not measured.*
@@ -106,7 +106,7 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 - All data is synthetic or a scripted workload; nothing is production traffic.
 - Nexus attribution manifests carry no tool calls, so the adapter sends none and tool-call correctness is
   not measured on Nexus traces. A read-only join to the web client's stored tool calls is possible for
-  UI-driven turns; it would cover only two fixed pipeline steps (`docs/notes/nexus-tool-call-gap.md`).
+  UI-driven turns; it would cover only two fixed pipeline steps (`docs/archive/notes/nexus-tool-call-gap.md`).
 - Modules that carry the design's interview-bearing logic (trace identity, schema, ingest, queue claim,
   scorer interface) are drafts written against acceptance tests, to be rewritten by the owner.
 

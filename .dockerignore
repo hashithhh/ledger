@@ -7,4 +7,4 @@ probe
 web/node_modules
 web/dist
 .env
-BUILD_STATE.md
+docs/archive/build-log.md

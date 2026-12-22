@@ -107,7 +107,7 @@ python probe/export_nexus_turns.py --out probe/candidates/nexus_turns.jsonl
 python probe/sample_l3.py
 python -m ledger.labelling --turns probe/candidates/l3_turns.jsonl --labels probe/candidates/l3_labels.jsonl
 # The owner answers blind. 'q' stops and rerunning resumes. See section 6.
-sha256sum probe/candidates/l3_labels.jsonl     # commit THIS hash (BUILD_STATE / results ledger) before any scorer runs
+sha256sum probe/candidates/l3_labels.jsonl     # commit THIS hash (results ledger) before any scorer runs
 ```
 The sampler excludes P0 and L1b ids. L2 start time is not a sampling criterion. Apply the ordering rule in section 1 and the score checks in section 6 before labelling. In particular, Path B uses workload trace ids, so a Nexus id lookup alone cannot establish that a Path B turn is unseen. The seed is 20261004. Both output commands refuse to overwrite.
 **Where the labels land:** `probe/candidates/l3_labels.jsonl`, one JSON line per turn
@@ -152,7 +152,7 @@ python -m ledger.labelling --turns probe/candidates/l3_turns.jsonl --labels prob
 ```
 It now also writes `probe/candidates/l3_labels.jsonl.keys.jsonl` (opaque key → id). **Do not open that file or the
 labels file until labelling is done**; the screen shows only `key=k…`, never the id. Leaks L-1..L-6 from section 5 are
-closed (tests in `tests/test_labelling_blind.py`; BUILD_STATE run 7 Task 2).
+closed (tests in `tests/test_labelling_blind.py`; build log, run 7 Task 2).
 
 ## P6 after the owner freezes the labels
 

@@ -28,6 +28,9 @@ Also reported, **no target set** (a target with no baseline is a guess): ingest 
 
 ## Measurements (append-only)
 
+> Added 2026-12-22: older rows cite files by the path they had then. `BUILD_STATE.md`, `docs/progress.md`,
+> `docs/review/` and `docs/notes/` are now under [`docs/archive/`](archive/README.md).
+
 Only values from real runs. Each row names the run's conditions (fake/deterministic vs real judge, hardware, commit). NOT MEASURED rows state why.
 
 | Date | Row | Value | Conditions | Commit | Evidence |

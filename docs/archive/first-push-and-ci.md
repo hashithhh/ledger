@@ -184,7 +184,7 @@ why C now reports READ-FAIL instead of hiding it. Run the same commands in the r
 
 ## 7. Email rewrite and push: refreshed and decided by visibility (run 6, 2026-10-04; nothing applied or pushed)
 
-> **SUPERSEDED 2026-11-12 by decision D1 ([release decisions](../release-decisions.md), issue #5): no history
+> **SUPERSEDED 2026-11-12 by decision D1 ([release decisions](../decisions/release.md), issue #5): no history
 > rewrite.** Sections 7a and 7b are kept as history; do not run them. Section 7c (the identifier scan) still
 > applies. The noreply address is used for new commits only.
 

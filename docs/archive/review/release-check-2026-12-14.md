@@ -25,7 +25,7 @@ sockets, has no failures, so none of those were code defects.
 ## Identifier checks
 
 Used the [public-release audit](release-readiness-audit.md#public-release-report-report-only-nothing-changed)
-and [first-push section 6](../runbooks/first-push-and-ci.md#6-step-03-identifier-scan-exact-commands-tested-2026-10-03).
+and [first-push section 6](../first-push-and-ci.md#6-step-03-identifier-scan-exact-commands-tested-2026-10-03).
 The repository supplies search commands and public examples. Its private
 owner pattern is a placeholder. The first four terms below come from audit
 lines 132–135 and the local handle from line 137 at the tested revision.
@@ -80,16 +80,16 @@ gitleaks git --pre-commit --redact --staged --verbose --config .gitleaks.toml
 
 ## Owner-only release steps
 
-The [README checklist](../../README.md#release-checklist) remains open.
+The [README checklist](../../../README.md#release-checklist) remains open.
 
 1. Record real L2, L3 and L1 final measurements. Complete blind labelling,
-   apply ADR-006a and resolve the [L1 final decisions](../runbooks/L3-L1-final.md#owner-decisions-needed-before-l1-final).
-   Keep the [December scope cuts](../decisions/descope-2026-12-04.md) in place.
+   apply ADR-006a and resolve the [L1 final decisions](../../runbooks/L3-L1-final.md#owner-decisions-needed-before-l1-final).
+   Keep the [December scope cuts](../../decisions/descope-2026-12-04.md) in place.
 2. Complete issue #12 with the
    private pattern list against files, diffs, refs, metadata, local objects
    and Actions logs. Review local names and paths before publication.
    The [historical scan](publish-readiness-scan.md#historical-scan-of-2026-11-12)
-   and [D1 acceptance of historical author emails](../release-decisions.md)
+   and [D1 acceptance of historical author emails](../../decisions/release.md)
    are already recorded. Leave history intact.
 3. Review the remaining checks and make the repository public when ready.
    Visibility was unchanged.

@@ -50,7 +50,7 @@ python -m ledger.adapters.nexus \
 
 Known gap (from the adapter): Nexus manifests carry **no tool calls**, so tool-call correctness is not
 measured on these turns and path efficiency is low-confidence. Options and the honest L2 sentence:
-`docs/notes/nexus-tool-call-gap.md`. `--since` is cast to a timestamp: pass the run's start time, not just its date,
+`docs/archive/notes/nexus-tool-call-gap.md`. `--since` is cast to a timestamp: pass the run's start time, not just its date,
 or earlier turns from the same day are ingested too. Messages that only have failed runs
 are skipped.
 
@@ -167,7 +167,7 @@ output: scratchpad `t6_l2_dry.py` / `t6_result.json` (not committed).
 | Same `--run-label` again | `ingested_new 0, replayed 208, conflicts 0` (idempotent) |
 | Nexus adapter on a **synthetic** Nexus-shaped DB (table shapes from `tests/test_nexus_adapter.py`): 220 runs after `--since` (216 completed, 4 failed-only) + 1 completed run 2 days older | `imported 216 traces (216 new, 0 replayed, 0 failed)`: the older run was excluded by `--since`, the failed-only runs skipped; re-run `0 new, 216 replayed` |
 | Runbook count SQL (turns per project) | `l2-dry` 208, `nexus-l2-dry` 216 |
-| Nexus turns with any tool call | **0** (the known gap; `docs/review/proposed/nexus-tool-calls-gap-decision.md`) |
+| Nexus turns with any tool call | **0** (the known gap; `docs/archive/review/proposed/nexus-tool-calls-gap-decision.md`) |
 | `GET /v1/stats` with the key | 200; 416 jobs queued for `l2-dry` (208 turns × 2 scorers; no worker was running) |
 
 Not exercised: a real Nexus, real documents, compose, a worker draining the jobs, the LLM scorers.

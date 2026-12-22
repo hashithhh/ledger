@@ -1,7 +1,7 @@
 """Ledger trace schema: the JSON a client POSTs to /v1/traces.
 
 tests/test_trace_schema.py is the source of truth. The bounds and the storability check answer findings
-S1-S4 in docs/review/c-review-findings.md.
+S1-S4 in docs/archive/review/c-review-findings.md.
 
 The project is deliberately absent: it is derived from the API key, never client-supplied.
 """
