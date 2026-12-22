@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from ledger.api.deps import require_identity
 from ledger.api.performance import router
+from ledger.auth import Identity
 from ledger.perf_contract import GuardParameters
 from ledger.perf_loop import LoopReader, _popen, host_loop_argv, parse_host_line, run_host_smoke
 from ledger.perf_runners import ROOT, main_setup
@@ -157,7 +158,7 @@ def test_host_smoke_command_uses_only_host_process_and_api_refuses_output(tmp_pa
     # Actual route validation, authentication overridden; no database or endpoint body is reached.
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[require_identity] = lambda: None
+    app.dependency_overrides[require_identity] = lambda: Identity(1, 1, "perf", "tester", False)
     with TestClient(app) as client:
         assert client.post("/v1/perf/records", json=document).status_code == 422
 
