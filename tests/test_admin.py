@@ -32,7 +32,7 @@ def test_create_project_is_audited(db_url):
         admin.create_project(conn, "demo", store_content=True)
     ((actor, action, subject, reason, details),) = _audit_rows(db_url)
     assert (actor, action, subject) == ("admin:cli", "project.create", "project:demo")
-    assert reason and details == {"store_content": True}
+    assert reason and details == {"store_content": True, "content": "forever"}
 
 
 def test_duplicate_project_is_a_clear_error(db_url):

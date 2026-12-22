@@ -213,11 +213,25 @@ class WorkerMetrics:
             buckets=JOB_BUCKETS,
             registry=self.registry,
         )
+        self.turns_erased = Counter(
+            "ledger_worker_turns_erased_total",
+            "Turns whose stored content was erased by the retention sweep",
+            registry=self.registry,
+        )
+        self.retention_ok = Gauge(
+            "ledger_worker_retention_last_success_timestamp_seconds",
+            "Unix time of the last retention sweep that finished; alert when it stops moving",
+            registry=self.registry,
+        )
         for reason in self.OUTCOMES[1:]:
             self.failed.labels(reason)  # export zeros so rate() works from the first scrape
 
     def beat(self) -> None:
         self.heartbeat.set(time.time())
+
+    def erased(self, turns: int) -> None:
+        self.turns_erased.inc(turns)
+        self.retention_ok.set(time.time())
 
     def job(self, outcome: str, seconds: float) -> None:
         if outcome not in self.OUTCOMES:

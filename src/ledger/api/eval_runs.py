@@ -26,7 +26,10 @@ from ledger.queue import enqueue
 from ledger.schema import ToolCall, ToolSpec
 
 router = APIRouter()
-UNRUNNABLE = "no stored input to replay (metadata-only project promoted without a replay input, ADR-013b)"
+UNRUNNABLE = (
+    "no stored input to replay (metadata-only project promoted without a replay input, ADR-013b, "
+    "or the content was erased, ADR-025)"
+)
 SUMMARY_KEY = {"pass": "passed", "fail": "failed", "error": "error", "pending": "pending"}
 
 
@@ -120,7 +123,8 @@ def create_run(body: CreateRun, request: Request, ident: Identity = Depends(gate
             # ADR-013b: the stored question, else the reviewer-supplied replay input (metadata-only cases)
             "SELECT %s, id, scorer, threshold, COALESCE(snapshot->>'input', replay_input), "
             "expected_behaviour, scorer_version FROM cases "
-            "WHERE project_id = %s AND state = 'promoted'",
+            # FOR SHARE: wait for an erase of one of these cases, and leave it out (ADR-025)
+            "WHERE project_id = %s AND state = 'promoted' FOR SHARE",
             (run_id, ident.project_id),
         )
         cases = _run_cases(conn, run_id)
@@ -188,7 +192,8 @@ def post_result(
     with request.app.state.pool.connection() as conn, conn.transaction():
         run = _run_row(conn, ident.project_id, run_id)
         case = conn.execute(
-            "SELECT scorer, input FROM eval_run_cases WHERE run_id = %s AND case_id = %s",
+            # FOR SHARE: an erase of this case waits for this answer, or this request sees it erased (ADR-025)
+            "SELECT scorer, input FROM eval_run_cases WHERE run_id = %s AND case_id = %s FOR SHARE",
             (run_id, body.case_id),
         ).fetchone()
         if case is None:

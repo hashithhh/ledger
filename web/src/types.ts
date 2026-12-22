@@ -37,6 +37,8 @@ export interface Snapshot {
   trace_id: string;
   turn_index: number;
   content_stored: boolean;
+  /** ADR-025: the content was stored and has since been erased, by the project's policy or on request. */
+  content_erased?: boolean;
   input?: string | null;
   output?: string | null;
   retrieved_context?: string[];

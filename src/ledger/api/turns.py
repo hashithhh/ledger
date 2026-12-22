@@ -21,7 +21,7 @@ def get_turn(turn_id: str, request: Request, ident: Identity = Depends(read_acce
     with request.app.state.pool.connection() as conn:
         row = conn.execute(
             "SELECT turn_id, trace_id, turn_index, content_stored, input, output, retrieved_context, "
-            "tool_calls, tool_calls_meta, agent_model, created_at "
+            "tool_calls, tool_calls_meta, agent_model, created_at, content_erased_at "
             "FROM turns WHERE turn_id = %s AND project_id = %s",
             (turn_id, ident.project_id),
         ).fetchone()
@@ -36,9 +36,10 @@ def get_turn(turn_id: str, request: Request, ident: Identity = Depends(read_acce
             "SELECT scorer, state, attempts, last_error FROM jobs WHERE turn_id = %s ORDER BY id", (turn_id,)
         ).fetchall()
     keys = ("turn_id", "trace_id", "turn_index", "content_stored", "input", "output", "retrieved_context",
-            "tool_calls", "tool_calls_meta", "agent_model", "created_at")  # fmt: skip
+            "tool_calls", "tool_calls_meta", "agent_model", "created_at", "content_erased_at")  # fmt: skip
     turn = dict(zip(keys, row, strict=True))
-    turn["created_at"] = turn["created_at"].isoformat()
+    for key in ("created_at", "content_erased_at"):
+        turn[key] = turn[key].isoformat() if turn[key] else None
     turn["scores"] = [
         {
             "scorer": s[0],

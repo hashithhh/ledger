@@ -69,7 +69,9 @@ export function TraceView({ snapshot }: { snapshot: Snapshot }) {
       ) : (
         <section>
           <p className="notice">
-            This project stores metadata only (ADR-013): the question, answer and context were never stored.
+            {snapshot.content_erased
+              ? "The question, answer and context were erased (ADR-025). The score and the tool names are kept."
+              : "This project stores metadata only (ADR-013): the question, answer and context were never stored."}
           </p>
           <h3>Tool calls</h3>
           <ToolCalls calls={snapshot.tool_calls_meta ?? []} />

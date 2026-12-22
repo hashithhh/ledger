@@ -14,6 +14,7 @@ Replay input (ADR-013b option B): a case from a metadata-only project has no sto
 REQUIRES `input`, the question the gate will replay, typed by the reviewer (409 `replay_input_required`
 otherwise). A case whose snapshot holds content REJECTS `input` (409 `replay_input_not_allowed`): its replay
 input is the stored one. The text is kept on the case only; the audit row records its SHA-256, not the text.
+When a promoted case's content is erased (ADR-025), its stored question moves to the same field.
 """
 
 from __future__ import annotations

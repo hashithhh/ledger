@@ -1,6 +1,8 @@
 """Operator bootstrap: `ledger-entrypoint admin <command>` (direct database access).
 
-    create-project NAME [--store-content] [--reason R]
+    create-project NAME [--content POLICY] [--reason R]
+    set-content PROJECT POLICY --reason R   POLICY: never (default) | scored | 30d | 12h | forever (ADR-025)
+    erase-trace PROJECT TRACE_ID --reason R erases one conversation now, and any case made from it
     issue-key PROJECT LABEL --role ROLE --reason R
                                             prints the key once, to stdout; ROLE is agent (send traces),
                                             ci (run the gate), reviewer (read and decide cases) or full
@@ -21,6 +23,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from ledger.auth import ROLES, create_api_key
+from ledger.retention import erase_trace, parse_policy, policy_text
 
 ADMIN_ACTOR = "admin:cli"
 LABEL_RE = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,63}$")
@@ -51,22 +54,67 @@ def _require_reason(reason: str) -> str:
     return reason.strip()
 
 
+def _policy(text: str) -> tuple[bool, int | None]:
+    try:
+        return parse_policy(text)
+    except ValueError as exc:
+        raise AdminError(str(exc)) from None
+
+
 def create_project(
-    conn: psycopg.Connection, name: str, store_content: bool = False, reason: str = "created via admin CLI"
+    conn: psycopg.Connection,
+    name: str,
+    store_content: bool = False,
+    reason: str = "created via admin CLI",
+    content: str | None = None,
 ) -> int:
+    """`content` is a policy (ledger.retention); without it, store_content means forever or never."""
     reason = _require_reason(reason)
+    store, ttl = _policy(content or ("forever" if store_content else "never"))
     try:
         with conn.transaction():
             pid = conn.execute(
-                "INSERT INTO projects (name, store_content) VALUES (%s, %s) RETURNING id",
-                (name, store_content),
+                "INSERT INTO projects (name, store_content, content_ttl_s) VALUES (%s, %s, %s) RETURNING id",
+                (name, store, ttl),
             ).fetchone()[0]
-            _audit(conn, pid, "project.create", f"project:{name}", reason, {"store_content": store_content})
+            details = {"store_content": store, "content": policy_text(store, ttl)}
+            _audit(conn, pid, "project.create", f"project:{name}", reason, details)
     except psycopg.errors.UniqueViolation:
         raise AdminError(f"project {name!r} already exists") from None
     except psycopg.errors.CheckViolation:
         raise AdminError(f"invalid project name {name!r}: use [a-z0-9][a-z0-9_-]{{0,63}}") from None
     return pid
+
+
+def set_content(conn: psycopg.Connection, project: str, policy: str, reason: str) -> str:
+    """Change a project's content policy. Returns the old one. Applies to content already stored too."""
+    reason = _require_reason(reason)
+    store, ttl = _policy(policy)
+    with conn.transaction():
+        pid = _project_id(conn, project)
+        old = policy_text(
+            *conn.execute(
+                "SELECT store_content, content_ttl_s FROM projects WHERE id = %s FOR UPDATE", (pid,)
+            ).fetchone()
+        )
+        conn.execute(
+            "UPDATE projects SET store_content = %s, content_ttl_s = %s WHERE id = %s", (store, ttl, pid)
+        )
+        details = {"from": old, "to": policy_text(store, ttl)}
+        _audit(conn, pid, "project.content", f"project:{project}", reason, details)
+    return old
+
+
+def erase(conn: psycopg.Connection, project: str, trace_id: str, reason: str) -> dict:
+    reason = _require_reason(reason)
+    with conn.transaction():
+        pid = _project_id(conn, project)
+        try:
+            counts = erase_trace(conn, pid, trace_id, ADMIN_ACTOR, reason)
+        except LookupError:
+            raise AdminError(f"no trace {trace_id!r} in {project!r}") from None
+        _audit(conn, pid, "trace.erase", f"trace:{trace_id}", reason, counts)
+    return counts
 
 
 def issue_key(conn: psycopg.Connection, project: str, label: str, reason: str, role: str = "full") -> str:
@@ -123,8 +171,18 @@ def _parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("create-project")
     c.add_argument("name")
-    c.add_argument("--store-content", action="store_true", help="store turn content (ADR-013); default off")
+    how = c.add_mutually_exclusive_group()
+    how.add_argument("--content", help="never (default), scored, 30d, 12h or forever (ADR-025)")
+    how.add_argument("--store-content", action="store_true", help="the same as --content forever")
     c.add_argument("--reason", default="created via admin CLI")
+    t = sub.add_parser("set-content")
+    t.add_argument("project")
+    t.add_argument("policy")
+    t.add_argument("--reason", required=True)
+    e = sub.add_parser("erase-trace")
+    e.add_argument("project")
+    e.add_argument("trace_id")
+    e.add_argument("--reason", required=True)
     k = sub.add_parser("issue-key")
     k.add_argument("project")
     k.add_argument("label")
@@ -146,8 +204,18 @@ def main(argv: list[str] | None = None) -> int:
     try:
         with psycopg.connect(Settings.from_env().database_url, autocommit=True, connect_timeout=5) as conn:
             if args.cmd == "create-project":
-                pid = create_project(conn, args.name, args.store_content, args.reason)
-                print(f"created project {args.name!r} (id {pid}, store_content={args.store_content})")
+                policy = args.content or ("forever" if args.store_content else "never")
+                pid = create_project(conn, args.name, reason=args.reason, content=policy)
+                print(f"created project {args.name!r} (id {pid}, content kept: {policy})")
+            elif args.cmd == "set-content":
+                old = set_content(conn, args.project, args.policy, args.reason)
+                print(f"content policy of {args.project!r}: {old} -> {args.policy}")
+            elif args.cmd == "erase-trace":
+                n = erase(conn, args.project, args.trace_id, args.reason)
+                print(
+                    f"erased {args.trace_id!r}: {n['turns']} turn(s), {n['gate_replays']} gate replay(s), "
+                    f"{n['cases_withdrawn']} case(s) taken out of review or the suite"
+                )
             elif args.cmd == "issue-key":
                 key = issue_key(conn, args.project, args.label, args.reason, args.role)
                 print(key)

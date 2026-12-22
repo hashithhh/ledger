@@ -22,6 +22,8 @@ class Settings:
     max_attempts: int = 5
     retry_backoff_s: float = 5.0
     poll_interval_s: float = 1.0
+    # How often a worker looks for content to erase (ADR-025). 0 turns the sweep off in this worker.
+    retention_sweep_s: float = 10.0
     # Jobs one worker process scores at the same time. Judge calls are mostly waiting, so threads are
     # enough; the default of 1 suits a local model that serves one request at a time (ADR-023).
     worker_concurrency: int = 1
