@@ -21,6 +21,7 @@ ROUTES = [
     ("POST", "/v1/regressions/1/discard", {"review"}),
     ("POST", "/v1/eval-runs", {"gate"}),
     ("POST", "/v1/eval-runs/1/results", {"gate"}),
+    ("GET", "/v1/eval-runs", {"gate", "read"}),
     ("GET", "/v1/eval-runs/1", {"gate", "read"}),
     ("POST", "/v1/perf/records", {"gate"}),
     ("GET", "/v1/perf/records/1", {"gate", "read"}),

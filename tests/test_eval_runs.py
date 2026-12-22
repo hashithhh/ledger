@@ -282,3 +282,20 @@ def test_matching_version_wins_over_a_newer_incompatible_score(suite):
     result = client.get(f"/v1/eval-runs/{run['id']}", headers=headers).json()
     assert result["state"] == "passed"
     assert all(case["attempts"][0]["scorer_version"] == "prog-path_efficiency/v2" for case in result["cases"])
+
+
+def test_runs_are_listed_newest_first_and_only_for_their_project(suite):
+    client, h, _, db_url = suite
+    ids = [
+        client.post("/v1/eval-runs", json={"k": 1, "label": f"pr-{i}"}, headers=h).json()["id"]
+        for i in range(3)
+    ]
+    first = client.get("/v1/eval-runs?limit=2", headers=h).json()
+    assert [r["id"] for r in first["items"]] == ids[:0:-1] and first["next_before_id"] == ids[1]
+    assert first["items"][0]["label"] == "pr-2" and first["items"][0]["state"] == "running"
+    rest = client.get(f"/v1/eval-runs?limit=2&before_id={first['next_before_id']}", headers=h).json()
+    assert [r["id"] for r in rest["items"]] == ids[:1] and rest["next_before_id"] is None
+    _, other = make_project(db_url, "other")
+    assert client.get("/v1/eval-runs", headers={"Authorization": f"Bearer {other}"}).json()["items"] == []
+    cases = client.get("/v1/stats", headers=h).json()["cases"]
+    assert cases == {"pending": 1, "promoted": 2, "discarded": 0, "duplicate": 0}

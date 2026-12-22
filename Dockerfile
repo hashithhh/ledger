@@ -1,4 +1,4 @@
-# One image, entrypoints: api | worker | migrate | admin | cli  (see src/ledger/entrypoint.py)
+# One image, entrypoints: api | worker | migrate | admin | cli | demo  (see src/ledger/entrypoint.py)
 # Base tag verified by `docker pull` on 2026-09-30.
 # Stage 1: the review queue (the only UI, vault 3.5). Tag verified by `docker pull` on 2026-09-30.
 FROM node:22-alpine AS web
@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r requirements/server.txt
 COPY pyproject.toml README.md LICENSE alembic.ini ./
 COPY src ./src
 COPY migrations ./migrations
+COPY workloads/synthetic-helpdesk.json ./workloads/
 COPY --from=web /web/dist ./web/dist
 RUN pip install --no-cache-dir --no-deps . \
  && useradd --create-home --uid 10001 ledger

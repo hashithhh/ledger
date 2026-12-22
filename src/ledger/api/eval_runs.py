@@ -2,7 +2,8 @@
 
     POST /v1/eval-runs                  {"k"?, "min_passes"?, "label"?, "agent"?} -> frozen promoted suite
     POST /v1/eval-runs/{id}/results     one attempt's agent output for one case (idempotent per attempt)
-    GET  /v1/eval-runs/{id}             attempts, per-case verdicts, run state (decided once, then stored)
+    GET  /v1/eval-runs                    past runs, newest first
+GET  /v1/eval-runs/{id}             attempts, per-case verdicts, run state (decided once, then stored)
 
 The client (ledger run / the GitHub Action) re-invokes the agent-under-test on each case's stored
 input; the server stores each attempt as a turn and scores it with the case's own scorer only. Such
@@ -14,7 +15,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
@@ -75,6 +76,13 @@ RUN_KEYS = (
 )
 
 
+def _run_dict(row) -> dict:
+    run = dict(zip(RUN_KEYS, row, strict=True))
+    for key in ("created_at", "finished_at"):
+        run[key] = run[key].isoformat() if run[key] else None
+    return run
+
+
 def _run_row(conn, project_id: int, run_id: int) -> dict:
     row = conn.execute(
         "SELECT id, k, min_passes, label, agent, created_by, state, summary, created_at, finished_at "
@@ -83,10 +91,7 @@ def _run_row(conn, project_id: int, run_id: int) -> dict:
     ).fetchone()
     if row is None:
         raise HTTPException(404, detail="eval run not found")
-    run = dict(zip(RUN_KEYS, row, strict=True))
-    for key in ("created_at", "finished_at"):
-        run[key] = run[key].isoformat() if run[key] else None
-    return run
+    return _run_dict(row)
 
 
 def _run_cases(conn, run_id: int) -> list[dict]:
@@ -275,6 +280,25 @@ def _evaluate(run: dict, cases: list[dict], rows: list) -> tuple[str, dict]:
         verdicts.append(verdict)
         summary[SUMMARY_KEY[verdict]] += 1
     return run_state(verdicts), summary
+
+
+@router.get("/v1/eval-runs")
+def list_runs(
+    request: Request,
+    before_id: int | None = Query(None, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    ident: Identity = Depends(run_access),  # noqa: B008
+) -> dict:
+    """Past runs, newest first. A run whose result nobody has read yet still says `running`."""
+    with request.app.state.pool.connection() as conn:
+        rows = conn.execute(
+            "SELECT id, k, min_passes, label, agent, created_by, state, summary, created_at, finished_at "
+            "FROM eval_runs WHERE project_id = %s AND id < coalesce(%s, 9223372036854775807) "
+            "ORDER BY id DESC LIMIT %s",
+            (ident.project_id, before_id, limit),
+        ).fetchall()
+    items = [_run_dict(r) for r in rows]
+    return {"items": items, "next_before_id": items[-1]["id"] if len(items) == limit else None}
 
 
 @router.get("/v1/eval-runs/{run_id}")

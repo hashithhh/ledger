@@ -24,6 +24,11 @@ def stats(request: Request, ident: Identity = Depends(read_access)) -> dict:  # 
                 (ident.project_id,),
             ).fetchall()
         )
+        cases = dict(
+            conn.execute(
+                "SELECT state, count(*) FROM cases WHERE project_id = %s GROUP BY state", (ident.project_id,)
+            ).fetchall()
+        )
         policy = conn.execute(
             "SELECT store_content, content_ttl_s FROM projects WHERE id = %s", (ident.project_id,)
         ).fetchone()
@@ -36,6 +41,7 @@ def stats(request: Request, ident: Identity = Depends(read_access)) -> dict:  # 
     return {
         "ingest_rejected_saturated": rejected[0] if rejected else 0,
         "jobs": {s: states.get(s, 0) for s in ("queued", "running", "done", "dead")},
+        "cases": {s: cases.get(s, 0) for s in ("pending", "promoted", "discarded", "duplicate")},
         "content": {
             "policy": policy_text(*policy),
             "turns_with_content": with_content,
