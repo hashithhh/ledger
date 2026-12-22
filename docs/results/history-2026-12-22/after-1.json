@@ -1,0 +1,72 @@
+{
+ "measurement": "Per-job cost against the number of finished jobs",
+ "label": "after-1",
+ "rows": [
+  {
+   "finished_jobs": 0,
+   "claim": {
+    "p50_ms": 0.716,
+    "p95_ms": 1.14
+   },
+   "backlog_check": {
+    "p50_ms": 0.116,
+    "p95_ms": 0.17
+   },
+   "cold_start_check": {
+    "p50_ms": 0.121,
+    "p95_ms": 0.235
+   },
+   "worker": {
+    "jobs": 500,
+    "scored": 500,
+    "jobs_per_s": 310.3
+   }
+  },
+  {
+   "finished_jobs": 100000,
+   "claim": {
+    "p50_ms": 0.738,
+    "p95_ms": 1.061
+   },
+   "backlog_check": {
+    "p50_ms": 0.136,
+    "p95_ms": 0.208
+   },
+   "cold_start_check": {
+    "p50_ms": 0.368,
+    "p95_ms": 0.523
+   },
+   "worker": {
+    "jobs": 500,
+    "scored": 500,
+    "jobs_per_s": 284.7
+   }
+  },
+  {
+   "finished_jobs": 1000000,
+   "claim": {
+    "p50_ms": 0.75,
+    "p95_ms": 1.14
+   },
+   "backlog_check": {
+    "p50_ms": 0.116,
+    "p95_ms": 0.181
+   },
+   "cold_start_check": {
+    "p50_ms": 0.379,
+    "p95_ms": 0.5
+   },
+   "worker": {
+    "jobs": 500,
+    "scored": 500,
+    "jobs_per_s": 279.3
+   }
+  }
+ ],
+ "samples_per_query": 200,
+ "data": "SYNTHETIC rows, metadata only, no judge; one worker loop",
+ "host": {
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+  "python": "3.13.18"
+ }
+}

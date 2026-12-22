@@ -33,6 +33,12 @@ Scoring N turns therefore cost on the order of N² row reads.
 `tests/test_history_cost.py` reads the query plans on a table where finished jobs outnumber active
 ones 1,000 to 1, so a change that brings the scan back fails the tests.
 
+## Measured
+
+With 1,000,000 finished jobs the 95th percentile claim fell from 179.6 ms to 1.14 ms, and one worker loop went
+from 2.7 to 279 jobs/s, which is 90% of its speed with an empty table (H1 and H2, medians of three rounds,
+[method](../results/history-preregistration.md), [all rounds](../results/history-2026-12-22/)).
+
 ## Alternatives
 
 - **Delete or archive finished jobs.** It hides the problem and loses the record of what ran. Someone may
