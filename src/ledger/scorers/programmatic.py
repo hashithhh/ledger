@@ -7,6 +7,7 @@ import json
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
+from referencing import Registry
 from referencing.exceptions import Unresolvable
 
 from ledger.scorers.base import Score, Scorer, TurnView
@@ -25,6 +26,12 @@ MAX_PROBLEMS = 100
 
 def _clip(text: str, limit: int = MAX_MESSAGE_CHARS) -> str:
     return text if len(text) <= limit else f"{text[:limit]}…[truncated {len(text) - limit} chars]"
+
+
+# Tool schemas come from whoever holds the agent's key. By default jsonschema downloads a remote $ref, so a
+# schema could make the worker call an internal address. This registry holds nothing and fetches nothing:
+# references inside the schema still work, any other is "unresolvable".
+OFFLINE: Registry = Registry()
 
 
 def _calls(turn: TurnView) -> list[dict]:
@@ -56,13 +63,14 @@ class ToolCallCorrectnessScorer(Scorer):
                 issues.append("tool returned an error")
             schema = declared.get(call["name"])
             if schema and turn.content_stored and "arguments" in call:
+                validator = Draft202012Validator(schema, registry=OFFLINE)
                 try:
-                    errors = sorted(Draft202012Validator(schema).iter_errors(call["arguments"]), key=str)
+                    errors = sorted(validator.iter_errors(call["arguments"]), key=str)
                     if errors:
                         issues.append(f"arguments invalid ({_clip(errors[0].message)})")
                 except SchemaError:
                     issues.append("declared schema is itself invalid")
-                except (UnknownType, Unresolvable):  # unknown type / $ref that cannot be resolved
+                except (UnknownType, Unresolvable, RecursionError):  # unknown type / $ref / endless $ref
                     issues.append("declared schema cannot be used (unknown type or unresolvable $ref)")
             if issues:
                 problems.append(f"call {i} '{call['name']}': {', '.join(issues)}")
