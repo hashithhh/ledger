@@ -303,6 +303,26 @@ def test_the_worker_loop_sweeps_reports_and_survives_an_error(shop, monkeypatch)
     assert METRICS.registry.get_sample_value("ledger_worker_retention_last_success_timestamp_seconds") > 0
 
 
+def test_an_unexpected_error_does_not_end_the_sweeping_thread(db_url, monkeypatch, caplog):
+    """If this thread died, scoring would go on and content would quietly stop being erased."""
+    stop = threading.Event()
+    calls = []
+
+    def broken_once(conn, batch):
+        calls.append(batch)
+        if len(calls) == 1:
+            raise RuntimeError("FAKE bug")
+        stop.set()
+        return 0
+
+    monkeypatch.setattr("ledger.worker.sweep", broken_once)
+    s = Settings(database_url=db_url, retention_sweep_s=0.01, **SETTINGS)
+    with make_pool(s) as pool:
+        retention_loop(pool, s, stop)
+    assert len(calls) == 2
+    assert "content retention sweep failed" in caplog.text and "FAKE bug" in caplog.text
+
+
 # --- erasing one trace ------------------------------------------------------------------------------
 
 

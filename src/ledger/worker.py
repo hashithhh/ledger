@@ -164,6 +164,8 @@ def retention_loop(
                 METRICS.erased(erased)
         except (psycopg.Error, PoolTimeout) as exc:
             log.warning("content retention sweep failed (%s: %s); trying again", type(exc).__name__, exc)
+        except Exception:  # a bug here must not end the thread: scoring would go on and nothing be erased
+            log.exception("content retention sweep failed; trying again")
         stop.wait(settings.retention_sweep_s)
 
 
