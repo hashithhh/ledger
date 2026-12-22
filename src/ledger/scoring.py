@@ -35,10 +35,12 @@ def apply_cold_start(conn, project_id: int, scorer: str, s: Score, min_samples: 
     score is marked low_confidence and says so. The value and the scorer's own details are kept."""
     if s.low_confidence or min_samples <= 0:
         return s
+    # Counting stops at min_samples: past it the answer cannot change, and an unbounded count reads
+    # every earlier score of the project on every job (ADR-023).
     prior = conn.execute(
-        "SELECT count(*) FROM scores s JOIN turns t ON t.turn_id = s.turn_id "
-        "WHERE t.project_id = %s AND s.scorer = %s",
-        (project_id, scorer),
+        "SELECT count(*) FROM (SELECT 1 FROM scores s JOIN turns t ON t.turn_id = s.turn_id "
+        "WHERE t.project_id = %s AND s.scorer = %s LIMIT %s) AS enough",
+        (project_id, scorer, min_samples),
     ).fetchone()[0]
     if prior >= min_samples:
         return s

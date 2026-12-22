@@ -8,8 +8,10 @@ import os
 import signal
 import socket
 import sys
+import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import psycopg
@@ -104,6 +106,46 @@ def serve(
             sleep(settings.poll_interval_s)
 
 
+def serve_all(
+    pool: ConnectionPool,
+    handler: Handler,
+    worker_id: str,
+    settings: Settings,
+    should_stop: Callable[[], bool],
+    **kwargs: Any,
+) -> None:
+    """Run `worker_concurrency` copies of `serve` in this process.
+
+    Each copy claims under its own id, because the lease fence is (locked_by, attempts): two threads
+    sharing an id could complete each other's job. A bug in one copy stops the others and is raised
+    here, so the process still exits instead of quietly running with fewer workers.
+    """
+    n = settings.worker_concurrency
+    if n < 1:
+        raise ValueError(f"LEDGER_WORKER_CONCURRENCY must be at least 1, got {n}")
+    if n == 1:
+        serve(pool, handler, worker_id, settings, should_stop, **kwargs)
+        return
+    failures: list[BaseException] = []
+
+    def body(name: str) -> None:
+        try:
+            serve(pool, handler, name, settings, lambda: bool(failures) or should_stop(), **kwargs)
+        except BaseException as exc:  # noqa: BLE001 - re-raised in the main thread below
+            failures.append(exc)
+
+    threads = [
+        threading.Thread(target=body, args=(f"{worker_id}:{i}",), name=f"scorer-{i}", daemon=True)
+        for i in range(n)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if failures:
+        raise failures[0]
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=os.environ.get("LEDGER_LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s"
@@ -127,11 +169,17 @@ def main(argv: list[str] | None = None) -> int:
         serve_worker_metrics(METRICS, settings.worker_metrics_port)
     except OSError as exc:  # metrics must never stop scoring
         log.warning("worker metrics port %s unavailable: %s", settings.worker_metrics_port, exc)
-    pool = make_pool(settings)
+    # Each concurrent job holds one connection while it is scored.
+    pool = make_pool(replace(settings, pool_max=max(settings.pool_max, settings.worker_concurrency)))
     pool.open(wait=True, timeout=60)
-    log.info("worker %s started; scorers=%s", worker_id, ",".join(settings.scorers))
+    log.info(
+        "worker %s started; scorers=%s; concurrency=%d",
+        worker_id,
+        ",".join(settings.scorers),
+        settings.worker_concurrency,
+    )
     try:
-        serve(pool, handler, worker_id, settings, should_stop=lambda: stop)
+        serve_all(pool, handler, worker_id, settings, should_stop=lambda: stop)
     finally:
         pool.close()
     log.info("worker %s stopped", worker_id)

@@ -172,14 +172,16 @@ def test_queue_depth_against_postgres_is_read_only(db_url, monkeypatch):
 
 
 def test_queue_depth_counts_are_index_only_and_skip_done(db_url):
-    """Each exported state is counted through a partial index (0003, 0012), so the scrape cost
+    """Each exported state is counted through a partial index (0003, 0012, 0013), so the scrape cost
     does not grow with the unbounded `done` history; `done` itself is never exported."""
     assert "done" not in QUEUE_SQL
     with client(db_url) as c, c.app.state.pool.connection() as conn:
         conn.execute("SET enable_seqscan = off")  # make the planner reveal a missing index
         plan = "\n".join(r[0] for r in conn.execute(f"EXPLAIN {QUEUE_SQL}").fetchall())
     assert "Seq Scan" not in plan, plan
-    for index in ("jobs_claimable", "jobs_leased", "jobs_dead"):
+    # jobs_active holds queued and running jobs, so the planner may use it or jobs_leased for `running`.
+    assert plan.count("Index Only Scan using") == 3, plan
+    for index in ("jobs_active", "jobs_dead"):
         assert index in plan, plan
 
 

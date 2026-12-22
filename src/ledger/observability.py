@@ -8,7 +8,7 @@ Prometheus
   (`/v1/turns/{turn_id}`), never by raw path, and every label has a fixed, capped value set.
 - Queue depth (queued, running, dead) is read at scrape time with one read-only `SELECT` against
   `jobs`, bounded by a statement timeout. Each count is an index-only scan on a partial index
-  (0003, 0012), so the cost does not grow with the unbounded `done` history; `done` is not
+  (0003, 0012, 0013), so the cost does not grow with the unbounded `done` history; `done` is not
   exported (throughput is the worker's `ledger_worker_jobs_processed_total`). If the database is
   down the gauge is absent, `ledger_queue_scrape_success` is 0 and `/metrics` still answers 200.
 - `/metrics` is open by default (in-cluster scraping). Set `LEDGER_METRICS_TOKEN` to require

@@ -22,6 +22,9 @@ class Settings:
     max_attempts: int = 5
     retry_backoff_s: float = 5.0
     poll_interval_s: float = 1.0
+    # Jobs one worker process scores at the same time. Judge calls are mostly waiting, so threads are
+    # enough; the default of 1 suits a local model that serves one request at a time (ADR-023).
+    worker_concurrency: int = 1
     db_retry_max_s: float = 30.0  # worker backoff cap while the database is unreachable (ADR-011)
     # Worker Prometheus port (vault 4.17); 0 disables it. The API serves /metrics on its own port.
     worker_metrics_port: int = 9091

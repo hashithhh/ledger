@@ -25,5 +25,6 @@ to retry, which at-least-once clients already do.
   overshoot the limit by at most (concurrent requests × turns per trace × scorers). Acceptable for
   a backpressure signal; not a hard quota.
 - The count is `count(*)` over a partial index; revisit if the load test (4.7) shows it is costly.
+  *Correction, 2026-12-22: no index covered both states, so it scanned the table. Fixed by ADR-023.*
 - 10,000 and `Retry-After: 5` are guesses. Finalize from the load test and the worker's measured
   throughput.
