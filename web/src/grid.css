@@ -1,0 +1,20 @@
+.legend { margin-bottom: .85rem; }
+.legend strong { font-size: 1.2rem; }
+.grid { overflow-x: auto; margin-bottom: 1.5rem; }
+table { width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: .7rem 1rem; }
+td, th { padding: 0; border-top: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+tr > :first-child {
+  width: 36%; min-width: 10rem; position: sticky; left: 0;
+  background: var(--sheet); padding: .75rem 1rem; text-align: left;
+}
+tbody th { font-weight: 500; }
+table a { display: grid; place-items: center; text-decoration: none; color: inherit; min-width: 3.5rem; min-height: 3rem; }
+th a[aria-current], th a:hover { background: var(--ink); color: var(--sheet); }
+th a:focus-visible { outline-color: currentColor; }
+td { text-align: center; position: relative; }
+tr > :first-child { z-index: 1; }
+td a { position: absolute; inset: 0; min-height: 0; font-size: 1.1rem; }
+td.fail { background: var(--loss); color: #fff; }
+td.fail a, td.error a { font-size: 1.65rem; font-weight: 700; }
+td a:hover, td a:focus-visible { outline: 3px solid currentColor; outline-offset: -4px; }

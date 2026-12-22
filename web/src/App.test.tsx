@@ -43,6 +43,7 @@ function json(status: number, body: unknown) {
 }
 
 afterEach(() => {
+  history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
 });
 
@@ -61,6 +62,8 @@ describe("App", () => {
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
         calls.push([url, init]);
+        if (url === "/v1/stats") return json(200, { project: "test", key: { role: "full" }, cases: { pending: 2, promoted: 0 } });
+        if (url.startsWith("/v1/eval-runs")) return json(200, { items: [] });
         if (url.startsWith("/v1/regressions?state=pending")) return json(200, { items: [summary(1), summary(2)] });
         if (url === "/v1/regressions/1/promote") return json(200, { ...detail(1), state: "promoted" });
         const m = url.match(/^\/v1\/regressions\/(\d+)$/);
@@ -77,7 +80,7 @@ describe("App", () => {
     expect(screen.getByLabelText(/expected behaviour/i)).toHaveValue("FAKE draft 1");
 
     await user.type(screen.getByLabelText(/reason/i), "FAKE: real loop");
-    await user.click(screen.getByRole("button", { name: /promote/i }));
+    await user.click(screen.getByRole("button", { name: /approve as a test/i }));
 
     await waitFor(() => expect(within(queue).getAllByRole("button")).toHaveLength(1));
     expect(await screen.findByText("FAKE question 2")).toBeInTheDocument();
@@ -86,13 +89,15 @@ describe("App", () => {
       expected_behaviour: "FAKE draft 1",
       reason: "FAKE: real loop",
     });
-    expect(screen.getByRole("status")).toHaveTextContent(/case #1 promoted/i);
+    expect(screen.getByRole("status")).toHaveTextContent(/case #1 approved/i);
   });
 
   it("tells the reviewer when someone else already decided the case", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
+        if (url === "/v1/stats") return json(200, { project: "test", key: { role: "full" }, cases: { pending: 2, promoted: 0 } });
+        if (url.startsWith("/v1/eval-runs")) return json(200, { items: [] });
         if (url.startsWith("/v1/regressions?state=pending")) return json(200, { items: [summary(1)] });
         if (url === "/v1/regressions/1/discard")
           return json(409, { detail: { error: "already_decided", state: "promoted" } });
@@ -116,4 +121,28 @@ describe("App", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/key was rejected/i);
     expect(screen.getByLabelText(/api key/i)).toBeInTheDocument();
   });
+});
+
+it("keeps the existing message for a ci key", async () => {
+  vi.stubGlobal("fetch", async () => json(403, {}));
+  await openQueue("ci");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Use a key issued with --role reviewer.");
+});
+
+it("retries failed loads and keeps read-only keys out of the decision form", async () => {
+  let attempts = 0;
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url === "/v1/stats") return json(200, {
+      project: "desk", key: { role: "reader", label: "observer" }, cases: { pending: 1, promoted: 0 },
+    });
+    if (url.includes("eval-runs")) return json(200, { items: [] });
+    if (url.includes("state=pending")) return attempts++ ? json(200, { items: [summary(1)] }) : json(500, {});
+    return json(200, detail(1));
+  });
+  const user = await openQueue("reader");
+  expect(await screen.findByRole("alert")).toHaveTextContent("HTTP 500");
+  await user.click(screen.getByText("Try again"));
+  expect(await screen.findByText("FAKE question 1")).toBeVisible();
+  expect(screen.getByText(/reviewer or full role/)).toBeVisible();
+  expect(screen.queryByLabelText(/reason/i)).toBeNull();
 });
