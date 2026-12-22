@@ -62,7 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-        # DRAFT (Claude, draft/owner-fixes): FastAPI's default handler echoes each error's input, and a body
+        # FastAPI's default handler echoes each error's input, and a body
         # holding NaN/Infinity or a lone surrogate (which the schema now rejects) cannot be rendered as JSON,
         # so the 422 itself became a 500. Same shape as the default, with those values made renderable.
         return JSONResponse({"detail": _renderable(jsonable_encoder(exc.errors()))}, status_code=422)

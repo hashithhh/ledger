@@ -5,6 +5,9 @@ Regression for the 2026-10-02 finding from tests/test_review_scorer_base.py: onl
 UnknownType and $ref resolution errors escaped the scorer and the job would be retried until dead.
 """
 
+import http.server
+import threading
+
 import pytest
 
 from ledger.scorers.base import TurnView
@@ -39,3 +42,32 @@ def test_valid_schema_still_validates_arguments():
     assert s.value == 0.0 and "arguments invalid" in s.rationale
     s = ToolCallCorrectnessScorer().score(_turn({"type": "object", "properties": {"q": {"type": "string"}}}))
     assert s.value == 1.0
+
+
+def test_a_schema_cannot_make_the_worker_send_a_request():
+    """The schema comes from the holder of the agent's key. A remote $ref used to be downloaded."""
+    requests = []
+
+    class Internal(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            requests.append(self.path)
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"type": "object"}')
+
+        def log_message(self, *args):
+            pass
+
+    with http.server.HTTPServer(("127.0.0.1", 0), Internal) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        score = ToolCallCorrectnessScorer().score(_turn({"$ref": f"http://127.0.0.1:{server.server_port}/x"}))
+        server.shutdown()
+    assert requests == []
+    assert score.value == 0.0 and "unresolvable $ref" in score.rationale
+
+
+def test_references_inside_the_schema_still_work_and_an_endless_one_is_reported():
+    local = {"$defs": {"n": {"type": "integer"}}, "properties": {"q": {"$ref": "#/$defs/n"}}}
+    assert "is not of type 'integer'" in ToolCallCorrectnessScorer().score(_turn(local)).rationale
+    endless = ToolCallCorrectnessScorer().score(_turn({"$ref": "#"}))
+    assert endless.value == 0.0 and "cannot be used" in endless.rationale

@@ -14,6 +14,7 @@ from perf_support import perf_payload
 from ledger import perf_runners
 from ledger.api.deps import require_identity
 from ledger.api.performance import router
+from ledger.auth import Identity
 from ledger.perf_cli import dispatch
 from ledger.perf_contract import PerfContract
 from ledger.perf_fake import Scenario, VirtualEnv, fake_contract
@@ -216,7 +217,7 @@ def test_api_refuses_rehearsals_even_with_real_pins_and_owner_source(location):
         payload["artifacts"][0]["uri"] = "rehearsal://" + REHEARSAL_LABEL
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[require_identity] = lambda: None
+    app.dependency_overrides[require_identity] = lambda: Identity(1, 1, "perf", "tester", False)
     with TestClient(app) as client:
         response = client.post("/v1/perf/records", json=payload)
     assert response.status_code == 422
@@ -248,7 +249,7 @@ def test_collected_rehearsal_is_refused_at_http_boundary(rehearsals):
     }
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[require_identity] = lambda: None
+    app.dependency_overrides[require_identity] = lambda: Identity(1, 1, "perf", "tester", False)
     with TestClient(app) as client:
         response = client.post("/v1/perf/records", json=payload)
     assert response.status_code == 422 and "rehearsal artifacts" in response.text

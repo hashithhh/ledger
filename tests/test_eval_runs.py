@@ -82,7 +82,7 @@ def test_fixed_agent_passes_and_the_run_passes(suite):
     assert got["state"] == "passed" and got["summary"] == {"passed": 2, "failed": 0, "error": 0, "pending": 0}
     attempt = got["cases"][0]["attempts"][0]
     assert (attempt["status"], attempt["value"], attempt["passed"]) == ("scored", 1.0, True)
-    assert attempt["scorer_version"] == "prog-path_efficiency/v1" and attempt["rationale"]
+    assert attempt["scorer_version"] == "prog-path_efficiency/v2" and attempt["rationale"]
 
 
 def test_the_same_failure_regresses_the_run(suite):
@@ -200,7 +200,7 @@ def test_changed_scorer_version_cannot_silently_pass_a_gate(suite):
     # Simulate a worker deployed with different logic before the run is read.
     with psycopg.connect(db_url) as conn:
         conn.execute(
-            "UPDATE scores SET scorer_version = 'prog-path_efficiency/v2' "
+            "UPDATE scores SET scorer_version = 'prog-path_efficiency/v3' "
             "WHERE turn_id IN (SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
             (run["id"],),
         )
@@ -218,7 +218,7 @@ def test_run_freezes_scorer_version_and_worker_refuses_a_different_version(suite
     assert all(case["scorer_version"] == "prog-path_efficiency/retired" for case in run["cases"])
     # Editing the source case cannot change a frozen run.
     with psycopg.connect(db_url) as conn:
-        conn.execute("UPDATE cases SET scorer_version = 'prog-path_efficiency/v1'")
+        conn.execute("UPDATE cases SET scorer_version = 'prog-path_efficiency/v2'")
     for case in run["cases"]:
         assert (
             client.post(
@@ -260,7 +260,7 @@ def test_migration_0010_backfills_existing_runs_and_roundtrips(suite):
         rows = conn.execute(
             "SELECT scorer_version FROM eval_run_cases WHERE run_id = %s", (run["id"],)
         ).fetchall()
-    assert rows == [("prog-path_efficiency/v1",)] * 2
+    assert rows == [("prog-path_efficiency/v2",)] * 2
 
 
 def test_matching_version_wins_over_a_newer_incompatible_score(suite):
@@ -274,11 +274,28 @@ def test_matching_version_wins_over_a_newer_incompatible_score(suite):
     with psycopg.connect(db_url) as conn:
         conn.execute(
             "INSERT INTO scores (turn_id, scorer, scorer_version, value, rationale, low_confidence) "
-            "SELECT turn_id, scorer, 'prog-path_efficiency/v2', 0, 'FAKE changed scorer', false "
+            "SELECT turn_id, scorer, 'prog-path_efficiency/v3', 0, 'FAKE changed scorer', false "
             "FROM scores WHERE turn_id IN "
             "(SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
             (run["id"],),
         )
     result = client.get(f"/v1/eval-runs/{run['id']}", headers=headers).json()
     assert result["state"] == "passed"
-    assert all(case["attempts"][0]["scorer_version"] == "prog-path_efficiency/v1" for case in result["cases"])
+    assert all(case["attempts"][0]["scorer_version"] == "prog-path_efficiency/v2" for case in result["cases"])
+
+
+def test_runs_are_listed_newest_first_and_only_for_their_project(suite):
+    client, h, _, db_url = suite
+    ids = [
+        client.post("/v1/eval-runs", json={"k": 1, "label": f"pr-{i}"}, headers=h).json()["id"]
+        for i in range(3)
+    ]
+    first = client.get("/v1/eval-runs?limit=2", headers=h).json()
+    assert [r["id"] for r in first["items"]] == ids[:0:-1] and first["next_before_id"] == ids[1]
+    assert first["items"][0]["label"] == "pr-2" and first["items"][0]["state"] == "running"
+    rest = client.get(f"/v1/eval-runs?limit=2&before_id={first['next_before_id']}", headers=h).json()
+    assert [r["id"] for r in rest["items"]] == ids[:1] and rest["next_before_id"] is None
+    _, other = make_project(db_url, "other")
+    assert client.get("/v1/eval-runs", headers={"Authorization": f"Bearer {other}"}).json()["items"] == []
+    cases = client.get("/v1/stats", headers=h).json()["cases"]
+    assert cases == {"pending": 1, "promoted": 2, "discarded": 0, "duplicate": 0}

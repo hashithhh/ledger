@@ -15,10 +15,10 @@ describe("DecisionForm replay input", () => {
     const user = userEvent.setup();
     render(<DecisionForm draft="FAKE: one search" busy={false} needsReplayInput onPromote={onPromote} onDiscard={vi.fn()} />);
     await user.type(screen.getByLabelText(/reason/i), "FAKE: loops");
-    expect(screen.getByRole("button", { name: /promote/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /approve as a test/i })).toBeDisabled();
     await user.type(screen.getByLabelText(/question to replay/i), "  FAKE: refund window?");
-    expect(screen.getByRole("button", { name: /promote/i })).toBeEnabled();
-    await user.click(screen.getByRole("button", { name: /promote/i }));
+    expect(screen.getByRole("button", { name: /approve as a test/i })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: /approve as a test/i }));
     expect(onPromote).toHaveBeenCalledWith("FAKE: one search", "FAKE: loops", "  FAKE: refund window?");
   });
 

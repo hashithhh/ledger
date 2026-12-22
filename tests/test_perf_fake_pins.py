@@ -9,6 +9,7 @@ from perf_support import perf_payload
 
 from ledger.api.deps import require_identity
 from ledger.api.performance import RecordBody, router
+from ledger.auth import Identity
 from ledger.perf_contract import PerfContract
 from ledger.perf_fake import FAKE_DIGEST, FAKE_MARK
 
@@ -32,7 +33,7 @@ def test_api_refuses_each_fixed_fake_pin_without_database_access(changes, source
     }
     app = FastAPI()
     app.include_router(router)
-    app.dependency_overrides[require_identity] = lambda: None
+    app.dependency_overrides[require_identity] = lambda: Identity(1, 1, "perf", "tester", False)
     # No pool is installed. If validation permits this request, endpoint execution fails.
     with TestClient(app) as client:
         response = client.post("/v1/perf/records", json=payload)

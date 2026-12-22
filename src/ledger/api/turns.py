@@ -7,7 +7,7 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import read_access
 from ledger.auth import Identity
 
 router = APIRouter()
@@ -15,13 +15,13 @@ TURN_ID_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 @router.get("/v1/turns/{turn_id}")
-def get_turn(turn_id: str, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_turn(turn_id: str, request: Request, ident: Identity = Depends(read_access)) -> dict:  # noqa: B008
     if not TURN_ID_RE.match(turn_id):
         raise HTTPException(404, detail="turn not found")
     with request.app.state.pool.connection() as conn:
         row = conn.execute(
             "SELECT turn_id, trace_id, turn_index, content_stored, input, output, retrieved_context, "
-            "tool_calls, tool_calls_meta, agent_model, created_at "
+            "tool_calls, tool_calls_meta, agent_model, created_at, content_erased_at "
             "FROM turns WHERE turn_id = %s AND project_id = %s",
             (turn_id, ident.project_id),
         ).fetchone()
@@ -36,9 +36,10 @@ def get_turn(turn_id: str, request: Request, ident: Identity = Depends(require_i
             "SELECT scorer, state, attempts, last_error FROM jobs WHERE turn_id = %s ORDER BY id", (turn_id,)
         ).fetchall()
     keys = ("turn_id", "trace_id", "turn_index", "content_stored", "input", "output", "retrieved_context",
-            "tool_calls", "tool_calls_meta", "agent_model", "created_at")  # fmt: skip
+            "tool_calls", "tool_calls_meta", "agent_model", "created_at", "content_erased_at")  # fmt: skip
     turn = dict(zip(keys, row, strict=True))
-    turn["created_at"] = turn["created_at"].isoformat()
+    for key in ("created_at", "content_erased_at"):
+        turn[key] = turn[key].isoformat() if turn[key] else None
     turn["scores"] = [
         {
             "scorer": s[0],

@@ -1,7 +1,6 @@
 """POST /v1/traces: idempotent, bounded ingest.
 
-OWNER-REWRITE: owner rewrites this against tests/test_ingest.py (vault item 1.4, 🧑).
-This is a draft; the tests are the source of truth. Semantics: docs/adr/009 and docs/adr/010.
+tests/test_ingest.py is the source of truth. Semantics: docs/adr/009 and docs/adr/010.
 
 Idempotency key = (project from the API key, trace_id). The fingerprint is the SHA-256 of the
 payload's canonical JSON. INSERT ... ON CONFLICT DO NOTHING makes concurrent duplicates race
@@ -15,13 +14,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from psycopg.types.json import Jsonb
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import ingest_access
 from ledger.auth import Identity
 from ledger.config import Settings
 from ledger.identity import turn_id
 from ledger.queue import backlog, enqueue
 from ledger.schema import TracePayload, Turn
 from ledger.scorers import NEEDS_CONTENT
+from ledger.toolcalls import call_metadata
 
 router = APIRouter()
 RETRY_AFTER_S = 5
@@ -29,6 +29,7 @@ RETRY_AFTER_S = 5
 
 def _turn_row(ident: Identity, payload: TracePayload, t: Turn) -> tuple:
     content = ident.store_content
+    calls = [c.model_dump(mode="json") for c in t.tool_calls]
     return (
         turn_id(ident.project_name, payload.trace_id, t.turn_index),
         ident.project_id,
@@ -38,13 +39,8 @@ def _turn_row(ident: Identity, payload: TracePayload, t: Turn) -> tuple:
         t.input if content else None,
         t.output if content else None,
         Jsonb(t.retrieved_context) if content else None,
-        Jsonb([c.model_dump(mode="json") for c in t.tool_calls]) if content else None,
-        Jsonb(
-            [
-                {"name": c.name, "error": c.error is not None, "duration_ms": c.duration_ms}
-                for c in t.tool_calls
-            ]
-        ),
+        Jsonb(calls) if content else None,
+        Jsonb(call_metadata(calls)),
         Jsonb([s.model_dump(mode="json") for s in t.tools]),
         t.model,
         t.expected_min_steps,
@@ -125,7 +121,7 @@ def post_trace(
     payload: TracePayload,
     request: Request,
     response: Response,
-    ident: Identity = Depends(require_identity),  # noqa: B008 - FastAPI dependency idiom
+    ident: Identity = Depends(ingest_access),  # noqa: B008 - FastAPI dependency idiom
 ) -> dict:
     settings: Settings = request.app.state.settings
     turns = sorted(payload.turns, key=lambda t: t.turn_index)

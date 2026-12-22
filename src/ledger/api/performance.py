@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, field_validator, model_validator
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import gate_access, review_access, run_access
 from ledger.auth import Identity
 from ledger.perf_contract import PerfContract
 from ledger.perf_evidence import (
@@ -366,7 +366,7 @@ def import_record(
     body: RecordBody,
     request: Request,
     response: Response,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(gate_access),  # noqa: B008
 ) -> dict:
     payload = body.model_dump()
     evidence_hash, payload_hash = document_sha256(body.evidence), document_sha256(payload)
@@ -546,7 +546,7 @@ def import_record(
 
 
 @router.get("/records/{record_id}")
-def get_record(record_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_record(record_id: int, request: Request, ident: Identity = Depends(run_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         return _detail(conn, "record", ident.project_id, record_id)
 
@@ -557,7 +557,7 @@ def cases(
     state: Literal["pending", "promoted", "discarded"] = "pending",
     after_id: int = 0,
     limit: int = Query(50, ge=1, le=500),
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(run_access),  # noqa: B008
 ) -> dict:
     with request.app.state.pool.connection() as conn:
         rows = conn.execute(
@@ -572,7 +572,7 @@ def cases(
 
 
 @router.get("/cases/{case_id}")
-def get_case(case_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_case(case_id: int, request: Request, ident: Identity = Depends(run_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         return _detail(conn, "case", ident.project_id, case_id)
 
@@ -615,7 +615,7 @@ def promote(
     case_id: int,
     body: PromoteBody,
     request: Request,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(review_access),  # noqa: B008
 ) -> dict:
     return _decide(request, ident, case_id, "promoted", body.reason, body.expected_behaviour)
 
@@ -625,13 +625,13 @@ def discard(
     case_id: int,
     body: DecisionBody,
     request: Request,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(review_access),  # noqa: B008
 ) -> dict:
     return _decide(request, ident, case_id, "discarded", body.reason)
 
 
 @router.post("/runs", status_code=201)
-def create_run(body: RunBody, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def create_run(body: RunBody, request: Request, ident: Identity = Depends(gate_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn, conn.transaction():
         _enroll(conn, ident)
         if body.case_id is None:
@@ -692,13 +692,13 @@ def create_run(body: RunBody, request: Request, ident: Identity = Depends(requir
 
 
 @router.get("/runs/{run_id}")
-def get_run(run_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_run(run_id: int, request: Request, ident: Identity = Depends(run_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         return _detail(conn, "run", ident.project_id, run_id)
 
 
 @router.get("/diff/{run_a}/{run_b}")
-def diff(run_a: int, run_b: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def diff(run_a: int, run_b: int, request: Request, ident: Identity = Depends(run_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         a, b = (_detail(conn, "run", ident.project_id, run_id) for run_id in (run_a, run_b))
     if a["state"] == "running" or b["state"] == "running":

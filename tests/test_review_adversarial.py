@@ -1,9 +1,9 @@
-"""DRAFT (Claude, branch draft/owner-fixes, 2026-10-03) - owner must review and adopt.
+"""Adversarial edge cases for identity.py, queue.py and scorers/base.py.
 
 Run-5 Task 4: adversarial tests for the PASSING owner modules (identity.py, queue.py, scorers/base.py) and the
 ingest paths that use them, for edge cases the contract sheets list but no test pinned. The owner modules are
-NOT changed. Each test asserts the safer behaviour named in docs/review/owner-rewrite-contract-sheets.md; a
-failure here is a FINDING (input, expected, actual), reported in BUILD_STATE.md, not fixed.
+NOT changed. Each test asserts the safer behaviour named in the design records (docs/adr); a
+failure here is a FINDING (input, expected, actual), reported in docs/archive/build-log.md, not fixed.
 """
 
 import math

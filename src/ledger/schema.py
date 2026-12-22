@@ -1,10 +1,7 @@
 """Ledger trace schema: the JSON a client POSTs to /v1/traces.
 
-OWNER-REWRITE: owner rewrites this against tests/test_trace_schema.py (vault item 1.2, 🧑).
-This is a draft; the tests are the source of truth.
-
-DRAFT (Claude, branch draft/owner-fixes, 2026-10-02): bounds and a storability check for findings S1-S4 in
-docs/review/c-review-findings.md. The owner reviews, adopts or retypes it.
+tests/test_trace_schema.py is the source of truth. The bounds and the storability check answer findings
+S1-S4 in docs/archive/review/c-review-findings.md.
 
 The project is deliberately absent: it is derived from the API key, never client-supplied.
 """

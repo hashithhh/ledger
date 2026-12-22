@@ -23,10 +23,19 @@ describe("CaseList", () => {
     const rows = screen.getAllByRole("button");
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("#1");
-    expect(rows[0]).toHaveTextContent("path_efficiency");
+    expect(rows[0]).toHaveTextContent("Path length");
     expect(rows[0]).toHaveTextContent("0.25 < 0.5");
     expect(rows[0]).toHaveTextContent("+2 duplicates");
     expect(rows[1]).not.toHaveTextContent("duplicates");
+  });
+
+  it("shows the question, or where the case came from when no question is stored", () => {
+    const asked = { ...item(1), input: "How long is the return window?" };
+    render(<CaseList items={[asked, item(2)]} selectedId={null} onSelect={vi.fn()} />);
+    const rows = screen.getAllByRole("button");
+    expect(rows[0]).toHaveTextContent("How long is the return window?");
+    expect(rows[0]).not.toHaveTextContent("trace-1");
+    expect(rows[1]).toHaveTextContent("trace-2, turn 0");
   });
 
   it("says so when the queue is empty", () => {

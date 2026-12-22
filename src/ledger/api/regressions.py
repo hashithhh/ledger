@@ -1,6 +1,7 @@
 """Promotion API (vault 3.4): review candidate regression cases. Project-scoped by API key.
 
     GET  /v1/regressions/pending               pending candidates, oldest first, with duplicate counts
+                                               and the question, when it is stored
     GET  /v1/regressions?state=...             any state: pending | promoted | discarded | duplicate
     GET  /v1/regressions/{id}                  one case with its snapshot and folded duplicates
     POST /v1/regressions/{id}/promote          {"expected_behaviour", "reason", "input"?}
@@ -14,6 +15,7 @@ Replay input (ADR-013b option B): a case from a metadata-only project has no sto
 REQUIRES `input`, the question the gate will replay, typed by the reviewer (409 `replay_input_required`
 otherwise). A case whose snapshot holds content REJECTS `input` (409 `replay_input_not_allowed`): its replay
 input is the stored one. The text is kept on the case only; the audit row records its SHA-256, not the text.
+When a promoted case's content is erased (ADR-025), its stored question moves to the same field.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import read_access, review_access
 from ledger.auth import Identity
 
 router = APIRouter()
@@ -36,12 +38,12 @@ COLUMNS = (
     "c.expected_behaviour_draft, c.expected_behaviour, c.duplicate_of, c.decided_by, c.decided_at, "
     "c.decision_reason, c.created_at, t.trace_id, t.turn_index, "
     "(SELECT count(*) FROM cases d WHERE d.duplicate_of = c.id) AS duplicates, "
-    "c.replay_input IS NOT NULL AS has_replay_input"
+    "c.replay_input IS NOT NULL AS has_replay_input, c.snapshot->>'input' AS input"
 )
 KEYS = ("id", "scorer", "scorer_version", "state", "score_value", "threshold", "signature",
         "expected_behaviour_draft", "expected_behaviour", "duplicate_of", "decided_by", "decided_at",
         "decision_reason", "created_at", "trace_id", "turn_index", "duplicates",
-        "has_replay_input")  # fmt: skip
+        "has_replay_input", "input")  # fmt: skip
 
 
 def _item(row) -> dict:
@@ -68,7 +70,7 @@ def pending(
     request: Request,
     after_id: int = 0,
     limit: int = Query(50, ge=1, le=500),
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(read_access),  # noqa: B008
 ) -> dict:
     return _list(request, ident.project_id, "pending", after_id, limit)
 
@@ -79,7 +81,7 @@ def list_cases(
     state: State = "pending",
     after_id: int = 0,
     limit: int = Query(50, ge=1, le=500),
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(read_access),  # noqa: B008
 ) -> dict:
     return _list(request, ident.project_id, state, after_id, limit)
 
@@ -100,7 +102,7 @@ def _detail(conn, project_id: int, case_id: int) -> dict:
 
 
 @router.get("/v1/regressions/{case_id}")
-def detail(case_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def detail(case_id: int, request: Request, ident: Identity = Depends(read_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         return _detail(conn, ident.project_id, case_id)
 
@@ -210,7 +212,7 @@ def promote(
     case_id: int,
     body: PromoteBody,
     request: Request,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(review_access),  # noqa: B008
 ) -> dict:
     return _decide(request, ident, case_id, "promoted", body.reason, body.expected_behaviour, body.input)
 
@@ -220,6 +222,6 @@ def discard(
     case_id: int,
     body: DiscardBody,
     request: Request,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(review_access),  # noqa: B008
 ) -> dict:
     return _decide(request, ident, case_id, "discarded", body.reason, None)

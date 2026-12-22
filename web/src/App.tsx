@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { type Api, makeApi } from "./api";
-import { CaseList } from "./components/CaseList";
-import { DecisionForm } from "./components/DecisionForm";
-import { TraceView } from "./components/TraceView";
-import type { CaseDetail, CaseSummary } from "./types";
+import { Workspace } from "./Workspace";
+import { Load } from "./components/Load";
+import type { Stats } from "./types";
 
 // Same origin: the API serves this UI under /ui/, so relative paths reach it.
 const API_BASE = "";
@@ -31,50 +30,18 @@ function KeyGate({ onOpen, error }: { onOpen: (key: string) => void; error: stri
   );
 }
 
-export function App() {
-  const [api, setApi] = useState<Api | null>(null);
-  const [items, setItems] = useState<CaseSummary[]>([]);
-  const [selected, setSelected] = useState<CaseDetail | null>(null);
-  const [busy, setBusy] = useState(false);
+export function App({ demo }: { demo?: Api }) {
+  const [session, setSession] = useState<{ api: Api; stats: Stats }>();
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   async function open(key: string) {
-    const candidate = makeApi(API_BASE, key);
-    try {
-      const page = await candidate.pending();
-      setItems(page.items);
-      setApi(candidate);
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
-  async function select(id: number) {
-    if (!api) return;
-    try {
-      setSelected(await api.get(id));
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
-  async function decide(action: () => Promise<CaseDetail>, verb: string) {
-    if (!api || !selected) return;
-    const id = selected.id;
+    if (busy) return;
     setBusy(true);
+    setError(null);
+    const api = makeApi(API_BASE, key);
     try {
-      await action();
-      const index = items.findIndex((c) => c.id === id);
-      const remaining = items.filter((c) => c.id !== id);
-      setItems(remaining);
-      setStatus(`Case #${id} ${verb}.`);
-      setError(null);
-      const next = remaining[Math.min(index, remaining.length - 1)];
-      if (next) await select(next.id);
-      else setSelected(null);
+      setSession({ api, stats: await api.stats() });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -82,49 +49,16 @@ export function App() {
     }
   }
 
-  if (!api) {
-    return (
-      <main className="app">
-        <h1>Ledger review queue</h1>
-        <KeyGate onOpen={open} error={error} />
-      </main>
-    );
-  }
-
-  return (
-    <main className="app">
-      <h1>Ledger review queue</h1>
-      {status && (
-        <p role="status" className="status">
-          {status}
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      <div className="layout">
-        <CaseList items={items} selectedId={selected?.id ?? null} onSelect={(id) => select(id)} />
-        {selected ? (
-          <div className="detail">
-            <h2>Case #{selected.id}</h2>
-            <TraceView snapshot={selected.snapshot} />
-            <DecisionForm
-              key={selected.id}
-              draft={selected.expected_behaviour_draft}
-              busy={busy}
-              needsReplayInput={!selected.snapshot.content_stored}
-              onPromote={(expected, reason, replayInput) =>
-                decide(() => api.promote(selected.id, expected, reason, replayInput), "promoted")
-              }
-              onDiscard={(reason) => decide(() => api.discard(selected.id, reason), "discarded")}
-            />
-          </div>
-        ) : (
-          <p className="muted">Select a case to review it.</p>
-        )}
-      </div>
-    </main>
-  );
+  if (demo) return <>
+    <aside>Recorded demo. The conversations are made up, a rule-based judge scored them, and your decisions stay in this tab.{" "}
+      <a href="https://github.com/hashithhh/ledger">GitHub</a>
+    </aside>
+    <Load name="project" read={demo.stats}>{stats => <Workspace api={demo} stats={stats} />}</Load>
+  </>;
+  if (session) return <Workspace {...session} />;
+  return <main className="login sheet">
+    <h1>Ledger</h1>
+    <KeyGate onOpen={open} error={error} />
+    {busy && <p role="status">Opening project…</p>}
+  </main>;
 }

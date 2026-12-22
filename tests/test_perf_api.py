@@ -218,7 +218,10 @@ def test_diff_preserves_raw_rates_and_requires_decided_same_contract_runs(perf_a
 def test_0011_migration_roundtrip_leaves_quality_data_intact(fresh_db_url):
     cfg = alembic_cfg(fresh_db_url)
     command.upgrade(cfg, "0010")
-    pid, _ = make_project(fresh_db_url, "quality-existing")
+    with psycopg.connect(fresh_db_url) as conn:  # plain SQL: the helpers need the current schema
+        pid = conn.execute("INSERT INTO projects (name) VALUES ('quality-existing') RETURNING id").fetchone()[
+            0
+        ]
     command.upgrade(cfg, "0011")
     with psycopg.connect(fresh_db_url) as conn:
         assert (

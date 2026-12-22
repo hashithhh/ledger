@@ -1,7 +1,6 @@
 """The Postgres-backed job queue (ADR-007): FOR UPDATE SKIP LOCKED, leases, fencing.
 
-OWNER-REWRITE: owner rewrites claim() (and the lease rules) against tests/test_queue.py
-(vault item 2.1, 🧑). This is a draft; the tests are the source of truth.
+tests/test_queue.py is the source of truth for claim() and the lease rules.
 
 A claim is a lease. (locked_by, attempts) is the fencing token: complete() and fail() only
 succeed for the holder of the current lease, so a worker that lost its lease (crashed, paused,

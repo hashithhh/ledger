@@ -55,6 +55,7 @@ def test_pending_lists_only_undecided_cases_with_their_duplicate_count(review):
     assert [i["id"] for i in items] == [first, second]
     assert items[0]["duplicates"] == 1 and items[1]["duplicates"] == 0
     assert items[0]["expected_behaviour_draft"].startswith("4 tool calls")
+    assert [i["input"] for i in items] == ["FAKE q0", "FAKE q1"]
     assert {"scorer", "score_value", "threshold", "trace_id", "turn_index", "created_at"} <= set(items[0])
 
 

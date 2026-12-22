@@ -1,4 +1,4 @@
-"""REVIEW tests for identity.py (OWNER-REWRITE draft): property checks over many generated inputs.
+"""REVIEW tests for identity.py: property checks over many generated inputs.
 
 Added 2026-10-01 (overnight run 3, chunk C). `hypothesis` is NOT installed (installing it needs network the
 run does not have), so the properties run over a SEEDED random loop (seed 20261001, 3,000 cases).

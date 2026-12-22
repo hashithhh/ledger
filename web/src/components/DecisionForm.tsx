@@ -26,34 +26,34 @@ export function DecisionForm({ draft, busy, needsReplayInput = false, onPromote,
 
   return (
     <form className="decision" onSubmit={(e) => e.preventDefault()}>
-      <label htmlFor="expected">Expected behaviour (required to promote)</label>
-      <textarea id="expected" rows={4} value={expected} onChange={(e) => setExpected(e.target.value)} />
+      <label htmlFor="expected">Expected behaviour (required for approval)</label>
+      <textarea maxLength={4000} id="expected" rows={4} value={expected} onChange={(e) => setExpected(e.target.value)} />
       <p className="hint">
-        Pre-filled from the judge&apos;s failure rationale. Confirm it or rewrite it as the rubric.
+        This starts as the scorer's reason. Change it to say what the agent should do.
       </p>
 
       {needsReplayInput && (
         <>
-          <label htmlFor="replay-input">Question to replay (required: this project stores no content)</label>
+          <label htmlFor="replay-input">Question to replay (required for approval)</label>
           <textarea
-            id="replay-input"
+            maxLength={10000} id="replay-input"
             rows={3}
             value={replayInput}
             onChange={(e) => setReplayInput(e.target.value)}
           />
           <p className="hint">
-            The gate re-runs the agent on this question. Only a hash of it goes into the audit log; the server
+            The gate re-runs the agent on this question. Only a hash goes into the audit log. The server
             cannot check that it matches the original turn.
           </p>
         </>
       )}
 
-      <label htmlFor="reason">Reason (recorded in the audit log)</label>
-      <input id="reason" type="text" value={reason} onChange={(e) => setReason(e.target.value)} />
+      <label htmlFor="reason">Reason (required for either decision)</label>
+      <input maxLength={2000} id="reason" type="text" value={reason} onChange={(e) => setReason(e.target.value)} />
 
       <div className="actions">
         <button type="button" disabled={!canPromote} onClick={promote}>
-          Promote to regression suite
+          Approve as a test
         </button>
         <button
           type="button"

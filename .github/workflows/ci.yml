@@ -75,10 +75,18 @@ jobs:
         run: |
           python -m pip install .
           docker compose run --rm api admin create-project ci-action --store-content --reason "Synthetic CI fixture"
-          key=$(docker compose run --rm api admin issue-key ci-action ci --reason "Synthetic CI fixture")
-          echo "::add-mask::$key"
-          echo "LEDGER_API_KEY=$key" >> "$GITHUB_ENV"
-          LEDGER_API_KEY="$key" python scripts/prepare_ci_gate.py
+          setup=$(docker compose run --rm api admin issue-key ci-action setup --reason "Synthetic CI fixture")
+          gate=$(docker compose run --rm api admin issue-key ci-action ci --role ci --reason "Synthetic CI fixture")
+          echo "::add-mask::$setup"
+          echo "::add-mask::$gate"
+          echo "LEDGER_API_KEY=$gate" >> "$GITHUB_ENV"
+          LEDGER_API_KEY="$setup" python scripts/prepare_ci_gate.py
+      - name: The gate's own key cannot approve a case
+        run: |
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --request POST --header "Authorization: Bearer $LEDGER_API_KEY" --header "Content-Type: application/json" \
+            --data '{"expected_behaviour": "x", "reason": "x"}' http://127.0.0.1:8080/v1/regressions/1/promote)
+          test "$status" = 403
       - name: Unchanged synthetic agent passes the Action
         id: unchanged
         uses: ./
@@ -112,6 +120,8 @@ jobs:
           test "$BASELINE_STATE" = passed
           test "$REGRESSION_STATE" = regressed
           test "$REGRESSION_OUTCOME" = failure
+      - name: The one-command demo passes the fixed agent and stops the broken one
+        run: docker compose run --rm api demo --auto
       - if: always()
         run: docker compose down -v
 

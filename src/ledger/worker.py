@@ -8,8 +8,10 @@ import os
 import signal
 import socket
 import sys
+import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import psycopg
@@ -19,6 +21,7 @@ from ledger.config import Settings
 from ledger.db import make_pool
 from ledger.observability import WorkerMetrics, job_span, serve_worker_metrics, setup_tracing
 from ledger.queue import Job, LeaseLost, claim, complete, dead, fail, reap
+from ledger.retention import BATCH, sweep
 from ledger.scorers.base import NotScorable
 
 log = logging.getLogger("ledger.worker")
@@ -104,6 +107,68 @@ def serve(
             sleep(settings.poll_interval_s)
 
 
+def serve_all(
+    pool: ConnectionPool,
+    handler: Handler,
+    worker_id: str,
+    settings: Settings,
+    should_stop: Callable[[], bool],
+    **kwargs: Any,
+) -> None:
+    """Run `worker_concurrency` copies of `serve` in this process.
+
+    Each copy claims under its own id, because the lease fence is (locked_by, attempts): two threads
+    sharing an id could complete each other's job. A bug in one copy stops the others and is raised
+    here, so the process still exits instead of quietly running with fewer workers.
+    """
+    n = settings.worker_concurrency
+    if n < 1:
+        raise ValueError(f"LEDGER_WORKER_CONCURRENCY must be at least 1, got {n}")
+    if n == 1:
+        serve(pool, handler, worker_id, settings, should_stop, **kwargs)
+        return
+    failures: list[BaseException] = []
+
+    def body(name: str) -> None:
+        try:
+            serve(pool, handler, name, settings, lambda: bool(failures) or should_stop(), **kwargs)
+        except BaseException as exc:  # noqa: BLE001 - re-raised in the main thread below
+            failures.append(exc)
+
+    threads = [
+        threading.Thread(target=body, args=(f"{worker_id}:{i}",), name=f"scorer-{i}", daemon=True)
+        for i in range(n)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    if failures:
+        raise failures[0]
+
+
+def retention_loop(
+    pool: ConnectionPool, settings: Settings, stop: threading.Event, batch: int = BATCH
+) -> None:
+    """Erase expired content every `retention_sweep_s`. Its own thread, so a slow judge cannot delay it.
+
+    A failure is logged, shows in the last-success metric and is tried again: scoring goes on, and an
+    operator can alert on content that is not being erased.
+    """
+    while not stop.is_set():
+        try:
+            erased = batch
+            while erased == batch and not stop.is_set():
+                with pool.connection() as conn:
+                    erased = sweep(conn, batch)
+                METRICS.erased(erased)
+        except (psycopg.Error, PoolTimeout) as exc:
+            log.warning("content retention sweep failed (%s: %s); trying again", type(exc).__name__, exc)
+        except Exception:  # a bug here must not end the thread: scoring would go on and nothing be erased
+            log.exception("content retention sweep failed; trying again")
+        stop.wait(settings.retention_sweep_s)
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(
         level=os.environ.get("LEDGER_LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(message)s"
@@ -127,12 +192,27 @@ def main(argv: list[str] | None = None) -> int:
         serve_worker_metrics(METRICS, settings.worker_metrics_port)
     except OSError as exc:  # metrics must never stop scoring
         log.warning("worker metrics port %s unavailable: %s", settings.worker_metrics_port, exc)
-    pool = make_pool(settings)
+    # Each concurrent job holds one connection while it is scored, and the retention sweep needs one.
+    pool = make_pool(replace(settings, pool_max=max(settings.pool_max, settings.worker_concurrency + 1)))
     pool.open(wait=True, timeout=60)
-    log.info("worker %s started; scorers=%s", worker_id, ",".join(settings.scorers))
+    log.info(
+        "worker %s started; scorers=%s; concurrency=%d",
+        worker_id,
+        ",".join(settings.scorers),
+        settings.worker_concurrency,
+    )
+    done = threading.Event()
+    sweeper = threading.Thread(
+        target=retention_loop, args=(pool, settings, done), name="retention", daemon=True
+    )
+    if settings.retention_sweep_s > 0:
+        sweeper.start()
     try:
-        serve(pool, handler, worker_id, settings, should_stop=lambda: stop)
+        serve_all(pool, handler, worker_id, settings, should_stop=lambda: stop)
     finally:
+        done.set()
+        if sweeper.is_alive():
+            sweeper.join(10)
         pool.close()
     log.info("worker %s stopped", worker_id)
     return 0

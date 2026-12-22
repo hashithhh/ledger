@@ -96,7 +96,7 @@ Per-scorer verdicts are reported alongside it, and agreement never enters any ve
 3. **Before any judge output exists**, write `probe/data/labels.jsonl`, one line per turn, exactly these keys:
    `{"id": "...", "task_completed": true|false, "grounded": true|false}`.
    The task-completion judge is compared with `task_completed`; the groundedness judge with `grounded`.
-4. Review `prompts/*.txt` (drafted by Claude) and `thresholds.yaml` (the pre-registration).
+4. Review `prompts/*.txt` (drafted by an AI assistant) and `thresholds.yaml` (the pre-registration).
 5. Fill `config.yaml`: shipping temperature, agent model, both judges (including
    `constrained_decoding` and, for the local judge, `model_size_mib`), and prices if you have checked them.
 6. `check` → `freeze` → commit `FROZEN.json` → `run` → `report` → `git add -f probe/results/calls.jsonl`.
@@ -106,7 +106,7 @@ CRLF normalised to LF, so a git checkout on Windows does not break them. If a th
 turns out to be wrong, do not edit it: add a new entry (L1b) in a new probe version and
 keep the old one visible.
 
-## What you do by hand (Claude does not)
+## What you do by hand
 
 - Write the label definitions in `LABELING.md`. Choose the turns and export them. Label them, blind.
 - Choose and provide the judges: install a local server, pull a model, export the API key env var.

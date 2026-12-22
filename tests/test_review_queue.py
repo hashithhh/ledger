@@ -1,4 +1,4 @@
-"""REVIEW tests for queue.py (OWNER-REWRITE draft) and the worker/scoring path that uses it.
+"""REVIEW tests for queue.py and the worker/scoring path that uses it.
 
 Added 2026-10-01 (overnight run 3, chunk C). A failing test is a FINDING; owner modules are not changed.
 The seeding helper is copied (not imported) from the frozen tests/test_queue.py so these tests do not

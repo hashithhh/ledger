@@ -2,7 +2,8 @@
 
     POST /v1/eval-runs                  {"k"?, "min_passes"?, "label"?, "agent"?} -> frozen promoted suite
     POST /v1/eval-runs/{id}/results     one attempt's agent output for one case (idempotent per attempt)
-    GET  /v1/eval-runs/{id}             attempts, per-case verdicts, run state (decided once, then stored)
+    GET  /v1/eval-runs                    past runs, newest first
+GET  /v1/eval-runs/{id}             attempts, per-case verdicts, run state (decided once, then stored)
 
 The client (ledger run / the GitHub Action) re-invokes the agent-under-test on each case's stored
 input; the server stores each attempt as a turn and scores it with the case's own scorer only. Such
@@ -14,19 +15,23 @@ from __future__ import annotations
 import hashlib
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, model_validator
 
-from ledger.api.deps import require_identity
+from ledger.api.deps import gate_access, run_access
 from ledger.auth import Identity
 from ledger.gate import DEFAULT_K, case_verdict, default_min_passes, run_state
 from ledger.identity import turn_id
 from ledger.queue import enqueue
 from ledger.schema import ToolCall, ToolSpec
+from ledger.toolcalls import call_metadata
 
 router = APIRouter()
-UNRUNNABLE = "no stored input to replay (metadata-only project promoted without a replay input, ADR-013b)"
+UNRUNNABLE = (
+    "no stored input to replay (metadata-only project promoted without a replay input, ADR-013b, "
+    "or the content was erased, ADR-025)"
+)
 SUMMARY_KEY = {"pass": "passed", "fail": "failed", "error": "error", "pending": "pending"}
 
 
@@ -71,6 +76,13 @@ RUN_KEYS = (
 )
 
 
+def _run_dict(row) -> dict:
+    run = dict(zip(RUN_KEYS, row, strict=True))
+    for key in ("created_at", "finished_at"):
+        run[key] = run[key].isoformat() if run[key] else None
+    return run
+
+
 def _run_row(conn, project_id: int, run_id: int) -> dict:
     row = conn.execute(
         "SELECT id, k, min_passes, label, agent, created_by, state, summary, created_at, finished_at "
@@ -79,10 +91,7 @@ def _run_row(conn, project_id: int, run_id: int) -> dict:
     ).fetchone()
     if row is None:
         raise HTTPException(404, detail="eval run not found")
-    run = dict(zip(RUN_KEYS, row, strict=True))
-    for key in ("created_at", "finished_at"):
-        run[key] = run[key].isoformat() if run[key] else None
-    return run
+    return _run_dict(row)
 
 
 def _run_cases(conn, run_id: int) -> list[dict]:
@@ -106,7 +115,7 @@ def _run_cases(conn, run_id: int) -> list[dict]:
 
 
 @router.post("/v1/eval-runs", status_code=201)
-def create_run(body: CreateRun, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def create_run(body: CreateRun, request: Request, ident: Identity = Depends(gate_access)) -> dict:  # noqa: B008
     min_passes = body.min_passes or default_min_passes(body.k)
     with request.app.state.pool.connection() as conn, conn.transaction():
         run_id = conn.execute(
@@ -120,7 +129,8 @@ def create_run(body: CreateRun, request: Request, ident: Identity = Depends(requ
             # ADR-013b: the stored question, else the reviewer-supplied replay input (metadata-only cases)
             "SELECT %s, id, scorer, threshold, COALESCE(snapshot->>'input', replay_input), "
             "expected_behaviour, scorer_version FROM cases "
-            "WHERE project_id = %s AND state = 'promoted'",
+            # FOR SHARE: wait for an erase of one of these cases, and leave it out (ADR-025)
+            "WHERE project_id = %s AND state = 'promoted' FOR SHARE",
             (run_id, ident.project_id),
         )
         cases = _run_cases(conn, run_id)
@@ -153,9 +163,7 @@ def _store_attempt(
         "VALUES (%s, %s, %s, %s, %s, 1)",
         (ident.project_id, trace, fingerprint, run["agent"], Jsonb({"ledger_eval_run": run["id"]})),
     )
-    meta_calls = [
-        {"name": c.name, "error": c.error is not None, "duration_ms": c.duration_ms} for c in body.tool_calls
-    ]
+    calls = [c.model_dump(mode="json") for c in body.tool_calls]
     conn.execute(
         "INSERT INTO turns (turn_id, project_id, trace_id, turn_index, content_stored, input, output, "
         "retrieved_context, tool_calls, tool_calls_meta, tools_declared, agent_model, expected_min_steps, "
@@ -165,8 +173,8 @@ def _store_attempt(
             case_input if content else None,
             body.output if content else None,
             Jsonb(body.retrieved_context) if content else None,
-            Jsonb([c.model_dump(mode="json") for c in body.tool_calls]) if content else None,
-            Jsonb(meta_calls),
+            Jsonb(calls) if content else None,
+            Jsonb(call_metadata(calls)),
             Jsonb([s.model_dump(mode="json") for s in body.tools]),
             body.model, body.expected_min_steps, Jsonb(metadata),
         ),
@@ -182,13 +190,14 @@ def _store_attempt(
 @router.post("/v1/eval-runs/{run_id}/results", status_code=201)
 def post_result(
     run_id: int, body: AttemptResult, request: Request, response: Response,
-    ident: Identity = Depends(require_identity),  # noqa: B008
+    ident: Identity = Depends(gate_access),  # noqa: B008
 ) -> dict:  # fmt: skip
     fingerprint = _fingerprint(body)
     with request.app.state.pool.connection() as conn, conn.transaction():
         run = _run_row(conn, ident.project_id, run_id)
         case = conn.execute(
-            "SELECT scorer, input FROM eval_run_cases WHERE run_id = %s AND case_id = %s",
+            # FOR SHARE: an erase of this case waits for this answer, or this request sees it erased (ADR-025)
+            "SELECT scorer, input FROM eval_run_cases WHERE run_id = %s AND case_id = %s FOR SHARE",
             (run_id, body.case_id),
         ).fetchone()
         if case is None:
@@ -273,8 +282,27 @@ def _evaluate(run: dict, cases: list[dict], rows: list) -> tuple[str, dict]:
     return run_state(verdicts), summary
 
 
+@router.get("/v1/eval-runs")
+def list_runs(
+    request: Request,
+    before_id: int | None = Query(None, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    ident: Identity = Depends(run_access),  # noqa: B008
+) -> dict:
+    """Past runs, newest first. A run whose result nobody has read yet still says `running`."""
+    with request.app.state.pool.connection() as conn:
+        rows = conn.execute(
+            "SELECT id, k, min_passes, label, agent, created_by, state, summary, created_at, finished_at "
+            "FROM eval_runs WHERE project_id = %s AND id < coalesce(%s, 9223372036854775807) "
+            "ORDER BY id DESC LIMIT %s",
+            (ident.project_id, before_id, limit),
+        ).fetchall()
+    items = [_run_dict(r) for r in rows]
+    return {"items": items, "next_before_id": items[-1]["id"] if len(items) == limit else None}
+
+
 @router.get("/v1/eval-runs/{run_id}")
-def get_run(run_id: int, request: Request, ident: Identity = Depends(require_identity)) -> dict:  # noqa: B008
+def get_run(run_id: int, request: Request, ident: Identity = Depends(run_access)) -> dict:  # noqa: B008
     with request.app.state.pool.connection() as conn:
         run = _run_row(conn, ident.project_id, run_id)
         cases = _run_cases(conn, run_id)

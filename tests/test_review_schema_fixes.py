@@ -1,8 +1,8 @@
-"""DRAFT (Claude, branch draft/owner-fixes, 2026-10-02) - owner must review and adopt.
+"""Schema bounds and storability (findings S1-S4).
 
-Pins the schema fixes for findings S1-S4 (docs/review/c-review-findings.md). New file: the frozen tests and
-the earlier review tests are not edited. API tests use a client that returns 500s instead of raising, so a
-crash is visible as a status code.
+Pins the schema fixes for findings S1-S4 (docs/archive/review/c-review-findings.md). New file: the frozen
+tests and the earlier review tests are not edited. API tests use a client that returns
+500s instead of raising, so a crash is visible as a status code.
 """
 
 import json

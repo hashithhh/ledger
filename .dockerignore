@@ -6,5 +6,7 @@
 probe
 web/node_modules
 web/dist
+web/dist-demo
 .env
-BUILD_STATE.md
+docs/archive
+docs/images

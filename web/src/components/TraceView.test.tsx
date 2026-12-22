@@ -67,4 +67,18 @@ describe("TraceView", () => {
     expect(screen.getByText("lookup")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /question/i })).toBeNull();
   });
+  it("says that erased content was erased, not that it was never stored (ADR-025)", () => {
+    const snap: Snapshot = {
+      trace_id: "t",
+      turn_index: 0,
+      content_stored: false,
+      content_erased: true,
+      tool_calls_meta: [{ name: "lookup", error: true }],
+      score,
+    };
+    render(<TraceView snapshot={snap} />);
+    expect(screen.getByText(/were erased/i)).toBeInTheDocument();
+    expect(screen.getByText("lookup")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /question/i })).toBeNull();
+  });
 });

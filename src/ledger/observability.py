@@ -8,7 +8,7 @@ Prometheus
   (`/v1/turns/{turn_id}`), never by raw path, and every label has a fixed, capped value set.
 - Queue depth (queued, running, dead) is read at scrape time with one read-only `SELECT` against
   `jobs`, bounded by a statement timeout. Each count is an index-only scan on a partial index
-  (0003, 0012), so the cost does not grow with the unbounded `done` history; `done` is not
+  (0003, 0012, 0013), so the cost does not grow with the unbounded `done` history; `done` is not
   exported (throughput is the worker's `ledger_worker_jobs_processed_total`). If the database is
   down the gauge is absent, `ledger_queue_scrape_success` is 0 and `/metrics` still answers 200.
 - `/metrics` is open by default (in-cluster scraping). Set `LEDGER_METRICS_TOKEN` to require
@@ -213,11 +213,25 @@ class WorkerMetrics:
             buckets=JOB_BUCKETS,
             registry=self.registry,
         )
+        self.turns_erased = Counter(
+            "ledger_worker_turns_erased_total",
+            "Turns whose stored content was erased by the retention sweep",
+            registry=self.registry,
+        )
+        self.retention_ok = Gauge(
+            "ledger_worker_retention_last_success_timestamp_seconds",
+            "Unix time of the last retention sweep that finished; alert when it stops moving",
+            registry=self.registry,
+        )
         for reason in self.OUTCOMES[1:]:
             self.failed.labels(reason)  # export zeros so rate() works from the first scrape
 
     def beat(self) -> None:
         self.heartbeat.set(time.time())
+
+    def erased(self, turns: int) -> None:
+        self.turns_erased.inc(turns)
+        self.retention_ok.set(time.time())
 
     def job(self, outcome: str, seconds: float) -> None:
         if outcome not in self.OUTCOMES:

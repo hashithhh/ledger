@@ -1,12 +1,9 @@
 """The scorer interface: every score is (value, rationale, low_confidence).
 
-OWNER-REWRITE: owner rewrites this against tests/test_scorer_interface.py (vault item 2.2, 🧑).
-This is a draft; the tests are the source of truth. Scorers stay behind this interface because
+tests/test_scorer_interface.py is the source of truth. Scorers stay behind this interface because
 the P0 G1 verdict may force a scoring redesign (owner override, 2026-09-30).
 
-DRAFT (Claude, branch draft/owner-fixes, 2026-10-04, run 6 Task 2): findings F1-F3 from run 5 Task 4
-(BUILD_STATE.md), implemented as the policy the owner endorsed in principle. The owner reviews, adopts or
-retypes it:
+Findings F1-F3 from run 5 Task 4 (docs/archive/build-log.md):
 - F1: -0.0 is normalised to +0.0.
 - F2: an int outside [0, 1] raises ValueError before any float conversion (a huge int used to escape as
   OverflowError from math.isfinite); bool stays a TypeError.

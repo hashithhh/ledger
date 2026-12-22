@@ -1,4 +1,4 @@
-"""DRAFT (Claude, branch draft/owner-fixes, 2026-10-04, run 7 Task 3) - owner must review and adopt.
+"""Judge-origin problems stay retryable; an invalid programmatic score does not.
 
 Judge-origin problems must stay RETRYABLE (a judge may answer well next time), while a programmatic
 scorer's invalid Score dies after one call (InvalidScore is a NotScorable). Driven end to end: a scripted fake

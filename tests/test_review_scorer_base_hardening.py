@@ -1,4 +1,4 @@
-"""DRAFT (Claude, branch draft/owner-fixes, 2026-10-04, run 7 Task 4) - owner must review and adopt.
+"""Score rationale and details hardening.
 
 scorers/base.py hardening: the rationale gets the same storability check as details (NUL, lone surrogate)
 and raises InvalidScore; details are deep-copied at construction so mutating the caller's dict afterwards

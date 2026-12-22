@@ -22,5 +22,5 @@ jobs:
         uses: OWNER/ledger@v0
         with:
           ledger-url: ${{ vars.LEDGER_URL }}
-          api-key: ${{ secrets.LEDGER_API_KEY }}
+          api-key: ${{ secrets.LEDGER_API_KEY }}  # issued with: admin issue-key PROJECT ci --role ci
           agent: my_agent.entry:answer
