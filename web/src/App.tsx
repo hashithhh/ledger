@@ -42,8 +42,8 @@ export function App() {
   async function open(key: string) {
     const candidate = makeApi(API_BASE, key);
     try {
-      const page = await candidate.pending();
-      setItems(page.items);
+      const items = await candidate.pending();
+      setItems(items);
       setApi(candidate);
       setError(null);
     } catch (e) {

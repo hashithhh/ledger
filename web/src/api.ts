@@ -1,4 +1,5 @@
-import type { CaseDetail, CaseSummary } from "./types";
+import type { CaseDetail, CaseSummary, Stats, Run, RunSummary } from "./types";
+import { limit } from "./limit";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -52,8 +53,25 @@ export function makeApi(baseUrl: string, key: string, fetchImpl?: Fetch) {
     return (await response.json()) as T;
   }
 
+  async function pages<T>(path: string, cursor: "before_id" | "after_id") {
+    const items: T[] = [];
+    let suffix = "";
+    do {
+      const page = await call<{ items: T[]; next_before_id?: number; next_after_id?: number }>(path + suffix);
+      items.push(...page.items);
+      const next = page[`next_${cursor}`];
+      suffix = next ? `&${cursor}=${next}` : "";
+    } while (suffix);
+    return items;
+  }
+
+  const runSlot = limit(4);
   return {
-    pending: () => call<{ items: CaseSummary[] }>("/v1/regressions/pending?limit=200"),
+    stats: () => call<Stats>("/v1/stats"),
+    pending: () => pages<CaseSummary>("/v1/regressions?state=pending&limit=500", "after_id"),
+    promoted: () => pages<CaseSummary>("/v1/regressions?state=promoted&limit=500", "after_id"),
+    runs: () => pages<RunSummary>("/v1/eval-runs?limit=200", "before_id"),
+    run: (id: number) => runSlot(() => call<Run>(`/v1/eval-runs/${id}`)),
     get: (id: number) => call<CaseDetail>(`/v1/regressions/${id}`),
     promote: (id: number, expected_behaviour: string, reason: string, input?: string) =>
       call<CaseDetail>(`/v1/regressions/${id}/promote`, {

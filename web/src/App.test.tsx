@@ -61,7 +61,7 @@ describe("App", () => {
       "fetch",
       vi.fn(async (url: string, init?: RequestInit) => {
         calls.push([url, init]);
-        if (url.startsWith("/v1/regressions/pending")) return json(200, { items: [summary(1), summary(2)] });
+        if (url.startsWith("/v1/regressions?state=pending")) return json(200, { items: [summary(1), summary(2)] });
         if (url === "/v1/regressions/1/promote") return json(200, { ...detail(1), state: "promoted" });
         const m = url.match(/^\/v1\/regressions\/(\d+)$/);
         if (m) return json(200, detail(Number(m[1])));
@@ -93,7 +93,7 @@ describe("App", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) => {
-        if (url.startsWith("/v1/regressions/pending")) return json(200, { items: [summary(1)] });
+        if (url.startsWith("/v1/regressions?state=pending")) return json(200, { items: [summary(1)] });
         if (url === "/v1/regressions/1/discard")
           return json(409, { detail: { error: "already_decided", state: "promoted" } });
         return json(200, detail(1));
