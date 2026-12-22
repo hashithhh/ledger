@@ -1,5 +1,7 @@
 # Ledger
 
+Sole developer: Hashith Alakunta.
+
 When an AI agent fails, Ledger turns that failure into a regression test. It scores what the agent
 did, asks a person to approve the failures worth keeping, and re-runs them on every change so the
 same mistake can't be merged twice.
