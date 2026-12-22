@@ -34,7 +34,7 @@ export function DecisionForm({ draft, busy, needsReplayInput = false, onPromote,
 
       {needsReplayInput && (
         <>
-          <label htmlFor="replay-input">Question to replay (required: this project stores no content)</label>
+          <label htmlFor="replay-input">Question to replay (required for approval)</label>
           <textarea
             maxLength={10000} id="replay-input"
             rows={3}
@@ -42,7 +42,7 @@ export function DecisionForm({ draft, busy, needsReplayInput = false, onPromote,
             onChange={(e) => setReplayInput(e.target.value)}
           />
           <p className="hint">
-            The gate re-runs the agent on this question. Only a hash of it goes into the audit log; the server
+            The gate re-runs the agent on this question. Only a hash goes into the audit log. The server
             cannot check that it matches the original turn.
           </p>
         </>

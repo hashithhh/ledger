@@ -1,6 +1,6 @@
 .legend { margin-bottom: .85rem; }
 .legend strong { font-size: 1.2rem; }
-.grid { overflow-x: auto; margin-bottom: 1.5rem; }
+.grid { overflow-x: auto; scroll-padding-left: max(10rem, 36%); margin-bottom: 1.5rem; }
 table { width: 100%; border-spacing: 0; font-variant-numeric: tabular-nums; }
 caption { text-align: left; padding: .7rem 1rem; }
 td, th { padding: 0; border-top: 1px solid var(--rule); border-right: 1px solid var(--rule); }

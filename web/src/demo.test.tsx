@@ -39,3 +39,35 @@ it("moves decisions between views for this session only", async () => {
   expect(await api.pending()).toHaveLength(13);
   expect(await recordedApi().pending()).toHaveLength(15);
 });
+
+it.each(["tests", "runs"])("recovers from failed %s details", async view => {
+  history.replaceState(null, "", "#/" + view);
+  const api = recordedApi();
+  const load = api.run;
+  let fail = true;
+  api.run = async id => {
+    if (fail) throw Error("Gate unavailable");
+    return load(id);
+  };
+  render(<App demo={api} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Gate unavailable");
+  fail = false;
+  await userEvent.setup().click(screen.getByText("Try again"));
+  expect(await screen.findByText(view === "tests" ? /Latest finished run/ : /Regressed, exit/)).toBeVisible();
+});
+
+it("limits the grid to twelve runs and finds a finished result beyond them", async () => {
+  const api = recordedApi();
+  const finished = await api.run(6);
+  const recent = Array.from({ length: 12 }, (_, i) => ({
+    ...finished, id: 18 - i, state: "running" as const, finished_at: null,
+  }));
+  api.runs = async () => [...recent, finished];
+  api.run = async id => recent.find(row => row.id === id) ?? finished;
+  history.replaceState(null, "", "#/runs");
+  render(<App demo={api} />);
+  expect(await screen.findAllByRole("columnheader")).toHaveLength(13);
+  expect(screen.getAllByRole("columnheader")[1]).toHaveTextContent("#7");
+  await userEvent.setup().click(screen.getByRole("link", { name: "Tests 5" }));
+  expect(await screen.findByText(/Latest finished run/)).toHaveTextContent("#6");
+});

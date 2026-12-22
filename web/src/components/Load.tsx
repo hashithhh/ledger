@@ -10,7 +10,19 @@ export function Load<T>({ read, name, children }: {
   name: string;
   children: (data: T) => ReactNode;
 }) {
-  const [request, setRequest] = useState(() => read);
+  const [attempt, retry] = useState(0);
+  return <Request key={attempt} read={read} name={name} retry={() => retry(n => n + 1)}>
+    {children}
+  </Request>;
+}
+
+function Request<T>({ read, name, children, retry }: {
+  read: () => Promise<T>;
+  name: string;
+  children: (data: T) => ReactNode;
+  retry: () => void;
+}) {
+  const [request] = useState(() => read);
   const [result, setResult] = useState<{ data: T } | { error: string }>();
   useEffect(() => {
     let current = true;
@@ -22,6 +34,6 @@ export function Load<T>({ read, name, children }: {
   }, [request]);
   if (!result) return <p role="status">Loading {name}…</p>;
   if ("error" in result) return <Failure message={`Could not load ${name}. ${result.error}`}
-    retry={() => { setResult(undefined); setRequest(() => () => read()); }} />;
+    retry={retry} />;
   return children(result.data);
 }

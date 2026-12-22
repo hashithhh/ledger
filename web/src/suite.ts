@@ -22,9 +22,12 @@ export async function latest(api: Api, history: RunSummary[], recent: Run[]) {
 }
 
 export function question(test: CaseDetail, runs: Run[]) {
-  return test.snapshot.input ?? runs.find(run => run.cases.some(c => c.case_id === test.id && c.input))
-    ?.cases.find(c => c.case_id === test.id)?.input ??
-    (test.has_replay_input ? "Replay question hidden by the API." : "Question unavailable.");
+  if (test.snapshot.input) return test.snapshot.input;
+  for (const run of runs) {
+    const input = run.cases.find(c => c.case_id === test.id)?.input;
+    if (input) return input;
+  }
+  return test.has_replay_input ? "Replay question hidden by the API." : "Question unavailable.";
 }
 
 export const verdicts = {
