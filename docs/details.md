@@ -261,6 +261,7 @@ The performance gate claim is **baseline measured, L8 PASS; false-block and dete
 | 2026-10-01 · L1 local replicate | **FAIL** on task completion, **PASS** on groundedness | Both 660-call local runs crossed the task-completion kill threshold. |
 | 2026-10-01 · L7 re-run | **PASS** | 0 lost or double-scored over 100 trials. The stderr reset was investigated separately. |
 | 2026-10-01 · L1 diagnostics | **EXPLORATORY** | Post-hoc paraphrase analysis on the same P0 calls kept the P0 verdicts. |
+| 2026-12-22 · L7 re-run | **PASS** | 0 lost or double-scored over 100 `SIGKILL`s on Linux with a durable database, after the queue index changed. |
 | 2026-10-02 · L7 stderr diagnostic | **MECHANISM VERIFIED** | Reset reproduced in 5/5 kill trials and 0/5 controls. The original instance was not re-observed. |
 | 2026-10-02 · L1b comparator stop cause | **INCOMPLETE** | Recorded the token-per-day limit as the stop cause by elimination at 267/660 calls. |
 | 2026-10-02/03 · Repository test reference | **FAIL** on then-main | 12 failing review cases reproduced in local and hosted test runs. |

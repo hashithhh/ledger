@@ -31,7 +31,7 @@ project opts in, and it can expire after scoring or after a set time (ADR-025).
 
 | Row | Result | Verdict | Conditions that limit what it says |
 |---|---|---|---|
-| **L7** worker crash | **0 lost / 0 double-scored** over 100 trials, 2000 turns; 98 kills landed mid-job, 98 jobs reclaimed | PASS (target 0 / 0) | fake judge; Windows TerminateProcess as the kill; visibility timeout 2 s; a re-run on 2026-10-01 gave the same |
+| **L7** worker crash | **0 lost / 0 double-scored** over 100 trials, 2000 turns; 98 kills landed mid-job, 98 jobs reclaimed | PASS (target 0 / 0) | fake judge; Windows TerminateProcess as the kill; visibility timeout 2 s; re-runs on 2026-10-01 and, on Linux with `SIGKILL` and a durable database, on 2026-12-22 gave the same |
 | **L4** dedup | structural signature: **precision 49.3%, recall 100%** over 204 cases / 20706 pairs; per scorer 100% except task completion 32.7% | **FAIL — kill threshold (P < 70%) fired** | synthetic workload, one-tool agent, labels from injected ground truth, deterministic reference judge |
 | **L4b** content-aware signature | **precision 100%, recall 100%** on a held-out test split (156 cases), one run | PASS (target P ≥ 90%) | synthetic; **designer leak**: the features were chosen after reading how the seeded agent injects each fault; dedup unvalidated on real traces, folding stays OFF |
 | **L4c** embedding challenger | nomic-embed-text, τ 0.64: **precision 49.0%, recall 100%** | **FAIL — kill threshold fired** | same synthetic test split; τ chosen on train by F1; no better than the structural baseline |
