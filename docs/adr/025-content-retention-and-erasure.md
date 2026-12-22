@@ -20,6 +20,9 @@ could act on a request to delete one conversation.
 | `30d`, `12h` | The same, and at least this long |
 | `forever` | Until an operator erases it. What `--store-content` always meant |
 
+A new policy also applies to content already stored: changing to `never` erases it once it has been scored
+and reviewed.
+
 Workers look for expired content every `LEDGER_RETENTION_SWEEP_S` (10 s) and erase it in batches.
 `ledger_worker_retention_last_success_timestamp_seconds` shows the last sweep that worked, so an operator
 can alert when erasing stops.

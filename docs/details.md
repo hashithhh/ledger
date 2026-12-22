@@ -9,9 +9,9 @@ service that aims to make that loop **auditable and measured**: every score carr
 confidence flag, low scores become candidate regression cases that a **human must approve with a written
 expected behaviour** (audited), and a CI gate re-runs promoted cases and exits non-zero on regressions
 so a required check can block a merge.
-The gate is shown only on synthetic data. Locally: 5 of 5 injected regression kinds caught with content storage
-on (L5), **1 of 5 with the default metadata-only storage (L5c)**. On GitHub: a synthetic three-case Action test
-passes. Real-agent CI quality remains unmeasured. Ledger
+The gate is shown only on synthetic data. Locally: 5 of 5 injected regression kinds caught when content is stored
+(L5) and when it is erased after scoring (L5d), **1 of 5 with the default metadata-only storage (L5c)**. On
+GitHub: a synthetic three-case Action test passes. Real-agent CI quality remains unmeasured. Ledger
 **publishes measurements of its own pipeline**, including the ones that fail. It is an engineering and
 measurement project, not a new product category.
 
@@ -36,7 +36,7 @@ docs.
  agent ──▶ adapter (@trace client | OTel GenAI, version-pinned | Nexus manifests)
              │  POST /v1/traces   idempotent on turn_id = hash(project, trace_id, turn_index); 429 when saturated
              ▼
-      FastAPI service ── per-project API key (SHA-256 at rest); the key's label is the audit actor
+      FastAPI service ── API key per project and role (SHA-256 at rest); its label is the audit actor
              ▼
       Postgres: traces · turns · scores · cases · audit_log · jobs · eval_runs     (jobs = the queue)
              │  FOR UPDATE SKIP LOCKED · lease + fencing · capped retries · dead-letter
@@ -45,7 +45,7 @@ docs.
              │  task completion, groundedness (LLM judge) · tool-call correctness, path efficiency (programmatic)
              │  score < case threshold -> candidate case (snapshot + draft expected behaviour + signature)
              ▼
-      review queue (/ui/, the only UI) -> promote with expected behaviour + reason | discard -> audit_log
+      review page (/ui/) -> promote with expected behaviour + reason | discard -> audit_log
              ▼
       `ledger run` / GitHub Action: re-run the agent on each promoted case k times, re-score with the
       same scorer, compare to the case threshold -> exit 0 pass · 1 regression · 2 judge/infra failure
@@ -54,17 +54,48 @@ docs.
 ## Quick start
 
 ```bash
-docker compose up -d --build            # db + migrations + api (:8080) + worker; review queue at /ui/
-docker compose run --rm api admin create-project demo --store-content
-docker compose run --rm api admin issue-key demo ci --reason "CI gate"     # prints the key once
-export LEDGER_API_KEY=ldg_...
+docker compose up -d --build            # db + migrations + api (:8080) + worker; review page at /ui/
+docker compose run --rm api demo        # the whole loop once, on made-up conversations
 ```
 
-**Content storage is off by default** (ADR-013, kept by the owner): a project created without
-`--store-content` keeps metadata only (tool names, error flags, durations, schemas). Then the LLM
-scorers do not run and case snapshots carry no question or answer, so promoting such a case requires a
-reviewer-supplied replay input (ADR-013b, accepted option B; without one the promotion is refused with 409; tests in `tests/test_replay_input.py`). Measured on such a
-project (L5c): the gate caught **1 of 5** injected regression kinds, the only one visible in metadata. The test projects and the seeded-failure example agent opt in explicitly.
+For your own agent, create a project and one key per job ([ADR-024](adr/024-api-key-roles.md)). Each key is
+printed once.
+
+```bash
+docker compose run --rm api admin create-project support --content 30d
+docker compose run --rm api admin issue-key support bot    --role agent    --reason "sends traces"
+docker compose run --rm api admin issue-key support ci     --role ci       --reason "runs the gate"
+docker compose run --rm api admin issue-key support asha   --role reviewer --reason "approves cases"
+```
+
+| Role | Can do |
+|---|---|
+| `agent` | Send traces, and nothing else |
+| `ci` | Run the gate and read its results. It cannot approve a case |
+| `reviewer` | Read cases, conversations and the audit log; approve or discard |
+| `full` | Everything. The default, so that older scripts keep working |
+
+### What is stored, and for how long
+
+`--content` sets the project's policy ([ADR-025](adr/025-content-retention-and-erasure.md)). Change it later with
+`admin set-content`.
+
+| Policy | Questions, answers, tool arguments and results | Planted regressions caught |
+|---|---|---|
+| `never` (default) | Never stored. The AI scorers cannot run, and approving a case needs a question typed by the reviewer (ADR-013b) | 1 of 5 (L5c) |
+| `scored` | Erased once scored and reviewed. An approved case keeps its question | 5 of 5 (L5d) |
+| `30d`, `12h` | The same, but not before this time has passed | as `scored` |
+| `forever` | Kept until an operator erases it | 5 of 5 (L5) |
+
+To act on a deletion request, erase one conversation with every copy, including cases and gate runs made
+from it:
+
+```bash
+docker compose run --rm api admin erase-trace support TRACE_ID --reason "customer request 114"
+```
+
+Scores, tool names, timings and past gate verdicts stay. The audit log cannot be changed, so reviewers should
+not paste personal data into it. Backups and database vacuuming belong to whoever runs PostgreSQL.
 
 Send traces with the Python client (`pip install .` needs only `httpx`):
 
@@ -97,8 +128,12 @@ The implementation preserves the frozen prompt and {0, 0.5, 1} aggregation, deri
 the checks, and conservatively sets low confidence when a nullable check is null. Noise was measured
 on synthetic turns; correctness against human labels remains unmeasured. Changing the mode changes
 the scorer version: old cases require their original version and return an infrastructure error if
-the worker cannot supply it. See [ADR-020](adr/020-pin-replay-scorer-version.md) and
-[ADR-021](adr/021-opt-in-decomposed-task-completion.md).
+the worker cannot supply it. To accept a new version for a whole suite, use `admin upgrade-cases`, which is
+audited. See [ADR-020](adr/020-pin-replay-scorer-version.md), [ADR-021](adr/021-opt-in-decomposed-task-completion.md)
+and [ADR-026](adr/026-metadata-only-repeats-and-scorer-upgrades.md).
+
+With an AI judge a worker spends most of its time waiting. `LEDGER_WORKER_CONCURRENCY=8` lets one worker score
+eight jobs at once ([ADR-023](adr/023-cost-per-job-must-not-grow-with-history.md)).
 
 For the existing Nexus query API, use [the Ledger-side bridge](runbooks/nexus-gate.md). It
 requires no Nexus application changes and supports task-completion-only suites (Nexus records no tool calls, so
@@ -205,6 +240,7 @@ run conditions, and evidence. Each verdict below applies to the stated setup.
 | L5 | **PASS** | Caught 5/5 injected regression kinds with content storage on. The suite was built from the same failure kinds, using a deterministic agent and judge. |
 | L5b | **DESCOPED** (not measured) | The false-block rate on a non-deterministic agent with a real judge is not measured: the owner's 2026-12-04 decision cut the 20-run campaign (estimated Groq cost 138,000 tokens per promoted case). [Scope decision](decisions/descope-2026-12-04.md). A 2026-09-30 fixture run gave 0/20 false blocks, but its agent and judge were deterministic, so it could not fail and does not count as L5b. |
 | L5c | **FAIL** | Metadata-only gate caught 1/5 injected regression kinds (`path_loop`), as predicted. The kill threshold fired. The agent was deterministic and the reviewer simulated. |
+| L5d | **PASS** | Content erased as soon as it was scored: 5/5 kinds caught, 0/20 false blocks, and 0 of 16,952 turns held content at the end. Same deterministic agent and judge as L5. [Method](results/l5d-preregistration.md) |
 | L5c-b | **PASS** (by construction) | 0/20 false blocks on the unchanged metadata-only fixture. The agent was deterministic, so this run could not fail; it says nothing about flakiness. |
 | L6 | **DESCOPED** (not measured) | CI timing not measured. |
 | L7 | **PASS** | 0 turns lost and 0 double-scored over 100 trials and 2,000 turns, with a fake judge. The re-run reproduced the result. |
@@ -265,8 +301,7 @@ The release scope was L2 (Nexus scripted workload), L3 (agreement with blind hum
   labels) was not measured: three labelling passes gave no usable agreement number.
 - **No dedup claim.** L4 and L4c fired their kill threshold on synthetic data; L4b passed only on
   synthetic data with a designer leak. Folding is off by default (ADR-017) and nothing is measured on real traces.
-- **No deletion or retention.** Ledger has no built-in content deletion or retention policy; operators must
-  manage stored data themselves.
+- **No encryption by Ledger.** Stored content is as safe as the PostgreSQL server and its backups.
 - **No production traffic** anywhere in these numbers.
 - **No flaky-agent result.** L5, L5b's fixture run and L5c-b used a deterministic agent; the stochastic L5b
   campaign was descoped, so the flake policy has never been exercised.
@@ -276,8 +311,8 @@ The release scope was L2 (Nexus scripted workload), L3 (agreement with blind hum
 ## Non-goals
 
 - **Not an observability tool.** Langfuse and Phoenix own tracing; Ledger adapts to their output.
-- **No score-trend dashboard.** The only UI is the promotion review queue.
-- **No JWT/RBAC/multi-tenancy/SSO.** Per-project API keys only.
+- **No score-trend dashboard.** The page shows cases to review, approved tests and gate runs.
+- **No user accounts or single sign-on.** API keys per project, each with one role.
 - **No Redis/Celery/Kafka.** The queue is Postgres.
 - No hosted service, no model training, no labelling UI beyond approve/discard, no LangChain adapter.
 - **No auto-promotion.** A human approves every case.
@@ -291,16 +326,17 @@ The release scope was L2 (Nexus scripted workload), L3 (agreement with blind hum
 | `src/ledger/api/` | FastAPI: ingest, turns, promotion, audit, eval runs, stats |
 | `src/ledger/queue.py`, `worker.py`, `scoring.py`, `scorers/` | the Postgres queue, the worker, the four scorers |
 | `src/ledger/cases.py`, `dedup.py`, `gate.py` | candidate cases, structural signatures, gate rules |
+| `src/ledger/auth.py`, `retention.py`, `admin.py` | key roles, content policies and erasing, operator commands |
+| `src/ledger/demo.py` | the one-command demo |
+| `src/ledger/perf_*.py`, `scripts/perf/` | the performance gate for local models (ADR-022). Its files stay where they are because recorded evidence holds their hashes |
 | `src/ledger/client.py`, `cli.py`, `github.py`, `adapters/`, `workload.py` | client, CLI, Action output, adapters, workload runner |
 | `src/ledger/examples/seeded_agent.py` | deterministic agent with 5 switchable regressions (synthetic) |
-| `src/ledger/bench/` | L4/L4b/L4c, L5/L5b/L5c, L7 and load harnesses |
+| `src/ledger/bench/` | harnesses for every measurement: L4 to L7, load, and cost against history |
 | `migrations/` | Alembic, raw SQL only |
-| `web/` | the review queue (React + TypeScript) |
+| `web/` | the review page (React + TypeScript) and its recorded demo |
 | `deploy/` | Helm chart, Terraform local environment (kind, Argo CD, Prometheus, Grafana), Argo CD Application, Grafana dashboard |
 | `docs/adr/` | decisions; 009+ are provisional until measured |
+| `docs/archive/` | working notes that older records refer to |
 | `probe/` | the P0 judge probe (separate, frozen); `probe/v3/` is the L1b follow-up |
-
-Modules marked `OWNER-REWRITE` (trace identity, the trace schema, ingest, the queue claim, the scorer
-interface) are drafts written against acceptance tests that are the source of truth.
 
 Licensed under Apache-2.0.
