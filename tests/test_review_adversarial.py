@@ -1,4 +1,4 @@
-"""DRAFT (Claude, branch draft/owner-fixes, 2026-10-03) - owner must review and adopt.
+"""Adversarial edge cases for identity.py, queue.py and scorers/base.py.
 
 Run-5 Task 4: adversarial tests for the PASSING owner modules (identity.py, queue.py, scorers/base.py) and the
 ingest paths that use them, for edge cases the contract sheets list but no test pinned. The owner modules are

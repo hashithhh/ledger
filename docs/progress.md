@@ -1,4 +1,4 @@
-# Ledger progress — updated 2026-12-14
+# Ledger progress — updated 2026-12-15
 
 BUILD_STATE.md retains the historical session logs; the results ledger retains all original
 measurement targets and failed results. Earlier dated entries document the scope at the time.
@@ -17,6 +17,15 @@ promoted case. [Scope decision](decisions/descope-2026-12-04.md)
 
 **Post-release ownership block.** The personal rewrites and explanations are guided by the
 [owner adoption sheets](review/adoption/ADOPTION-ORDER.md).
+
+## Status on 2026-12-15
+
+- **L2: PASS.** 209 questions answered and ingested, target 200.
+- **L1 final: AMBER** on task completion (σ 0.130, target 0.10) and **PASS** on groundedness (σ 0.096).
+- **L3: NOT MEASURED** (owner decision). No agreement statistic exists.
+- The repository has been public since 2026-12-14.
+
+The [results ledger](results-ledger.md) has the full rows. Entries below describe earlier dates.
 
 ## Status on 2026-12-03
 
@@ -69,15 +78,14 @@ shared_buffers 16 MB, loopback port 55433). These timings are not L6 and are not
 the old low-memory/fsync-off sessions. A pre-change baseline reproduced 12 failures/550 passes
 with 6 slow tests deselected; the prepared fix checkout separately passed all 743 tests.
 
-## Evidence and owner participation (2026-10-09 table, with later scope updates)
+## Remaining evidence (2026-10-09 table, with later updates)
 
 | Item | What remains |
 |---|---|
-| Personal ownership | Owner rewrites/explanations are not satisfied by integrating AI-written fixes. |
 | P0 question set | Complete. The owner-authored set is in `workloads/p02.json` at freeze commit `ee6b16d`. |
-| L1 final / ADR-006a | In progress, not yet measured. ADR-006a was accepted on 2026-11-26, provisional until L3; its validity is still gated by real labelled turns (L3). The default is not a new measurement. |
-| L2 | In progress, not yet measured. At least 200 Nexus scripted turns over chosen real documents. |
-| L3 | In progress, not yet measured. At least 50 unseen real turns, labelled blind by the owner before scorer output. |
+| L1 final / ADR-006a | Measured 2026-12-15: amber on task completion, pass on groundedness. ADR-006a stays provisional, because its validity needs real labelled turns (L3). |
+| L2 | Done 2026-12-15: 209 Nexus scripted turns, target 200. |
+| L3 | Not measured (owner decision, 2026-12-15). It needs at least 50 unseen real turns, labelled blind by the owner before scorer output. |
 | L5b (stochastic Nexus) | DESCOPED 2026-12-04 (owner): not measured. The existing L5 and L5b measurements use a deterministic agent and judge. |
 | L6 | DESCOPED 2026-12-04 (owner): not measured. This repo's synthetic Action test is a separate verification. |
 | L9, L10 | DESCOPED 2026-12-04 (owner): not measured. |

@@ -1,4 +1,4 @@
-"""DRAFT (Claude, branch draft/owner-fixes, 2026-10-04, run 6 Task 2) - owner must review and adopt.
+"""Score boundary rules F1-F3.
 
 Boundary tests for the F1-F3 policy in src/ledger/scorers/base.py (findings from run 5 Task 4):
 F1 -0.0 normalised; F2 out-of-range ints raise ValueError (never OverflowError), bool is not a score;

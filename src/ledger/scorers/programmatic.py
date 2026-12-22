@@ -16,7 +16,7 @@ from ledger.scorers.base import Score, Scorer, TurnView
 # served by /v1/turns). Bounds (run 7): each quoted message is cut to MAX_MESSAGE_CHARS with an explicit
 # marker, and at most MAX_PROBLEMS problems are kept in details (the number omitted is recorded). Worst
 # case per score is then about MAX_PROBLEMS x (200-char tool name + 200-char message + ~60 chars) ~= 46 KB,
-# far below the 1 MiB details bound on draft/owner-fixes, so a turn with huge arguments is scored instead
+# far below the 1 MiB details bound, so a turn with huge arguments is scored instead
 # of failing. 200 characters keep the start of every message (the schema keyword and the start of the
 # value), which is what a reviewer reads.
 MAX_MESSAGE_CHARS = 200

@@ -1,4 +1,4 @@
-"""REVIEW tests for api/ingest.py (OWNER-REWRITE draft) and the auth it depends on
+"""REVIEW tests for api/ingest.py and the auth it depends on
 (auth.py, not an owner module).
 
 Added 2026-10-01 (overnight run 3, chunk C). A failing test is a FINDING; owner modules are not changed.
@@ -116,7 +116,7 @@ def test_mangled_keys_are_401(raw, mangle):
 
 
 # Pins: other auth schemes and a missing header are 401.
-# DRAFT (Claude, draft/owner-fixes, I1): "bearer {k}" moved out of this list. RFC 9110 section 11.1 makes the
+# "bearer {k}" moved out of this list. RFC 9110 section 11.1 makes the
 # auth scheme case-insensitive, so a lowercase scheme with a valid key is accepted (next test).
 @pytest.mark.parametrize("header", [None, "Basic abc", "Bearer", "Token {k}"])
 def test_wrong_scheme_is_401(raw, header):

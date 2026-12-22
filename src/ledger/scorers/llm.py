@@ -114,7 +114,7 @@ class _LLMScorer(Scorer):
         for attempt in (1, 2):  # one retry on a parse failure, same prompt (as in the probe)
             reply = self._judge.complete(prompt)
             value, last_error = self._parse(reply.content)
-            # DRAFT (Claude, draft/owner-fixes, run 7): judge-origin problems are checked here, BEFORE
+            # Judge-origin problems are checked here, BEFORE
             # Score is built, so they stay retryable. Score raises InvalidScore (a NotScorable: dead after one
             # call) for anything invalid, which is right for a deterministic programmatic scorer but wrong for
             # a judge that may answer well next time. An unstorable rationale is a parse failure (same-prompt

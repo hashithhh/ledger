@@ -6,7 +6,7 @@
 > for live services, real documents, and owner labels remain. See docs/runbooks/nexus-gate.md.
 
 
-Read-only checks by Claude on the owner's machine, 2026-10-03 ~20:40Z (2026-10-04 IST). No score was viewed or
+Read-only checks on the owner's machine, 2026-10-03 ~20:40Z (2026-10-04 IST). No score was viewed or
 computed on any turn. Base procedures: [`L2-nexus-run.md`](L2-nexus-run.md) (L2) and ADR-006a's last section (L3).
 
 ## 1. L2 preflight: state found

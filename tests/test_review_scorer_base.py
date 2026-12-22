@@ -1,4 +1,4 @@
-"""REVIEW tests for scorers/base.py (OWNER-REWRITE draft) and the scorer interface rule: every scorer
+"""REVIEW tests for scorers/base.py and the scorer interface rule: every scorer
 returns a Score with a value in [0, 1], a non-empty rationale and a bool low_confidence, on every turn shape.
 
 Added 2026-10-01 (overnight run 3, chunk C). A failing test is a FINDING; base.py is not changed.
@@ -85,7 +85,7 @@ def test_score_accepts_negative_zero_and_coerces_ints():
     assert isinstance(Score(1, "r", False).value, float)
 
 
-# Pins (changed 2026-10-04 on draft/owner-fixes, run 6 Task 2): the owner endorsed validating details at
+# Pins (changed 2026-10-04, run 6 Task 2): the owner endorsed validating details at
 # construction (F3), replacing the earlier pin "details are not validated; a bad value fails only at
 # persist and retries until dead". Unserialisable details now raise a ValueError (InvalidScore) at
 # construction. The name is kept so owner_check and earlier reports still match; the owner may rename it.

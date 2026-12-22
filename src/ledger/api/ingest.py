@@ -1,7 +1,6 @@
 """POST /v1/traces: idempotent, bounded ingest.
 
-OWNER-REWRITE: owner rewrites this against tests/test_ingest.py (vault item 1.4, 🧑).
-This is a draft; the tests are the source of truth. Semantics: docs/adr/009 and docs/adr/010.
+tests/test_ingest.py is the source of truth. Semantics: docs/adr/009 and docs/adr/010.
 
 Idempotency key = (project from the API key, trace_id). The fingerprint is the SHA-256 of the
 payload's canonical JSON. INSERT ... ON CONFLICT DO NOTHING makes concurrent duplicates race

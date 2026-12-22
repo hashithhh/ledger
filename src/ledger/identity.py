@@ -1,7 +1,6 @@
 """Trace identity: turn_id = hash(project, trace_id, turn_index).
 
-OWNER-REWRITE: owner rewrites this against tests/test_identity.py (vault item 1.2, 🧑).
-This is a draft so the rest of the system can run; the tests are the source of truth.
+tests/test_identity.py is the source of truth.
 
 Ingest is idempotent on this id, which is what makes at-least-once delivery safe and the
 L7 crash test meaningful. The golden vector in the tests freezes it.

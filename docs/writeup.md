@@ -39,7 +39,7 @@ project opts in (the default stores metadata only).
 | **L5b** false blocks | — | NOT MEASURED (descoped 2026-12-04) | the stochastic 20-run campaign was cut; a 2026-09-30 fixture run gave 0/20, but a deterministic agent and judge make 0% certain, so it does not count as L5b |
 | **L5c** gate, metadata-only project | **1/5 kinds caught** (path_loop); 0/20 false blocks | **FAIL — kill threshold fired** (as predicted before the run) | content storage off (the default); programmatic scorers only; deterministic agent; simulated reviewer supplies the replay input |
 | Load (no target) | ingest **67.2 req/s (201.5 turns/s), p50 224 ms, p95 279 ms**; scoring **70.0 jobs/s** | — | compose defaults: 1 API process, 1 worker, programmatic scorers only; Ryzen 7 7735HS, Docker 16 CPUs / 7.4 GiB; one run |
-| **L1** judge noise, local Qwen3 4B | task completion **σ_B 0.305** (σ_A 0.000); groundedness σ_B 0.098 | **FIRE** (task completion); groundedness PASS | P0 v2: 15 turns (7 with no retrieved context); labels written by Claude; a replicate run gave σ_B 0.291 |
+| **L1** judge noise, local Qwen3 4B | task completion **σ_B 0.305** (σ_A 0.000); groundedness σ_B 0.098 | **FIRE** (task completion); groundedness PASS | P0 v2: 15 turns (7 with no retrieved context); labels written by an AI assistant; a replicate run gave σ_B 0.291 |
 | **L1** comparator, Groq gpt-oss-120b | task completion **σ_B 0.171** (σ_A 0.048); groundedness σ_B 0.067 | **AMBER** (task completion); groundedness PASS | 7 synthetic turns only (free-tier data terms); measurement only |
 | **L1b** decomposed task completion, local Qwen3 4B | **σ_A 0.000, σ_B 0.041, paraphrase gap 0.017**; original prompts on the same turns σ_B 0.148, gap 0.183 (AMBER) | **PASS** (decomposed arm) | 30 synthetic templated turns, no labels; σ is noise, not correctness; PASS is weak evidence (PREREGISTRATION §9); Groq comparator incomplete (267/660), no verdict |
 | **L8** performance-gate baseline | **B = 62.31 tok/s**, worse CV 0.108%, session spread 0.294% | PASS | one Ubuntu laptop, pinned Qwen3 4B on Ollama, five sessions over three days (`results/l8-result.md`) |
@@ -101,8 +101,8 @@ that setup. Neither measures an LLM judge or a non-deterministic agent; that is 
 
 ## Limits that stay true
 
-- Only L1 and L1b used real LLM judges. Their agreement numbers are against labels written by Claude,
-  not a human; L3 (blind owner labels) is in progress and not yet measured.
+- Only L1 and L1b used real LLM judges. Their agreement numbers are against labels written by an
+  AI assistant, not a human; L3 (blind owner labels) was not measured (2026-12-15).
 - All data is synthetic or a scripted workload; nothing is production traffic.
 - Nexus attribution manifests carry no tool calls, so the adapter sends none and tool-call correctness is
   not measured on Nexus traces. A read-only join to the web client's stored tool calls is possible for

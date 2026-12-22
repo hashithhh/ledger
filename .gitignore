@@ -47,7 +47,6 @@ web/coverage/
 scratchpad/
 
 # Local agent outputs (issue #11); never tracked
-Claude outputs/
 
 # Terraform (deploy/terraform): state holds generated passwords; never committed
 .terraform/

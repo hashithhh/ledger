@@ -8,7 +8,6 @@ from ledger.auth import Identity, verify_key
 
 
 def require_identity(request: Request) -> Identity:
-    # DRAFT (Claude, draft/owner-fixes, finding I1) - owner must review and adopt.
     # Scheme: case-insensitive ("bearer" is accepted), per RFC 9110 section 11.1.
     # Token: exactly the key, never stripped. Whitespace is not part of a credential (the RFC 6750 b64token
     # charset has none) and a CR/LF in a field value must be rejected (RFC 9110 section 5.5), so a token with
