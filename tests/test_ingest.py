@@ -222,4 +222,4 @@ def test_metadata_only_project_stores_no_content(api):
             "WHERE p.name = 'meta-only' AND turn_index = 0"
         ).fetchone()
     assert row[:5] == (False, None, None, None, None)
-    assert row[5] == [{"name": "search", "error": False, "duration_ms": None}]
+    assert row[5] == [{"name": "search", "error": False, "duration_ms": None, "repeat_of": None}]

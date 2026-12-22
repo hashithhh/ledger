@@ -21,6 +21,7 @@ from ledger.identity import turn_id
 from ledger.queue import backlog, enqueue
 from ledger.schema import TracePayload, Turn
 from ledger.scorers import NEEDS_CONTENT
+from ledger.toolcalls import call_metadata
 
 router = APIRouter()
 RETRY_AFTER_S = 5
@@ -28,6 +29,7 @@ RETRY_AFTER_S = 5
 
 def _turn_row(ident: Identity, payload: TracePayload, t: Turn) -> tuple:
     content = ident.store_content
+    calls = [c.model_dump(mode="json") for c in t.tool_calls]
     return (
         turn_id(ident.project_name, payload.trace_id, t.turn_index),
         ident.project_id,
@@ -37,13 +39,8 @@ def _turn_row(ident: Identity, payload: TracePayload, t: Turn) -> tuple:
         t.input if content else None,
         t.output if content else None,
         Jsonb(t.retrieved_context) if content else None,
-        Jsonb([c.model_dump(mode="json") for c in t.tool_calls]) if content else None,
-        Jsonb(
-            [
-                {"name": c.name, "error": c.error is not None, "duration_ms": c.duration_ms}
-                for c in t.tool_calls
-            ]
-        ),
+        Jsonb(calls) if content else None,
+        Jsonb(call_metadata(calls)),
         Jsonb([s.model_dump(mode="json") for s in t.tools]),
         t.model,
         t.expected_min_steps,

@@ -82,7 +82,7 @@ def test_fixed_agent_passes_and_the_run_passes(suite):
     assert got["state"] == "passed" and got["summary"] == {"passed": 2, "failed": 0, "error": 0, "pending": 0}
     attempt = got["cases"][0]["attempts"][0]
     assert (attempt["status"], attempt["value"], attempt["passed"]) == ("scored", 1.0, True)
-    assert attempt["scorer_version"] == "prog-path_efficiency/v1" and attempt["rationale"]
+    assert attempt["scorer_version"] == "prog-path_efficiency/v2" and attempt["rationale"]
 
 
 def test_the_same_failure_regresses_the_run(suite):
@@ -200,7 +200,7 @@ def test_changed_scorer_version_cannot_silently_pass_a_gate(suite):
     # Simulate a worker deployed with different logic before the run is read.
     with psycopg.connect(db_url) as conn:
         conn.execute(
-            "UPDATE scores SET scorer_version = 'prog-path_efficiency/v2' "
+            "UPDATE scores SET scorer_version = 'prog-path_efficiency/v3' "
             "WHERE turn_id IN (SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
             (run["id"],),
         )
@@ -218,7 +218,7 @@ def test_run_freezes_scorer_version_and_worker_refuses_a_different_version(suite
     assert all(case["scorer_version"] == "prog-path_efficiency/retired" for case in run["cases"])
     # Editing the source case cannot change a frozen run.
     with psycopg.connect(db_url) as conn:
-        conn.execute("UPDATE cases SET scorer_version = 'prog-path_efficiency/v1'")
+        conn.execute("UPDATE cases SET scorer_version = 'prog-path_efficiency/v2'")
     for case in run["cases"]:
         assert (
             client.post(
@@ -260,7 +260,7 @@ def test_migration_0010_backfills_existing_runs_and_roundtrips(suite):
         rows = conn.execute(
             "SELECT scorer_version FROM eval_run_cases WHERE run_id = %s", (run["id"],)
         ).fetchall()
-    assert rows == [("prog-path_efficiency/v1",)] * 2
+    assert rows == [("prog-path_efficiency/v2",)] * 2
 
 
 def test_matching_version_wins_over_a_newer_incompatible_score(suite):
@@ -274,11 +274,11 @@ def test_matching_version_wins_over_a_newer_incompatible_score(suite):
     with psycopg.connect(db_url) as conn:
         conn.execute(
             "INSERT INTO scores (turn_id, scorer, scorer_version, value, rationale, low_confidence) "
-            "SELECT turn_id, scorer, 'prog-path_efficiency/v2', 0, 'FAKE changed scorer', false "
+            "SELECT turn_id, scorer, 'prog-path_efficiency/v3', 0, 'FAKE changed scorer', false "
             "FROM scores WHERE turn_id IN "
             "(SELECT turn_id FROM eval_run_attempts WHERE run_id = %s)",
             (run["id"],),
         )
     result = client.get(f"/v1/eval-runs/{run['id']}", headers=headers).json()
     assert result["state"] == "passed"
-    assert all(case["attempts"][0]["scorer_version"] == "prog-path_efficiency/v1" for case in result["cases"])
+    assert all(case["attempts"][0]["scorer_version"] == "prog-path_efficiency/v2" for case in result["cases"])

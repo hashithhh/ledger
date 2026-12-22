@@ -24,6 +24,7 @@ from ledger.gate import DEFAULT_K, case_verdict, default_min_passes, run_state
 from ledger.identity import turn_id
 from ledger.queue import enqueue
 from ledger.schema import ToolCall, ToolSpec
+from ledger.toolcalls import call_metadata
 
 router = APIRouter()
 UNRUNNABLE = (
@@ -157,9 +158,7 @@ def _store_attempt(
         "VALUES (%s, %s, %s, %s, %s, 1)",
         (ident.project_id, trace, fingerprint, run["agent"], Jsonb({"ledger_eval_run": run["id"]})),
     )
-    meta_calls = [
-        {"name": c.name, "error": c.error is not None, "duration_ms": c.duration_ms} for c in body.tool_calls
-    ]
+    calls = [c.model_dump(mode="json") for c in body.tool_calls]
     conn.execute(
         "INSERT INTO turns (turn_id, project_id, trace_id, turn_index, content_stored, input, output, "
         "retrieved_context, tool_calls, tool_calls_meta, tools_declared, agent_model, expected_min_steps, "
@@ -169,8 +168,8 @@ def _store_attempt(
             case_input if content else None,
             body.output if content else None,
             Jsonb(body.retrieved_context) if content else None,
-            Jsonb([c.model_dump(mode="json") for c in body.tool_calls]) if content else None,
-            Jsonb(meta_calls),
+            Jsonb(calls) if content else None,
+            Jsonb(call_metadata(calls)),
             Jsonb([s.model_dump(mode="json") for s in body.tools]),
             body.model, body.expected_min_steps, Jsonb(metadata),
         ),

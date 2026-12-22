@@ -3,14 +3,13 @@ sigma = 0 by construction), and they work on metadata-only projects with reduced
 
 from __future__ import annotations
 
-import json
-
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, UnknownType
 from referencing import Registry
 from referencing.exceptions import Unresolvable
 
 from ledger.scorers.base import Score, Scorer, TurnView
+from ledger.toolcalls import call_metadata
 
 # jsonschema error messages quote the offending argument value, so one oversized argument used to be
 # copied whole into details["problems"] and the rationale (both stored, copied into case snapshots and
@@ -45,7 +44,7 @@ class ToolCallCorrectnessScorer(Scorer):
     stored, passed the declared JSON schema."""
 
     name = "tool_call_correctness"
-    version = "prog-tool_call_correctness/v1"
+    version = "prog-tool_call_correctness/v2"
     needs_content = False
 
     def score(self, turn: TurnView) -> Score:
@@ -101,13 +100,22 @@ class ToolCallCorrectnessScorer(Scorer):
         )
 
 
+def _repeats(calls: list[dict], with_arguments: bool) -> list[bool | None]:
+    """For each call: does it repeat an identical earlier one? None = cannot be known (ADR-026)."""
+    if not with_arguments:
+        # Worked out when the trace arrived. Turns from before that have no such field, and calling the same
+        # tool twice is no evidence of a repeat.
+        return [call["repeat_of"] is not None if "repeat_of" in call else None for call in calls]
+    return [m["repeat_of"] is not None for m in call_metadata(calls)]
+
+
 class PathEfficiencyScorer(Scorer):
     """Steps taken vs a baseline. With expected_min_steps: min(1, expected / taken). Without one,
     an estimate: calls that were neither repeats of an identical earlier call nor errors, over all
     calls, marked low-confidence (the vault leaves the per-agent baseline question open)."""
 
     name = "path_efficiency"
-    version = "prog-path_efficiency/v1"
+    version = "prog-path_efficiency/v2"
     needs_content = False
 
     def score(self, turn: TurnView) -> Score:
@@ -130,16 +138,14 @@ class PathEfficiencyScorer(Scorer):
             )
         if n == 0:
             return Score(1.0, "No tool calls were made: the shortest possible path.", True, {"n_calls": 0})
-        seen, wasted = set(), 0
-        for call in calls:
-            key = (call["name"], json.dumps(call.get("arguments"), sort_keys=True, default=str))
-            if key in seen or call.get("error"):
-                wasted += 1
-            seen.add(key)
+        repeats = _repeats(calls, with_arguments=turn.content_stored)
+        wasted = sum(bool(r or call.get("error")) for r, call in zip(repeats, calls, strict=True))
+        unknown = any(r is None for r in repeats)
         return Score(
             (n - wasted) / n,
             f"{wasted} of {n} tool calls were repeats of an identical earlier call or errors. "
-            "No per-agent baseline (expected_min_steps) was given, so this is an estimate.",
+            "No per-agent baseline (expected_min_steps) was given, so this is an estimate."
+            + (" Arguments were not stored, so repeats could not be told apart." if unknown else ""),
             True,
             {"n_calls": n, "wasted": wasted},
         )

@@ -3,6 +3,8 @@
     create-project NAME [--content POLICY] [--reason R]
     set-content PROJECT POLICY --reason R   POLICY: never (default) | scored | 30d | 12h | forever (ADR-025)
     erase-trace PROJECT TRACE_ID --reason R erases one conversation now, and any case made from it
+    upgrade-cases PROJECT FROM TO --reason R
+                                            judge the suite with a new scorer version from now on (ADR-026)
     issue-key PROJECT LABEL --role ROLE --reason R
                                             prints the key once, to stdout; ROLE is agent (send traces),
                                             ci (run the gate), reviewer (read and decide cases) or full
@@ -117,6 +119,35 @@ def erase(conn: psycopg.Connection, project: str, trace_id: str, reason: str) ->
     return counts
 
 
+def upgrade_cases(conn: psycopg.Connection, project: str, old: str, new: str, reason: str) -> int:
+    """Pin the promoted cases of one scorer version to another. Returns how many changed.
+
+    Runs already started keep their own copy of the version. The case's snapshot still records the version
+    that found the failure.
+    """
+    reason = _require_reason(reason)
+    if old == new or old.split("/")[0] != new.split("/")[0] or "/" not in new:
+        raise AdminError(f"{old!r} -> {new!r} is not an upgrade of the same scorer")
+    with conn.transaction():
+        pid = _project_id(conn, project)
+        changed = conn.execute(
+            "UPDATE cases SET scorer_version = %s "
+            "WHERE project_id = %s AND state = 'promoted' AND scorer_version = %s",
+            (new, pid, old),
+        ).rowcount
+        if not changed:
+            found = conn.execute(
+                "SELECT DISTINCT scorer_version FROM cases WHERE project_id = %s AND state = 'promoted' "
+                "ORDER BY 1",
+                (pid,),
+            ).fetchall()
+            have = ", ".join(r[0] for r in found) or "none"
+            raise AdminError(f"no promoted case in {project!r} uses {old!r}; versions in use: {have}")
+        details = {"from": old, "to": new, "cases": changed}
+        _audit(conn, pid, "case.upgrade", f"scorer:{old.split('/')[0]}", reason, details)
+    return changed
+
+
 def issue_key(conn: psycopg.Connection, project: str, label: str, reason: str, role: str = "full") -> str:
     """Create a key; the plaintext is returned once and never stored."""
     reason = _require_reason(reason)
@@ -183,6 +214,11 @@ def _parser() -> argparse.ArgumentParser:
     e.add_argument("project")
     e.add_argument("trace_id")
     e.add_argument("--reason", required=True)
+    u = sub.add_parser("upgrade-cases")
+    u.add_argument("project")
+    u.add_argument("old", metavar="FROM")
+    u.add_argument("new", metavar="TO")
+    u.add_argument("--reason", required=True)
     k = sub.add_parser("issue-key")
     k.add_argument("project")
     k.add_argument("label")
@@ -216,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
                     f"erased {args.trace_id!r}: {n['turns']} turn(s), {n['gate_replays']} gate replay(s), "
                     f"{n['cases_withdrawn']} case(s) taken out of review or the suite"
                 )
+            elif args.cmd == "upgrade-cases":
+                n = upgrade_cases(conn, args.project, args.old, args.new, args.reason)
+                print(f"{n} case(s) now use {args.new}. Run the gate on the unchanged agent: it should pass.")
             elif args.cmd == "issue-key":
                 key = issue_key(conn, args.project, args.label, args.reason, args.role)
                 print(key)

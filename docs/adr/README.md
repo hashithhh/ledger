@@ -31,5 +31,6 @@
 | 023 | The cost of a job must not grow with the finished history | Accepted 2026-12-22 |
 | 024 | API keys have a role: agent, ci, reviewer or full | Accepted 2026-12-22 |
 | 025 | Stored content expires, and one conversation can be erased | Accepted 2026-12-22 |
+| 026 | Tell repeats apart without storing arguments, and a way to upgrade a pinned scorer | Accepted 2026-12-22 |
 | — | Apache-2.0 license | Accepted |
 | — | Scope to evaluation, not observability | Accepted |

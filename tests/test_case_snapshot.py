@@ -58,7 +58,7 @@ def test_snapshot_holds_everything_a_reviewer_needs(db_url):
     assert snap["expected_min_steps"] == 1 and snap["metadata"] == {"FAKE": "meta"}
     score = snap["score"]
     assert (score["scorer"], score["value"], score["low_confidence"]) == ("path_efficiency", 0.25, False)
-    assert score["scorer_version"] == "prog-path_efficiency/v1" and score["rationale"] == draft
+    assert score["scorer_version"] == "prog-path_efficiency/v2" and score["rationale"] == draft
 
 
 def test_the_draft_is_the_failure_rationale_and_the_final_text_starts_empty(db_url):
