@@ -1,7 +1,7 @@
 """L5 / L5b measurement: does the gate catch injected regressions, and leave an unchanged agent alone?
 
     python -m ledger.bench.l5 --admin-url postgresql://...@127.0.0.1:55432/postgres \\
-        [--rate 0.25] [--k K] [--l5b-runs 20] [--out docs/results/l5-....json]
+        [--rate 0.25] [--k K] [--l5b-runs 20] [--content scored] [--out docs/results/l5-....json]
 
 1. Production phase (SYNTHETIC): the seeded agent runs the helpdesk workload once per regression kind
    (deterministic `rate` subset) through the real pipeline; every proposed case is promoted with its
@@ -11,6 +11,8 @@
    is `regressed` (exit 1). Vault target 5/5; < 5/5 => the gate is decorative.
 4. L5b: `l5b_runs` gate runs of the unchanged agent. False block = the run is not `passed`.
    Vault target <= 5%; kill > 20% (G3).
+With `--content scored` (L5d, docs/results/l5d-preregistration.md) the project erases content as soon as the
+policy allows it, after every batch of scoring, and the report counts what is left at the end.
 The gate logic is ledger.cli.execute_run (what `ledger run` and the GitHub Action use), in process.
 LLM scorers are graded by the DETERMINISTIC reference judge; the seeded agent is deterministic too, so
 L5b here cannot exercise non-determinism (the flake policy, ADR-018) at all.
@@ -87,14 +89,32 @@ def _gate(client, agent, documents, k, label, drain) -> dict:
     }
 
 
+def _content_left(db_url: str, workload) -> dict:
+    """What an operator reading the whole database would still find of the conversations."""
+    answers = [q["expected"] for q in workload.questions]
+    with psycopg.connect(db_url) as conn:
+        tables = [r[0] for r in conn.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")]
+        rows = {}
+        for table in tables:
+            query = sql.SQL("SELECT count(*) FROM {} t WHERE to_jsonb(t)::text LIKE ANY(%s)")
+            patterns = ["%" + json.dumps(a)[1:-1].replace("\\", "\\\\") + "%" for a in answers]
+            if n := conn.execute(query.format(sql.Identifier(table)), (patterns,)).fetchone()[0]:
+                rows[table] = n
+        turns, stored = conn.execute(
+            "SELECT count(*), count(*) FILTER (WHERE content_stored) FROM turns"
+        ).fetchone()
+    return {"turns": turns, "turns_with_content": stored, "rows_quoting_an_expected_answer": rows}
+
+
 def run(admin_url: str, rate: float = 0.25, k: int | None = None, l5b_runs: int = 20,
-        keep_database: bool = True) -> dict:  # fmt: skip
+        keep_database: bool = True, content: str = "forever") -> dict:  # fmt: skip
     from fastapi.testclient import TestClient
 
     from ledger.api.app import create_app
     from ledger.auth import create_api_key
     from ledger.config import Settings
     from ledger.db import make_pool
+    from ledger.retention import parse_policy, sweep
     from ledger.scorers import SCORER_NAMES
     from ledger.scoring import build_handler
     from ledger.worker import run_once
@@ -111,16 +131,24 @@ def run(admin_url: str, rate: float = 0.25, k: int | None = None, l5b_runs: int 
         )  # fmt: skip
         with psycopg.connect(db_url, autocommit=True) as conn:
             pid = conn.execute(
-                "INSERT INTO projects (name, store_content) VALUES ('l5', true) RETURNING id"
+                "INSERT INTO projects (name, store_content, content_ttl_s) VALUES ('l5', %s, %s) "
+                "RETURNING id",
+                parse_policy(content),
             ).fetchone()[0]
             key = create_api_key(conn, pid, "l5-harness")
         handler = build_handler(settings)
         with make_pool(settings) as pool, TestClient(create_app(settings)) as tc:
             pool.wait()
 
+            erased = 0
+
             def drain() -> None:
+                nonlocal erased
                 while run_once(pool, handler, "l5-worker", settings):
                     pass
+                with pool.connection() as conn:
+                    while n := sweep(conn):
+                        erased += n
 
             client = _InProcessClient(tc, key)
             for kind in REGRESSIONS:
@@ -151,6 +179,8 @@ def run(admin_url: str, rate: float = 0.25, k: int | None = None, l5b_runs: int 
                 result = _gate(client, SeededAgent([kind], 1.0), documents, k, f"l5-{kind}", drain)
                 l5_runs.append({"kind": kind, **result})
             l5b = [_gate(client, SeededAgent([]), documents, k, f"l5b-{i}", drain) for i in range(l5b_runs)]
+            drain()  # the last run is only finished once its result has been read
+            left = _content_left(db_url, workload)
     finally:
         judge.stop()
         if not keep_database:
@@ -186,6 +216,7 @@ def run(admin_url: str, rate: float = 0.25, k: int | None = None, l5b_runs: int 
             "rate": false_blocks / len(l5b) if l5b else None,
             "verdict": l5b_verdict(false_blocks, len(l5b)) if l5b else None,
         },  # fmt: skip
+        "content": {"policy": content, "turns_erased": erased, **left},
         "database": name if keep_database else None,
         "host": {"platform": platform.platform(), "python": platform.python_version()},
         "seconds": round(time.monotonic() - started, 1),
@@ -198,9 +229,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--rate", type=float, default=0.25)
     p.add_argument("--k", type=int, default=None, help="attempts per case (default: the flake policy)")
     p.add_argument("--l5b-runs", type=int, default=20)
+    p.add_argument("--content", default="forever", help="the project's content policy (ADR-025)")
     p.add_argument("--out", default=None)
     args = p.parse_args(argv)
-    report = run(args.admin_url, args.rate, args.k, args.l5b_runs)
+    report = run(args.admin_url, args.rate, args.k, args.l5b_runs, content=args.content)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8", newline="\n")
